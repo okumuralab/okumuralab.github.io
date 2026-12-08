@@ -37,6 +37,10 @@
 <p>Brunner-Munzelの $p$ 値の並べ替え検定による定義は次の通りです。まず <code>(x[i] < y[j]) + 0.5 * (x[i] == y[j])</code> を $h(x_i,y_j)$ とすると、最初の式の左辺に相当する量は $\hat{p} = \frac{1}{nm} \sum_{i=1}^{n} \sum_{j=1}^{m} h(x_i,y_j)$ です。それぞれの $x_i$ について $q_i = \frac{1}{m} \sum_{j=1}^{m} h(x_i,y_j)$ を求めます。また、それぞれの $y_j$ について $r_j = \frac{1}{n} \sum_{i=1}^{n} h(x_i,y_j)$ を求めます。$q_i$ と $r_j$ の標本分散をそれぞれ $s_x^2$、$s_y^2$ とします。そして、$T = (\hat{p} - \frac{1}{2}) / \sqrt{s_x^2/n + s_y^2/m}$ と定義します。この $T$ を最初のX、Yについて求めます。XとYを合わせた集合をランダムに元と同じ大きさに2分割したものについて求めた $T$ が最初の $T$ と等しいかまたはより極端な値になる確率が、求める $p$ 値です。</p>
 </aside>
 
+<aside>
+<p>$\delta = P(X &gt; Y) - P(X &lt; Y)$ またはその逆をCliffのデルタと呼ぶことがあります。これも本質的には上の量と同じことですが、範囲が $-1$ から $1$ に線形変換されたものです。</p>
+</aside>
+
 <h2>Pythonでの計算</h2>
 
 <p>Pythonには SciPy パッケージに <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.brunnermunzel.html"><code>scipy.stats.brunnermunzel()</code></a> があります。<a href="ttest.html">t検定</a>で使った Lumley (1996) のデータで試してみましょう。</p>
@@ -171,7 +175,7 @@ BMResult(effect=0.788961038961039, standard_error=0.09210009046816862, degrees_f
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-07-21 09:53:19 JST</time></p>
+<p>Last modified: <time>2026-08-06 19:12:43 JST</time></p>
 </footer>
 </body>
 </html>

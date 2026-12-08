@@ -7,7 +7,7 @@
 <title>MathJaxによる数式表示</title>
 <link rel="stylesheet" href="style.css">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<script src="../js/load-mathjax.js" async></script>
+<script src="../js/load-mathjax.js" defer></script>
 <script src="../js/copypre.js"></script>
 </head>
 <body>
@@ -19,14 +19,22 @@
 
 <h1>MathJaxによる数式表示</h1>
 
-<p><em>[告知]</em> 以前このページで、IEに対応させるためのコード例 <code>&lt;script src="https://polyfill.io/v3/polyfill.min.js?features=es6"&gt;&lt;/script&gt;</code> を紹介していましたが、polyfillはドメイン名ごと中国企業に売却されました。利用を止めてください（もうIEなんてないでしょうし）。</p>
+<p><em>[告知]</em> ずっとずっと以前に、このページで、IEに対応させるためのコード例 <code>&lt;script src="https://polyfill.io/v3/polyfill.min.js?features=es6"&gt;&lt;/script&gt;</code> を紹介していましたが、polyfillはドメイン名ごと中国企業に売却されました。利用を止めてください（もうIEなんてないでしょうし）。</p>
+
+<p>[2026-07-31] MathJax 4 に更新しました。</p>
 
 <p><a href="http://www.mathjax.org/">MathJax</a> は $\mathrm{\LaTeX}$ 並みの数式表示能力をJavaScriptで実現したライブラリです。類似のものにKaTeXがあります。</p>
 
-<p>MathJaxの読み込み方はいろいろ考えられますが、ここではMathJaxのバージョンやブラウザの対応状況に応じて柔軟に変えられるように、別ファイルで読み込んでいます：</p>
+<p>MathJaxの読み込み方はいろいろ考えられます。一番簡単な読み込み方は、&lt;head&gt; と &lt;/head&gt; の間に</p>
 
 <pre>
-&lt;script src="/js/load-mathjax.js" async&gt;&lt;/script&gt;
+&lt;script defer src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js"&gt;&lt;/script&gt;
+</pre>
+
+<p>と書くことですが、ここではMathJaxのバージョンやブラウザの対応状況に応じて柔軟に変えられるように、別ファイルで読み込んでいます：</p>
+
+<pre>
+&lt;script src="/js/load-mathjax.js" defer&gt;&lt;/script&gt;
 </pre>
 
 <p><code>load-mathjax.js</code> というファイルは現在次のようになっています：</p>
@@ -46,16 +54,13 @@ window.MathJax = {
 
 (function () {
   const script = document.createElement('script');
-  if (navigator.userAgent.includes("Chrome") || navigator.userAgent.includes("Firefox"))
-    script.src = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js";
-  else
-    script.src = "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js";
-  script.async = true;
+  script.src = "https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js";
+  script.async = false;
   document.head.appendChild(script);
 })();
 </pre>
 
-<p>ChromeやFirefoxではSVG方式、SafariではCommonHTML方式のMathJaxを読み込んでいます。本来はSVG方式のほうが大きい記号も出せて良いのですが、なぜかSafariでは表示がぼやけるようになってしまいました。また、CommonHTML方式の場合、英小文字の高さ（x-height）を本文に自動的に合わせますが、日本語環境ではうまくいかないこともあるので、切っています。インライン数式の書き方はデフォルトでは <code>\( ... \)</code> ですが、ここでは <code>$ ... $</code> に設定しています。SVG方式の場合のフォントキャッシュをグローバルに設定しています。</p>
+<p><del>ChromeやFirefoxではSVG方式、SafariではCommonHTML方式のMathJaxを読み込んでいます。本来はSVG方式のほうが大きい記号も出せて良いのですが、なぜかSafariでは表示がぼやけるようになってしまいました。また、CommonHTML方式の場合、英小文字の高さ（x-height）を本文に自動的に合わせますが、日本語環境ではうまくいかないこともあるので、切っています。</del>MathJaxの表示にはCommonHTML方式とSVG方式がありますが、今はCommonHTML方式だけを使うようにしています。インライン数式の書き方はデフォルトでは <code>\( ... \)</code> ですが、ここでは <code>$ ... $</code> に設定しています。SVG方式の場合のフォントキャッシュをグローバルに設定しています。</p>
 
 <p>数式の書き方はほぼLaTeX + amsmathのスタイル通りです。</p>
 
@@ -116,7 +121,7 @@ window.MathJax = {
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-05-08 21:55:44 JST</time>
+Last modified: <time>2026-09-13 14:08:44 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

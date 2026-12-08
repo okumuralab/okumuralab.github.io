@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/jev_classify.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jevで分類</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<h1>Jevで分類</h1>
+
+<p><a href="llm_classify.html">LLMで分類</a>のJev編。</p>
+
+<p>Jevは<a href="https://typesafe.ai">TypeSafe AI</a>による分類専用AIモデル。Yes/Noの判断や数項目の分類に使える。あまり賢くないが、高速で安価。<a href="https://typesafe.ai/blog/introducing-system-one-models-and-jev">Introducing System One Models &amp; Jev</a>によれば “We named Jev after William Stanley Jevons” とのことで、Jevonsのパラドックス（効率が良くなれば消費がかえって増える）が語源のようだ。</p>
+
+<p>まずは<a href="https://console.typesafe.ai">TypeSafe AIのConsole</a>からユーザ登録してAPIキーを発行してもらう。最低でも5ドル払わないといけない（他のゲートウェイ経由でも使える）。</p>
+
+<p>APIキーは例のごとく <code>export TYPESAFE_API_KEY="..."</code> のように環境変数に設定しておくと便利。</p>
+
+<p>できることは、Yes/No判断のNoul（ヌール、<a href="https://news.ycombinator.com/item?id=49718407">Bernoulliが語源</a>とのこと）、Choice（分類）、Score（基準を与えて評価）。以下ではScoreを使った。詳しくは<a href="https://docs.typesafe.ai/introduction">Documentation</a>参照。</p>
+
+<pre class="cell">
+import numpy as np
+import pandas as pd
+from typesafe_sdk import Score, TypeSafeClient
+
+client = TypeSafeClient() # 環境変数TYPESAFE_API_KEYを読む
+# あるいは client = TypeSafeClient(api_key="...")
+
+def ai(ticket):
+    response = client.system_one(
+        state=ticket,
+        questions={
+            "Q1": Score(
+                instructions="このメッセージの正しさを評価してください。",
+                criteria=[
+                    "正しい", "ほぼ正しい", "どちらとも言えない", "ほぼ間違い", "間違い"
+                ]
+            )
+        }
+    )
+    return response.scores["Q1"].score
+
+df = pd.read_excel("formative_v7i1e49452_app2.xlsx")
+df['AI'] = np.nan
+
+for index, row in df.iterrows():
+    ans = ai(row['Text'])
+    print(ans)
+    df.at[index, 'AI'] = ans
+
+print(df[['Q1-R１', 'Q1-R2', 'AI']].corr())
+</pre>
+
+<p>5段階の評価の結果は0.00〜4.00で返る。結果は毎回少しずつ異なるが、ある回の結果は0.42〜3.97であった。1〜5の整数に換算するには例えば <code>np.floor(ans + 1.499)</code> とすればよさそうだ。</p>
+
+<p>2人のレビューアーR1、R2とJevによる評価（整数に丸める前）の相関行列：</p>
+
+<pre>
+          Q1-R１     Q1-R2        AI
+Q1-R１  1.000000  0.699216  0.670384
+Q1-R2  0.699216  1.000000  0.617123
+AI     0.670384  0.617123  1.000000
+</pre>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-08 13:27:12 JST</time></p>
+</footer>
+</body>
+</html>

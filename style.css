@@ -2,6 +2,8 @@ body {
   background: white;
   margin: 5%;
   text-autospace: normal;
+  text-spacing-trim: trim-start;
+  line-break: strict;
 }
 h2 {
   font-size: 1.2em;
@@ -24,6 +26,8 @@ pre {
   color: maroon;
   margin-left: 2em;
   overflow: auto;
+  text-autospace: no-autospace;
+  text-spacing-trim: space-all;
 }
 code, tt { font-family: Menlo, "Courier New", Consolas, monospace; color: maroon }
 em { font-style: normal; color: #F30 }

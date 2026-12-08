@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/rankFD.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rankFD</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="http://creativecommons.org/licenses/by/4.0/">
+<script src="../js/load-mathjax.js" async></script>
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<h1>rankFD</h1>
+
+<h2>簡単な使い方</h2>
+
+<p>Rには等分布（等分散）を仮定しない3群以上を比較するノンパラメトリックな検定 <a href="https://cran.r-project.org/package=rankFD">rankFD</a> があるのにPythonにはないので、<a href="https://pypi.org/project/rankFD/">Python版rankFD</a>をCodexで作ってみました。等分布を仮定する<a href="kruskal.html">Kruskal-Wallis検定</a>の代わりにお使いください。</p>
+
+<p>インストールは <code>pip install rankfd</code> です。</p>
+
+<p>Rに合わせて、<code>rankFD</code> 関数のデフォルトはどの群の分布も同じという帰無仮説の検定、オプション <code>hypothesis="H0p"</code> でどの群の相対効果量（以下参照）も等しいという帰無仮説の検定（つまり等分布を仮定しない検定）ですが、デフォルトでも等分布からの外れに頑健のようです。また、デフォルトでは各群は同じ重みで扱われ、オプション <code>effect="weighted"</code> で各群はそのサイズ（個数）に比例した重みで扱われます（後者は従来の多くの検定の振舞い）。<code>rankFD(x, y, hypothesis="H0p", effect="weighted")</code> とすれば<a href="brunner-munzel.html">Brunner-Munzel検定</a>と同じ $p$ 値を与えます。</p>
+
+<p>以下はすべて <code>hypothesis="H0p"</code> を付けて等分布を仮定しない検定をしています。</p>
+
+<pre class="cell">
+from rankfd import rankFD
+
+x = [1, 2, 3, 4]
+y = [2, 4, 5, 6]
+z = [5, 7, 8, 9]
+
+result = rankFD(x, y, z, hypothesis="H0p")
+result
+</pre>
+
+<pre>
+RankFDResult(statistic=15.89583333333334, pvalue=0.007214455333180363)
+</pre>
+
+<p>$p = 0.007$ です（<code>hypothesis="H0p"</code> を外せば $p = 0.009$ です）。</p>
+
+<p>各群の相対効果量：</p>
+
+<pre class="cell">
+result.relative_effects
+</pre>
+
+<pre>
+array([0.22916667, 0.46875   , 0.80208333])
+</pre>
+
+<p>この相対効果量は、この場合は、全データをつないだものに対する各群の勝率です。</p>
+
+<pre class="cell">
+def win(a, b):
+    s = 0
+    for u in a:
+        for v in b:
+            s += (u < v) + (u == v) / 2
+    return s / (len(a) * len(b))
+
+print(win(x+y+z, x), win(x+y+z, y), win(x+y+z, z))
+</pre>
+
+<pre>
+0.22916666666666666 0.46875 0.8020833333333334
+</pre>
+
+<p>ただし、各群のサイズが異なる場合は、どの群の影響も等しくなるように調整を行います。例えば <code>x = [1, 2, 3, 4, 1, 2, 3, 4]</code> に変えたら <code>win()</code> の値は変わりますが、<code>rankFD</code> の相対効果量は変わりません。</p>
+
+<p>各群の相対効果量の95%信頼区間：</p>
+
+<pre class="cell">
+result.confidence_interval
+</pre>
+
+<pre>
+array([[0.13717182, 0.35730879],
+       [0.32571492, 0.6171111 ],
+       [0.71943078, 0.86495776]])
+</pre>
+
+<p>図示：</p>
+
+<pre class="cell">
+import matplotlib.pyplot as plt
+import numpy as np
+
+labels = ['X', 'Y', 'Z']
+lower_err = result.relative_effects - result.confidence_interval[:, 0]
+upper_err = result.confidence_interval[:, 1] - result.relative_effects
+err = np.array([lower_err, upper_err])
+
+plt.figure(figsize=(6.4, 3))
+
+plt.errorbar(
+    result.relative_effects, labels, xerr=err,
+    fmt='o', color='black', ecolor='black',
+    capsize=6, elinewidth=2, markersize=8
+)
+
+plt.title('Relative Effects ± 95% Confidence Intervals')
+plt.grid(axis='x', linestyle='--', alpha=0.5)
+plt.ylim(2.5, -0.5)
+plt.savefig("rankfd0.svg", bbox_inches="tight")
+</pre>
+
+<figure><img src="img/rankfd0.svg" alt="rankFD"></figure>
+
+<h2>シミュレーション</h2>
+
+<pre class="cell">
+import matplotlib.pyplot as plt
+import numpy as np
+
+rng = np.random.default_rng(260726)
+
+def p():
+    x = rng.integers(1, 6, 10)
+    y = rng.integers(1, 6, 10)
+    z = rng.integers(1, 6, 10)
+    return rankFD(x, y, z, hypothesis="H0p").pvalue
+
+a = [p() for _ in range(100000)]
+plt.hist(a, color="lightgray", edgecolor="black", bins=np.arange(21)/20, density=True)
+plt.savefig("rankfd1.svg", bbox_inches="tight")
+</pre>
+
+<figure><img src="img/rankfd1.svg" alt="rankFD"></figure>
+
+<pre>
+def p():
+    x = rng.integers(1, 6, 10)
+    y = rng.integers(1, 6, 15)
+    z = rng.integers(0, 3, 20) + rng.integers(1, 4, 20)
+    return rankFD(x, y, z, hypothesis="H0p").pvalue
+</pre>
+
+<figure><img src="img/rankfd2.svg" alt="rankFD"></figure>
+
+<p><a href="kruskal.html">Kruskal-Wallis検定</a>のシミュレーションと比較してください。</p>
+
+<h2>並べ替え検定</h2>
+
+<p>並べ替え検定（permutation test）を使えば小サンプルでも厳密な $p$ 値が得られます。</p>
+
+<pre class="cell">
+import math
+import numpy as np
+from rankfd import rankFD
+from scipy.stats import permutation_test
+
+groups = (
+    np.array([1, 2, 3, 4]),
+    np.array([2, 4, 5, 6]),
+    np.array([5, 7, 8, 9]),
+)
+
+def rankFD_statistic(*samples):
+    return rankFD(*samples, hypothesis="H0p").statistic
+
+# 全割当数 N! / (n1! n2! ... nk!)
+n_total = sum(len(x) for x in groups)
+n_partitions = math.factorial(n_total) // math.prod(
+    math.factorial(len(x)) for x in groups
+)
+
+print("全割当数:", n_partitions)
+
+result = permutation_test(
+    groups,
+    rankFD_statistic,
+    permutation_type="independent",
+    n_resamples=np.inf,       # 全割当を列挙
+    alternative="greater",    # 大きいほど帰無仮説に反する
+    vectorized=False,
+)
+
+print("statistic =", result.statistic)
+print("exact p =", result.pvalue)
+</pre>
+
+<pre>
+statistic = 15.89583333333334
+exact p = 0.00658008658008658
+</pre>
+
+<p><code>hypothesis="H0p"</code> を外せば、各群が同数の場合はKruskal-Wallisの並べ替え検定と同じになります。</p>
+
+<p>全割当数が大きすぎる場合には <code>np.inf</code> を適度に大きい整数にします。</p>
+
+<h2>リンク</h2>
+
+<ul>
+  <li>rankFDのRパッケージ: <a href="https://cran.r-project.org/package=rankFD">rankFD: Rank-Based Tests for General Factorial Designs</a></li>
+  <li>書籍: Edgar Brunner, Arne C. Bathke, Frank Konietschke (2018), <a href="https://link.springer.com/book/10.1007/978-3-030-02914-2">Rank and Pseudo-Rank Procedures for Independent Observations in Factorial Designs</a></li>
+  <li>論文: Edgar Brunner, Frank Konietschke, Markus Pauly, Madan L. Puri (2017), <a href="https://doi.org/10.1111/rssb.12222">Rank-Based Procedures in Factorial Designs: Hypotheses About Non-Parametric Treatment Effects</a></li>
+</ul>
+
+<p>関連手法</p>
+
+<ul>
+  <li>Brunner-Dette-Munk test: <a href="https://search.r-project.org/CRAN/refmans/asbio/html/BDM.test.html">BDM.test</a>, <a href="https://cran.r-project.org/package=asbio">asbio: A Collection of Statistical Tools for Biologists</a></li>
+  <li>Brunner-Dette-Munk testの論文: Edgar Brunner, Holger Dette, Axel Munk (1997), <a href="https://doi.org/10.1080/01621459.1997.10473671">Box-type approximations in nonparametric factorial designs</a></li>
+  <li>nparLD: <a href="https://cran.r-project.org/package=nparLD">nparLD: Nonparametric Analysis of Longitudinal Data in Factorial Experiments</a></li>
+  <li>nparLDの論文: Kimihiro Noguchi, Yulia R. Gel, Edgar Brunner, Frank Konietschke (2012), <a href="https://www.jstatsoft.org/v50/i12/">nparLD: An R Software Package for the Nonparametric Analysis of Longitudinal Data in Factorial Experiments</a></li>
+  <li>nparcomp: <a href="https://cran.r-project.org/package=nparcomp">nparcomp: Multiple Comparisons and Simultaneous Confidence Intervals</a></li>
+  <li>nparcompの論文: Frank Konietschke, Marius Placzek, Frank Schaarschmidt, Ludwig A. Hothorn (2015), <a href="https://doi.org/10.18637/jss.v064.i09">nparcomp: An R Software Package for Nonparametric Multiple Comparisons and Simultaneous Confidence Intervals</a></li>
+</ul>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-07-26 13:58:20 JST</time></p>
+</footer>
+</body>
+</html>

@@ -49,6 +49,11 @@ ConfidenceInterval(low=np.float64(0.025210726326833386), high=np.float64(0.55609
 
 <p>下限・上限を別々の変数に代入するには <code>low, hi = stats.binomtest(2, 10).proportion_ci()</code> とします。</p>
 
+<aside>
+<p>これで求められる信頼区間はClopper-Pearsonの信頼区間です。保守的（被覆率 coverage が公称値を下回らない）で、広めに出る傾向があります。<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats._result_classes.BinomTestResult.proportion_ci.html">proportion_ci()</a> に <code>method="wilson"</code> というオプションを与えるとWilsonの信頼区間になります。これは被覆率が公称値の前後を上がり下がりするものです。Clopper-Pearsonが伝統的で、Rの <code>binom.test()</code> もこちらを採用していますが、より狭い信頼区間を得るためにWilson法もよく使われます。例えば <a href="https://fingertips.phe.org.uk/static-reports/public-health-technical-guidance/Basic_statistics/Proportions.html">UK OHID technical guidance</a> はWilson法を推奨しています。<a href="https://projecteuclid.org/journals/statistical-science/volume-16/issue-2/Interval-Estimation-for-a-Binomial-Proportion/10.1214/ss/1009213286.pdf">Interval Estimation for a Binomial Proportion</a> にいろいろな場合の被覆率のグラフが載っています。</p>
+<p>被覆率とは、2項分布 $B(n, \theta)$ の実現値 $r$ から計算した信頼区間が $\theta$ を含む確率です。95%信頼区間なら被覆率も95%であることが理想ですが、離散分布の場合はぴったり95%にすることが不可能で、保守的（被覆率 ≧ 95%、広め）か平均的（被覆率 ≒ 95%、広かったり狭かったり）かを選ぶ必要があります。</p>
+</aside>
+
 <h2>2項分布</h2>
 
 <p>歪んだ硬貨があって、投げると確率 $\theta$ で<ruby>表<rp>（</rp><rt>おもて</rt><rp>）</rp></ruby>が出て、確率 $1 - \theta$ で裏が出るとします。この硬貨を $n$ 回投げて、表が $r$ 回出る確率を求めてください。</p>
@@ -374,7 +379,7 @@ probability of success
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-07-19 09:27:41 JST</time></p>
+<p>Last modified: <time>2026-08-06 14:03:36 JST</time></p>
 </footer>
 </body>
 </html>

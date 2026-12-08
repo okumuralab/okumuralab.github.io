@@ -2,6 +2,8 @@ body {
   background: white;
   margin: 5%;
   text-autospace: normal;
+  text-spacing-trim: trim-start;
+  line-break: strict;
 }
 h2 {
   font-size: 1.2em;
@@ -22,6 +24,8 @@ pre, code, tt {
 pre {
   margin-left: 2em;
   overflow-x: auto;
+  text-autospace: no-autospace;
+  text-spacing-trim: space-all;
 }
 pre:hover { background: #EEE; }
 pre:active { background: #CCC; }

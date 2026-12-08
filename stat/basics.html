@@ -149,7 +149,7 @@
 
 \[ E(s^2) = \sigma^2 \]
 
-<p>期待値が母分散に一致するということは，偏りがないということなので，$s^2$ は母分散 $\sigma^2$ の不偏推定量（an unbiased estimator of the population variance $\sigma^2$）であるといいます。あるいは，これを略して不偏分散（unbiased variance）ということもあります。</p>
+<p>期待値が母分散に一致するということは，偏りがないということなので，$s^2$ は母分散 $\sigma^2$ の不偏推定量（an unbiased estimator of the population variance $\sigma^2$）であるといいます。あるいは，これを略して「不偏分散」ということもありますが、英語で unbiased variance という略し方はあまりないようなので、日本語独特の言い回しかもしれません。</p>
 
 <div class="note">
 <p>上の証明： $X = \mu + \varepsilon$ と置くと，</p>
@@ -211,13 +211,7 @@
 <p>母分散の推定量の記号も $s^2$ を使うものや $\hat{\sigma}^2$ を使うものがありです。</p>
 </div>
 
-<!--
-<div class="note">
-<p>別のページで説明するブートストラップ法では，得られた値 $X_1$, $X_2$, ..., $X_n$ が母集団の分布そのものである（これらの値が出現する確率がどれも $1/n$ である）と仮定します。このときは $\frac{1}{n} \sum (X_i-\bar{X})^2$ が母分散そのものになります。</p>
-</div>
--->
-
-<p>Excelには $n$ で割る分散を求める <code>varp()</code> という関数があります（Excel 2010以降は <code>var.p()</code> も同義）。$n-1$ で割る分散はExcelでもRでも <code>var()</code> という関数で求めます（Excel 2010以降は <code>var.s()</code> も同義）。Excelの <code>varp()</code> に相当するものはRにはありません（だってそんなものを統計学者は使わないので）が，次のように打ち込めば作ることができます：</p>
+<p>Excelには $n$ で割る分散を求める <code>varp()</code> という関数があります（Excel 2010以降は <code>var.p()</code> も同義）。$n-1$ で割る分散はExcelでもRでも <code>var()</code> という関数で求めます（Excel 2010以降は <code>var.s()</code> も同義）。Excelの <code>varp()</code> に相当するものはRにはありませんが，次のように打ち込めば作ることができます：</p>
 
 <pre>
 &gt; varp = function(x) { var(x) * (length(x)-1) / length(x) }
@@ -933,7 +927,7 @@ significance chosen.</p>
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2022-05-29 17:50:45 JST</time>
+Last modified: <time>2026-11-20 16:57:59 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

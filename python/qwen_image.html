@@ -18,6 +18,12 @@
 
 <h1>Qwen-Image</h1>
 
+<p>[2026-10-10] 高速版の <a href="https://huggingface.co/Qwen/Qwen-Image-2.1-Turbo">Qwen-Image-2.1-Turbo</a> が出た。</p>
+
+<p>[2026-09-21] <a href="https://huggingface.co/Qwen/Qwen-Image-2.1">Qwen-Image 2.1</a> が出た。サンプルプログラムの <code>"cuda"</code> を <code>"mps"</code> にするだけでMacでも動く。Mac Studio M4 Maxで640x640なら1分10秒くらいで生成できる。</p>
+
+<hr>
+
 <p><a href="https://huggingface.co/Qwen/Qwen-Image">Qwen-Image</a> は中国 <a href="https://www.alibabacloud.com">Alibaba Cloud</a> の画像生成AIである。2025-12-31に後継の <a href="https://huggingface.co/Qwen/Qwen-Image-2512">Qwen-Image-2512</a> が出たので本ページもそちらに合わせて改訂した。</p>
 
 <p>ここではMacでPythonで動かす方法をメモしておく（私のは M4 Max Mac Studio 128GB）。別の方法として、<a href="https://huggingface.co/unsloth/Qwen-Image-2512-GGUF">GGUF版</a>をComfyUIかstable-diffusion.cppで動かす手がある。</p>
@@ -141,7 +147,7 @@ ffmpeg -framerate 5 -i example%03d.webp \
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-01-01 20:14:38 JST</time></p>
+<p>Last modified: <time>2026-10-10 07:48:54 JST</time></p>
 </footer>
 </body>
 </html>
