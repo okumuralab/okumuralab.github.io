@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/fractions.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>有理数</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<h1>有理数</h1>
+
+<h2>簡単な例</h2>
+
+<p>Pythonで扱える整数に上限はありません（<a href="first.html">Pythonの初歩</a>参照）。メモリの許す限り何桁でも扱えます。</p>
+
+<p>さらに、Pythonの標準ライブラリの <a href="https://docs.python.org/3/library/fractions.html">fractions</a> モジュールを使えば、有理数（整数 / 整数）が扱えます。</p>
+
+<p>1/2 + 1/3 の計算をしてみましょう。</p>
+
+<pre class="cell">
+from fractions import Fraction
+
+Fraction(1, 2) + Fraction(1, 3)
+</pre>
+
+<pre>
+Fraction(5, 6)
+</pre>
+
+<pre class="cell">
+print(Fraction(1, 2) + Fraction(1, 3))
+</pre>
+
+<pre>
+5/6
+</pre>
+
+<p>いちいち <code>Fraction</code> と書くのが面倒なら、次のようにすることもできます。</p>
+
+<pre class="cell">
+from fractions import Fraction as F
+
+F(1, 2) + F(1, 3)
+</pre>
+
+<pre>
+Fraction(5, 6)
+</pre>
+
+<p>よくコンピュータの「0.1」は正確ではないと言われます。「0.1」を有理数で表してみましょう。</p>
+
+<pre class="cell">
+F(0.1)
+</pre>
+
+<pre>
+Fraction(3602879701896397, 36028797018963968)
+</pre>
+
+<pre class="cell">
+F("0.1")
+</pre>
+
+<pre>
+Fraction(1, 10)
+</pre>
+
+<pre class="cell">
+F(0.1) - F("0.1")
+</pre>
+
+<pre>
+Fraction(1, 180143985094819840)
+</pre>
+
+<p>つまりコンピュータの浮動小数点数「0.1」は本当の 0.1 より 1/180143985094819840 だけ大きいことがわかります。</p>
+
+<h2>統計計算の例</h2>
+
+<p><a href="basicstatistics.html">基本統計量</a> でも書きましたが、Pythonの標準ライブラリの <a href="https://docs.python.org/ja/3/library/statistics.html">statistics</a> モジュールは有理数演算に対応しています。</p>
+
+<pre class="cell">
+from fractions import Fraction as F
+from statistics import mean, variance
+
+x = [F(1), F(2), F(4)]  # x = list(map(F, [1, 2, 4]))
+
+print(mean(x))
+print(variance(x))
+</pre>
+
+<pre>
+7/3
+7/3
+</pre>
+
+<p>平均も分散（<i>n</i> - 1 で割る）も 7/3 です。</p>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-19 12:41:18 JST</time></p>
+</footer>
+</body>
+</html>

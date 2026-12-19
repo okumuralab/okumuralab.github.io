@@ -19,6 +19,8 @@
 <main>
 <h1>Fisherの検定</h1>
 
+<p>Fisherの（正確）検定の原理については<a href="../stat/fishertest.html">Fisherの正確検定</a>をご覧ください。</p>
+
 <p>RでFisherの検定をするには <code>fisher.test()</code> を使います。行列は縦に読んで、行数（または列数）を指定します：</p>
 
 <pre>
@@ -36,7 +38,7 @@ odds ratio
   4.918388 
 </pre>
 
-<p>Pythonでは <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.fisher_exact.html">scipy.stats.fisher_exact</a> を使います。行列は行ごとに与えます：</p>
+<p>Pythonでは <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.fisher_exact.html">scipy.stats.fisher_exact</a> を使うのが一般に勧められてきました。行列は行ごとに与えます（もっとも、行と列を入れ替えても結果は同じです）：</p>
 
 <pre class="cell">
 from scipy import stats
@@ -56,7 +58,58 @@ oddsratio, pvalue = stats.fisher_exact([[3, 2], [1, 4]])
 
 <p>のようにします。Rの <code>fisher.test()</code> と違って、こちらの <code>[[a, b], [c, d]]</code> のオッズ比は <code>(a/b)/(c/d)</code> と同じです。オッズ比の2通りの求め方については<a href="../stat/2by2.html">2×2の表，オッズ比，相対危険度</a>もご覧ください。オッズ比を報告する際には <code>(a/b)/(c/d)</code> のほうでいいと思います。</p>
 
-<p>また、Rの <code>fisher.test()</code> と違って、この <code>fisher_exact()</code> は2×2行列より大きい行列に対しては乱数を使ったシミュレーションで答えを出しますので、毎回結果が違います。PythonにもRと同じようなことをするパッケージがあるようですが、<a href="rpy2.html">rpy2</a> 等を使ってPythonからRを呼び出すのがいいかもしれません。</p>
+<p>また、Rの <code>fisher.test()</code> と違って、この <code>fisher_exact()</code> は2×2行列より大きい行列に対しては乱数を使ったシミュレーションで答えを出しますので、毎回結果が違います。このため、Rと同じことをしたければ <a href="rpy2.html">rpy2</a> 等を使ってPythonからRを呼び出すのが推奨されていました。さらに、私が2026-12-15に報告した <a href="https://github.com/scipy/scipy/issues/27201">BUG: stats.fisher_exact: p-value for R x C tables is biased low because tied tables are not counted</a> というバグもまだ修正されていません。</p>
+
+<hr>
+
+<p>Pythonで、この <code>fisher_exact()</code> に代わるものとしては、現時点では <a href="https://pypi.org/project/fexact/">fexact</a> パッケージが候補です（<code>pip install fexact</code>）。これはRと同じアルゴリズムがRustで書かれており、オリジナルのC実装より約2倍速く、しかも32ビットではなく64ビットの整数を使っているのでオーバーフローに強いという利点があります。通常版 <code>fexact()</code>、並列版 <code>fexact_many()</code>、モンテカルロ版 <code>fexact_simulate()</code> があります。</p>
+
+<pre class="cell">
+import numpy as np
+from fexact import fexact
+
+fexact(np.array([[3, 2], [1, 4]]))
+</pre>
+
+<pre>
+0.5238095238095221
+</pre>
+
+<pre class="cell">
+fexact(np.array([[8, 2, 3], [1, 5, 4]]))
+</pre>
+
+<pre>
+0.057147052705000354
+</pre>
+
+<p>大きい問題ではメモリ不足になることがあります。例：</p>
+
+<pre class="cell">
+fexact(np.array([[10, 15, 12, 8, 20],
+                 [14, 9, 11, 16, 10],
+                 [8, 12, 15, 10, 9]]))
+</pre>
+
+<pre>
+ValueError: LDSTP is too small for this problem.
+</pre>
+
+<p>このときは、<code>workspace</code>（デフォルト200000）を増やします：</p>
+
+<pre class="cell">
+fexact(np.array([[10, 15, 12, 8, 20],
+                 [14, 9, 11, 16, 10],
+                 [8, 12, 15, 10, 9]]), workspace=2000000)
+</pre>
+
+<pre>
+0.20237267206690235
+</pre>
+
+<p>このあたりの仕様はRの <code>fisher.test()</code> と同じです。</p>
+
+<hr>
 
 <p>Fisherの検定がいいか、単純なカイ2乗検定がいいか（その場合、連続性の補正はするべきか）といった議論は<a href="../stat/fisher-chisq.html">いろいろあります</a>。カイ2乗検定はPythonでは次のようにして行います（補正なしの場合）：</p>
 
@@ -74,7 +127,7 @@ Chi2ContingencyResult(statistic=np.float64(1.6666666666666665), pvalue=np.float6
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-04-12 11:12:48 JST</time></p>
+<p>Last modified: <time>2026-12-16 19:39:28 JST</time></p>
 </footer>
 </body>
 </html>

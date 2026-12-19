@@ -131,6 +131,19 @@ permutation_test(
 
 <p><code>alternative</code> は <code>"greater"</code> や <code>"less"</code> も指定できます。</p>
 
+<aside>
+<p>次のようなときに正しいp値の2倍を出力してしまいます（<a href="https://github.com/trevismd/permutations-stats/issues/5">One-sided Brunner-Munzel test gives twice the correct p-value when the two groups do not overlap</a> で報告済み）。</p>
+<pre class="cell">
+x = [1, 2, 3, 4, 5]
+y = [6, 7, 8, 9, 10]
+permutation_test(x, y, test="brunner_munzel", alternative="less")
+</pre>
+<pre>
+PermutationsResults(statistic=-inf, pvalue=0.007936507936507936, permutations=252, test='brunner_munzel', alternative='LESS', method='exact')
+</pre>
+<p>正しくは 0.003968 です。</p>
+</aside>
+
 <p><code>method</code> は <code>"simulation"</code> とすると <code>n_iter</code> 回のシミュレーションをします。ただし、シミュレーション数が全組合せ数以上になれば、デフォルトでは exact な計算になりますが、<code>force_simulations=True</code> でシミュレーション強制になります。</p>
 
 <p>Friedman検定やWilcoxonの符号つき順位検定のための <code>repeated_permutation_test</code> という関数も用意されています：</p>
@@ -152,30 +165,11 @@ repeated_permutation_test(
 
 <p><code>test</code> は <code>"friedman"</code>、<code>"friedman_t2"</code>、<code>"wilcoxon"</code> が指定できます。それぞれFriedman検定、タイがある場合にConoverのT2統計量を使うFriedman検定、Wilcoxonの符号つき順位検定です。</p>
 
-<h2>（おまけ）Codexで作った並べ替え検定コード</h2>
-
-<p><a href="code/brunner_munzel_permutation.py">brunner_munzel_permutation.py</a> は以前にCodex（GPT-5.5）に作ってもらったものです。</p>
-
-<pre class="cell">
-from brunner_munzel_permutation import bm_permutation_test
-
-x = [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 1, 1]
-y = [3, 3, 4, 3, 1, 2, 3, 1, 1, 5, 4]
-
-bm_permutation_test(x, y)
-</pre>
-
-<pre style="white-space: pre-wrap">
-BMResult(effect=0.788961038961039, standard_error=0.09210009046816862, degrees_freedom=17.682841979481548, p_value=0.008037645264055279, asymptotic_ci_low=0.5952168642537363, asymptotic_ci_high=0.9827052136683416, permutation_ci_low=0.5886308159550016, permutation_ci_high=0.9892912619670764, ci_level=0.95, exact=True, permutations=160, total_permutations=4457400, method='count', count_allocations=160)
-</pre>
-
-<p><code>permutation_ci_low</code>、<code>permutation_ci_high</code> はstudentized permutation分位点による信頼区間、<code>asymptotic_ci_low</code>、<code>asymptotic_ci_high</code> は $t$ 分布近似による信頼区間です。</p>
-
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-08-06 19:12:43 JST</time></p>
+<p>Last modified: <time>2026-12-16 17:16:35 JST</time></p>
 </footer>
 </body>
 </html>

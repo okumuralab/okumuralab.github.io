@@ -164,11 +164,55 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
 
 <p>くらいでいいのでしょう。ちなみに、<code>stats.binomtest()</code> は相対誤差 <code>1 + 1e-7</code> を使っているようです。</p>
 
+<p>こういう配慮は数値計算の常識、と思っていたのですが、よく調べてみると、配慮不足のパッケージがいろいろ見つかりました。</p>
+
+<ul>
+  <li>2023年に報告: <a href="https://github.com/scipy/scipy/issues/18798">ENH: numerical inaccuracy in scipy.stats.barnard_exact</a> -- 最初BUGと報告したのですがENHにされて無視されてしまっています。最近少し動きがあったようですので修正されるか？ 具体的には、プルリクエスト <a href="https://github.com/scipy/scipy/pull/26813">BUG: stats: count numerically tied outcomes in exact tests</a> で barnard_exact と poisson_means_test が修正されています。</li>
+  <li>2026-12-14に報告: <a href="https://github.com/scipy/scipy/issues/27180">BUG: stats.multiscale_graphcorr: p-value is biased low when the data have ties, even as reps grows</a></li>
+  <li>2026-12-14に報告: <a href="https://github.com/neurodata/hyppo/issues/461">perm_test: p-value is biased low when the data have ties, because tied null statistics are not counted</a></li>
+  <li>2026-12-15に報告: <a href="https://github.com/scipy/scipy/issues/27200">BUG: stats.permutation_test, monte_carlo_test: p-value is 0 when the observed statistic is infinite</a></li>
+  <li>2026-12-15に報告: <a href="https://github.com/scipy/scipy/issues/27201">BUG: stats.fisher_exact: p-value for R x C tables is biased low because tied tables are not counted</a></li>
+</ul>
+
+<p>この問題とは少し違いますが、次のようなバグも見つかりました。</p>
+
+<ul>
+  <li>2026-12-14に報告: <a href="https://github.com/trevismd/permutations-stats/issues/5">One-sided Brunner-Munzel test gives twice the correct p-value when the two groups do not overlap</a></li>
+</ul>
+
+<p>これも少し違うものですが、RとPythonで同じことをしても精度がPythonの方が悪い例が見つかったので調べたら、Rの <code>var()</code> は <a href="basicstats.html">基本統計量</a> に追記したような賢い計算方法を使っているので誤差が少ないのでした。この問題にかかわる以下のスレッドを見つけたので、Rと同じ計算にすれば簡単に直せるのでは、と2026-12-15にコメントしました。</p>
+
+<ul>
+  <li><a href="https://github.com/numpy/numpy/issues/9631">variance nonzero for constant array</a>
+</ul>
+
+<p>ところがスパム判定されてしまい、デフォルト非表示になってしまいました。＼(^^)／ それでもめげずに2026-12-17にさらに追記。</p>
+
+<p>さらに追加中：</p>
+
+<ul>
+  <li>2026-12-17に報告: <a href="https://github.com/scipy/scipy/issues/27238">BUG: stats.pearsonr: incorrect permutation p-value when the correlation is zero</a></li>
+  <li>2026-12-17に報告: <a href="https://github.com/scikit-learn/scikit-learn/issues/35758">permutation_test_score gives a wrong p-value due to rounding errors</a> 2026-12-19に修正された</li>
+  <li>2026-12-17に報告: <a href="https://github.com/scikit-bio/scikit-bio/issues/2779">BUG: mantel gives incorrect p-values when the correlation is zero</a></li>
+  <li>2026-12-17に報告: <a href="https://github.com/vnmabus/dcor/issues/78">Incorrect permutation p-value when there are ties</a></li>
+  <li>2026-12-17に報告: <a href="https://github.com/ACCLAB/DABEST-python/issues/243">Permutation test does not count ties</a></li>
+  <li>2026-12-17に報告しようとしたら同じ報告 <a href="https://github.com/rasbt/mlxtend/pull/1288">Preserve statistic scale in permutation-test comparisons</a> がすでにあったのでコメントだけ追加</li>
+</ul>
+
+<p>Rについても：</p>
+
+<ul>
+  <li>2026-12-17にRのEMTについてメールで報告: <code>pObs + epsilon</code> は <code>pObs * (1 + epsilon)</code> とするべき --- 同日Menzelさんから返事あり</li>
+  <li>2026-12-17に報告: <a href="https://github.com/kerguler/Barnard/issues/2">Numerical error in barnard.test()</a></li>
+  <li>2026-12-17に報告: <a href="https://github.com/mariarizzo/energy/issues/11">Incorrect p-values in dcov.test and dcor.test due to rounding errors</a></li>
+  <li>2026-12-17にRのExactMultinomについてメールで報告</li>
+</ul>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-12-17 21:22:18 JST</time></p>
+<p>Last modified: <time>2026-12-19 07:59:24 JST</time></p>
 </footer>
 </body>
 </html>

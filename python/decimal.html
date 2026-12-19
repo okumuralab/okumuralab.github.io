@@ -4,7 +4,7 @@
 <link rel="canonical" href="https://okumuralab.org/~okumura/python/decimal.html">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>十進多倍長計算</title>
+<title>10進多倍長演算</title>
 <link rel="stylesheet" href="style.css">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <script src="../js/copypre.js"></script>
@@ -16,7 +16,7 @@
 <a href="./">Python</a> &gt;
 </nav>
 
-<h1>十進多倍長計算</h1>
+<h1>10進多倍長演算</h1>
 
 <p>Excelに <code>=0.3-0.2-0.1</code> と打ち込んでみてください。当然ながら（？）ぴったりゼロになります。</p>
 
@@ -44,7 +44,7 @@
 -2.7755575615628914e-17
 </pre>
 
-<p>Pythonでは <a href="https://docs.python.org/3/library/decimal.html">decimal</a> というパッケージを使えば任意精度の10進演算ができます。</p>
+<p>Pythonでは、標準ライブラリの <a href="https://docs.python.org/3/library/decimal.html">decimal</a> モジュールを使えば、任意精度の10進演算ができます。</p>
 
 <pre class="cell">
 from decimal import Decimal, getcontext
@@ -57,6 +57,10 @@ Decimal('0.3') - Decimal('0.2') - Decimal('0.1')
 <pre>
 Decimal('0.0')
 </pre>
+
+<aside>
+<p><code>from decimal import Decimal as D</code> とすれば <code>D('0.3')</code> のような書き方ができます。</p>
+</aside>
 
 <p>2進でも正確に表せる数（整数など）なら文字列として与える必要はありません：</p>
 
@@ -152,7 +156,7 @@ def decimalf(a, b):
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2022-08-11 10:40:32 JST</time></p>
+<p>Last modified: <time>2026-12-19 10:38:25 JST</time></p>
 </footer>
 </body>
 </html>

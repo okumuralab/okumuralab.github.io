@@ -27,6 +27,8 @@
 
 <p>Rに合わせて、<code>rankFD</code> 関数のデフォルトはどの群の分布も同じという帰無仮説の検定、オプション <code>hypothesis="H0p"</code> でどの群の相対効果量（以下参照）も等しいという帰無仮説の検定（つまり等分布を仮定しない検定）ですが、デフォルトでも等分布からの外れに頑健のようです。また、デフォルトでは各群は同じ重みで扱われ、オプション <code>effect="weighted"</code> で各群はそのサイズ（個数）に比例した重みで扱われます（後者は従来の多くの検定の振舞い）。<code>rankFD(x, y, hypothesis="H0p", effect="weighted")</code> とすれば<a href="brunner-munzel.html">Brunner-Munzel検定</a>と同じ $p$ 値を与えます。</p>
 
+<p>統計量・自由度ともに 0 の場合、Rの <code>rankFD</code> では $p$ 値が 1 になりますが、このPython版では <code>nan</code> になります。</p>
+
 <p>以下はすべて <code>hypothesis="H0p"</code> を付けて等分布を仮定しない検定をしています。</p>
 
 <pre class="cell">
@@ -219,7 +221,7 @@ exact p = 0.00658008658008658
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-07-26 13:58:20 JST</time></p>
+<p>Last modified: <time>2026-12-15 20:30:27 JST</time></p>
 </footer>
 </body>
 </html>

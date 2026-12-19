@@ -93,7 +93,7 @@
 </aside>
 
 <aside>
-<p>Python の浮動小数点数は一般的な IEEE 754 仕様ですが、整数は上限がありません（いわゆるbignum）。ただし、Python 3.10.7 から、DoS対策のため、10進変換などはデフォルト4300桁に制限されます。この制限を外すには環境変数 <code>PYTHONINTMAXSTRDIGITS</code> を 0 に設定するなどの方法があります（<a href="https://docs.python.org/3/library/stdtypes.html">Built-in Types</a> 参照）。</p>
+<p>Python の浮動小数点数は一般的な IEEE 754 仕様ですが、整数は上限がありません（いわゆるbignum）。最初は整数の文字列への変換にも制限がありませんでしたが、DoS対策のため、Python 3.11からデフォルト4300桁に制限されています。最大桁数は <code>import sys</code> して <code>sys.get_int_max_str_digits()</code> で調べられ、<code>sys.set_int_max_str_digits(桁数)</code> で設定できます。設定できる最小桁数は640です。0に設定すれば上限なしになります。環境変数 <code>PYTHONINTMAXSTRDIGITS</code> でも設定できます（<a href="https://docs.python.org/3/library/stdtypes.html">Built-in Types</a> 参照）。</p>
 </aside>
 
 <p>おもしろいことに、文字列を足し算、掛け算することもできます。文字列はダブルクオート <code>"</code> またはシングルクオート <code>'</code> で囲んで表します：</p>
@@ -593,7 +593,7 @@ for i in range(2, 100):
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-01-22 19:26:27 JST</time>
+Last modified: <time>2026-12-19 11:13:19 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

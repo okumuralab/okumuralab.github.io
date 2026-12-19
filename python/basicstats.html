@@ -42,14 +42,18 @@ sum(x) / len(x)
 
 <p>で平均がわかります。</p>
 
+<p><code>sum()</code> はPythonの足し算と同じルールで行われ、全部が整数なら実質無限精度で計算されますが、割り算で実数になります。</p>
+
 <h2>statistics モジュール</h2>
 
-<p>次に、Python 標準ライブラリの <a href="https://docs.python.org/ja/3/library/statistics.html"><code>statistics</code></a> モジュールを使ってみます。短縮名で <code>import statistics as st</code> などとインポートしていたこともあったのですが、最近は <a href="https://pypi.org/project/streamlit/">streamlit</a> も <code>st</code> を使うので、短縮名を諦めるか、あるいはむしろ <code>from statistics import mean, median</code> のように関数そのものをインポートするのでもいいかと思っています。</p>
+<p>次に、Python 標準ライブラリの <a href="https://docs.python.org/ja/3/library/statistics.html">statistics</a> モジュールを使ってみます。短縮名で <code>import statistics as st</code> などとインポートしていたこともあったのですが、最近は <a href="https://pypi.org/project/streamlit/">streamlit</a> も <code>st</code> を使うので、短縮名を諦めるか、あるいはむしろ <code>from statistics import mean, median</code> のように関数そのものをインポートするのでもいいでしょう。</p>
+
+<p>特徴は（<code>fmean</code> 以外は）整数・浮動小数点数・<a href="decimal.html">10進多倍長演算</a>・<a href="fractions.html">有理数演算</a>が扱えて、正確だけどものすごく遅いことです。通常の数値計算では後述のNumPy等を使います。</p>
 
 <pre>
 import statistics
 
-statistics.mean(x)      # 平均（整数・浮動小数点数）
+statistics.mean(x)      # 平均
 statistics.fmean(x)     # 平均（浮動小数点数に特化した高速版、3.8以降）
 statistics.median(x)    # 中央値
 statistics.variance(x)  # n-1 で割る方式の分散
@@ -150,11 +154,95 @@ s.describe()  # 基本統計量をまとめて求める
 
 <p>最後の <code>s.describe()</code> は便利ですが、標準偏差はn-1で割る方式に固定されます（それで問題ありませんが）。</p>
 
+<h2>比較</h2>
+
+<p>簡単な計算をしてみましょう。</p>
+
+<pre class="cell">
+import statistics
+
+x = [0.1, 0.1, 0.1]
+statistics.mean(x)
+</pre>
+
+<pre>
+0.1
+</pre>
+
+<pre class="cell">
+statistics.variance(x)
+</pre>
+
+<pre>
+0.0
+</pre>
+
+<p>ちゃんと正確に計算できています。一方、</p>
+
+<pre class="cell">
+import numpy as np
+
+np.mean(x)
+</pre>
+
+<pre>
+np.float64(0.10000000000000002)
+</pre>
+
+<pre class="cell">
+np.var(x, ddof=1)
+</pre>
+
+<pre>
+np.float64(2.8888949165808538e-34)
+</pre>
+
+<p>微妙に違っています。特に、同じ値が3個並んでいるのに分散が0でないのは困ったことになる可能性があります。これは2進の浮動小数点数を使った演算では必ず起こりうることです。</p>
+
+<p>しかし、同じ浮動小数点数でも、Rの <code>var()</code> は上記の場合に正確に 0 を返します。これは、おおよそ次のようにしているためです。</p>
+
+<pre class="cell">
+def myvar(x):
+    m = np.mean(x)
+    m = m + np.mean(x - m)  # 平均の補正
+    return np.sum((x - m)**2) / (len(x) - 1)
+
+myvar(x)
+</pre>
+
+<pre>
+np.float64(0.0)
+</pre>
+
+<p>つまり、問題は平均値が微妙にずれることなので、それを補正しています。</p>
+
+<p>Pythonの <code>statistics.variance()</code> は、このような補正をしているわけではなく、途中を有理数で計算しています。0.1を2進浮動小数点で表した数を有理数 <code>Fraction(3602879701896397, 36028797018963968)</code> に直し、途中計算を有理数のまま行い、最後に浮動小数点数に変換します。</p>
+
+<p>SciPyもpandasもNumPyを使っているので、NumPyと同じ誤差が出ます。</p>
+
+<p>[追記] 定数の配列で分散を0にするのが目的なら、次の方法がもっと簡単です。</p>
+
+<pre class="cell">
+import numpy as np
+
+x = np.array([0.1, 0.1, 0.1])
+
+def myvar2(x):
+    m = np.mean(x - x[0]) + x[0]
+    return np.sum((x - m)**2) / (len(x) - 1)
+
+myvar2(x)
+</pre>
+
+<pre>
+np.float64(0.0)
+</pre>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-07-19 09:04:59 JST</time></p>
+<p>Last modified: <time>2026-12-19 12:30:32 JST</time></p>
 </footer>
 </body>
 </html>
