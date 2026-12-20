@@ -59,7 +59,7 @@ Fraction(5, 6)
 <p>よくコンピュータの「0.1」は正確ではないと言われます。「0.1」を有理数で表してみましょう。</p>
 
 <pre class="cell">
-F(0.1)
+F(0.1)     # または F(1/10)
 </pre>
 
 <pre>
@@ -67,7 +67,7 @@ Fraction(3602879701896397, 36028797018963968)
 </pre>
 
 <pre class="cell">
-F("0.1")
+F("0.1")   # または F("1/10")
 </pre>
 
 <pre>
@@ -105,11 +105,52 @@ print(variance(x))
 
 <p>平均も分散（<i>n</i> - 1 で割る）も 7/3 です。</p>
 
+<h2>2項分布の例</h2>
+
+<p><a href="numerical_error.html">数値計算の誤差</a>で2項分布の確率が浮動小数点数では正確に計算できないという話をしました。それなら有理数で計算してみましょう。</p>
+
+<p>有理数と整数との演算は有理数のままですが、浮動小数点数との演算は浮動小数点数になってしまうので、注意が必要です。</p>
+
+<pre class="cell">
+from fractions import Fraction as F
+
+def dbinom(r, n, p):
+    p = F(p)
+    c = F(1)
+    for i in range(r):
+        c = c * (n - i) / (r - i)
+    return c * (p ** r) * ((1-p) ** (n-r))
+
+s = 0
+for i in range(11):
+    p = dbinom(i, 10, 0.5)
+    print(p)
+    s = s + p
+print("sum =", s)
+</pre>
+
+<pre>
+1/1024
+5/512
+45/1024
+15/128
+105/512
+63/256
+105/512
+15/128
+45/1024
+5/512
+1/1024
+sum = 1
+</pre>
+
+<p>上の例ではたまたま <code>F(0.5)</code> が <code>F("0.5")</code> と同じく 1/2 になりますが、一般に両方は異なります。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-19 12:41:18 JST</time></p>
+<p>Last modified: <time>2026-12-19 16:33:03 JST</time></p>
 </footer>
 </body>
 </html>

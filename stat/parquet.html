@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/stat/parquet.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apache Parquet（データ形式）</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="http://creativecommons.org/licenses/by/4.0/">
+<script src="../js/load-mathjax.js" async></script>
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">統計・データ解析</a> &gt;
+</nav>
+
+<h1>Apache Parquet（データ形式）</h1>
+
+<p>解説はPythonの <a href="../python/parquet.html">Parquet</a> のページをご覧ください。</p>
+
+<p>Rでは本家Apacheの <a href="https://arrow.apache.org/docs/r/">arrow</a> パッケージのほか、軽量の <a href="https://nanoparquet.r-lib.org/">nanoparquet</a> もお薦めです。<a href="https://duckdb.org">DuckDB</a> を使えばSQLで<a href="https://duckdb.org/docs/2.0/data/parquet/overview">Parquetファイルを読み書きできます</a>。</p>
+
+<p>nanoparquetの例です：</p>
+
+<pre>
+library(nanoparquet)
+
+df = read_parquet("filename.parquet", col_select=c("foo", "bar"))
+
+write_parquet(df, "filename.parquet", compression="zstd")
+</pre>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-20 20:19:28 JST</time></p>
+</footer>
+</body>
+</html>

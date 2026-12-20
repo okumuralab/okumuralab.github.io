@@ -129,7 +129,7 @@ df = pd.read_csv("test.csv", na_values=['-', '―', '－'], keep_default_na=Fals
 
 <h2 id="Excel">Excel で CSV ファイルを扱う場合の注意</h2>
 
-<p>[2023-10-13追記] 以下で述べたExcelの欠点のうち、先頭の0が消える問題、日付に変換される問題などは、2023年9月28日（現地時間）のMicrosoft 365バージョン2309、2023年10月10日（現地時間）のExcel for Mac v16.78で解除できるようになりました。詳しくは<a href="https://forest.watch.impress.co.jp/docs/news/1538341.html">先頭のゼロを勝手に消すな ～「Excel」のお節介な自動データ変換を抑制する機能が一般提供開始</a>、<a href="https://applech2.com/archives/20231012-excel-for-mac-automatic-data-conversions.html">Microsoft、先頭の0や15有効桁数、Eを含む科学表記などの数値データの自動データ変換を無効にするオプションを追加した「Excel for Mac 16.78」をリリース。</a>をご覧ください。</p>
+<p>[2023-10-13追記] 以下で述べたExcelの欠点のうち、先頭の0が消える問題、日付に変換される問題などは、2023年9月28日（現地時間）のMicrosoft 365バージョン2309、2023年10月10日（現地時間）のExcel for Mac v16.78で解除できるようになりました。詳しくは<a href="https://forest.watch.impress.co.jp/docs/news/1538341.html">先頭のゼロを勝手に消すな ～「Excel」のお節介な自動データ変換を抑制する機能が一般提供開始</a>、<a href="https://applech2.com/archives/20231012-excel-for-mac-automatic-data-conversions.html">Microsoft、先頭の0や15有効桁数、Eを含む科学表記などの数値データの自動データ変換を無効にするオプションを追加した「Excel for Mac 16.78」をリリース。</a>、<a href="https://support.microsoft.com/ja-jp/excel/keeping-leading-zeros-and-large-numbers">先頭のゼロおよび大きい数値の保持</a>をご覧ください。</p>
 
 <div class="note">
 <p>CSV ファイルは、Excel でデータを作成し、保存時に「CSV UTF-8 (コンマ区切り)」を指定するのが簡単です。この場合、文字コードは BOM 付きの UTF-8 になります。「CSV (コンマ区切り)」にすれば文字コードは CP932（拡張 Shift JIS）になります。</p>
@@ -165,7 +165,7 @@ AddType text/csv;charset=Shift_JIS csv
 
 <p>例えば毎日更新する情報を 20220221.csv のような日付入りのファイル名で提供する場合、最新のものに latest.csv のようなシンボリックリンクを張っておくと便利です。</p>
 
-<p>CSV ファイルのメタデータ（各列のデータ型など）を提供するための仕組みで一般に使われているものはなさそうです。W3C は <a href="https://www.w3.org/TR/tabular-data-primer/">CSV on the Web</a> というものを提案しています（<a href="https://wiki.suikawiki.org/n/CSVW">suikawiki の CSVW のページ</a> も参照）。あまり使われているところを見ないのですが、<a href="https://www.gov.uk/government/publications/recommended-open-standards-for-government/using-metadata-to-describe-csv-data">GOV.UK では使われている</a> とのことです。</p>
+<p>CSV ファイルのメタデータ（各列のデータ型など）を提供するための仕組みで一般に使われているものはなさそうです。W3C は <a href="https://www.w3.org/TR/tabular-data-primer/">CSV on the Web</a> というものを提案しています（<a href="https://www.w3.org/TR/tabular-metadata/">Metadata Vocabulary for Tabular Data</a> も参照）。あまり使われているところを見ないのですが、<a href="https://www.gov.uk/government/publications/recommended-open-standards-for-government/using-metadata-to-describe-csv-data">GOV.UK では使われている</a> とのことです。</p>
 
 <p>CSV on the Web では、例えばこのページの最初の例なら、同じディレクトリに <code>test.csv-metadata.json</code> という名前の JSON ファイルを作り、次のように書き込みます。</p>
 
@@ -190,7 +190,11 @@ AddType text/csv;charset=Shift_JIS csv
 }
 </pre>
 
-<p>このファイルのメディアタイプは <code>application/json</code> ではなく <code>application/csvm+json</code> とするとのことですが、そのためのうまい方法がありません。</p>
+<p>このファイルのメディアタイプは <code>application/json</code> ではなく <code>application/csvm+json</code> とするとのことです。</p>
+
+<p>同様なメタデータとして <a href="https://datapackage.org/standard/table-schema/">Table Schema</a> というものもあるようです。</p>
+
+<p>CSVではなく <a href="parquet.html">Parquet</a> 形式あるいはExcel（XLSX）形式のようなデータ型を指定できる形式を使うという手もあります。</p>
 
 <hr>
 
@@ -198,7 +202,7 @@ AddType text/csv;charset=Shift_JIS csv
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2024-07-26 11:33:35 JST</time>
+Last modified: <time>2026-12-20 16:54:18 JST</time>
 <!-- hhmts end -->
 </p>
 </body>
