@@ -105,16 +105,18 @@ plt.plot(a, b)
 from sklearn.linear_model import LogisticRegression
 
 X = np.array(x).reshape(-1, 1)
-model = LogisticRegression(penalty=None).fit(X, y)
+model = LogisticRegression(alpha=0, tol=1e-10).fit(X, y)
 print(model.coef_, model.intercept_)
 </pre>
 
 <p>ここで、<code>np.array()</code> は Python のリストを NumPy の配列に変換する関数です。これに <code>.reshape(m, n)</code> を付けると <code>m</code> 行 <code>n</code> 列の行列になります。<code>m</code> と <code>n</code> はどちらか一つを指定すれば十分です。指定しない側を <code>-1</code> で表します。つまり <code>.reshape(-1, 1)</code> は1列だけの行列に変換します。ここでは行列を表す変数は大文字にしています。<code>np.array(x).reshape(-1, 1)</code> は <code>np.column_stack([x])</code> と書くこともできます。</p>
 
+<p><code>tol=1e-10</code> は、収束の判定を厳しくして、より正確な値を求めるためのオプションです。付けないと、scikit-learn 1.10 では 0.08320、-3.56733 のように少しずれた値になりました。</p>
+
 <p>結果は次のようになります：</p>
 
 <pre>
-[[0.08318673]] [-3.56667708]
+[[0.08318675]] [-3.56667851]
 </pre>
 
 <p>これが $w_1$、$w_0$ の値です。つまり、</p>
@@ -134,7 +136,7 @@ plt.plot(a, 1 / (1 + np.exp(-(0.08319 * a - 3.56668))))
 <figure><img src="img/230617d.svg" alt=""></figure>
 
 <div class="note">
-<p>scikit-learn の <a href="https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html">LogisticRegression()</a> は、デフォルトでは、係数が 0 に近くなるような正則化（regularization）が行われます。ベイズ推定のことばでいえば、係数が 0 に近くなるような事前分布が設定されています。正則化のパラメータ <code>C</code> はデフォルトでは 1 に設定されており、この値が小さいほど強い正則化が行われます。昔の scikit-learn では、正則化をやめるには <code>C</code> に非常に大きな値（例えば <code>C=np.inf</code>）を設定するしかありませんでした。scikit-learn 0.21 で <code>penalty='none'</code> というオプションで正則化を無効にできるようになりました。scikit-learn 1.2 で <code>penalty='none'</code> は廃止予定（deprecated）になり、今後は <code>penalty=None</code> を使うことが推奨されています。</p>
+<p>scikit-learn の <a href="https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html">LogisticRegression()</a> は、デフォルトでは、係数が 0 に近くなるような正則化（regularization）が行われます。ベイズ推定のことばでいえば、係数が 0 に近くなるような事前分布が設定されています。正則化のパラメータ <code>C</code> はデフォルトでは 1 に設定されており、この値が小さいほど強い正則化が行われます。昔の scikit-learn では、正則化をやめるには <code>C</code> に非常に大きな値（例えば <code>C=np.inf</code>）を設定するしかありませんでした。scikit-learn 0.21 で <code>penalty='none'</code> というオプションで正則化を無効にできるようになりました。scikit-learn 1.2 で <code>penalty='none'</code> は廃止予定（deprecated）になり、<code>penalty=None</code> を使うことになりました。さらに scikit-learn 1.10 では <code>penalty</code> がなくなり、<code>C</code> も廃止予定になって、代わりに <code>C</code> の逆数にあたる <code>alpha</code>（デフォルトは 1）が導入されました。正則化をやめるには <code>alpha=0</code> とします。1.9 以前では <code>alpha=0</code> の代わりに <code>C=np.inf</code> としてください。</p>
 </div>
 
 <h2>合格の判定（2次元）</h2>
@@ -175,7 +177,7 @@ y = [0, 1, 0, 0, 1, 0, 1, 0, 1, 0]
 
 <pre>
 X = np.column_stack([x1, x2])
-model = LogisticRegression(penalty=None).fit(X, y)
+model = LogisticRegression(alpha=0).fit(X, y)
 print(model.coef_, model.intercept_)
 </pre>
 
@@ -193,7 +195,7 @@ print(model.coef_, model.intercept_)
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2023-06-17 21:25:59 JST</time>
+Last modified: <time>2026-12-24 10:44:13 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

@@ -42,13 +42,13 @@ plt.scatter(iris.data[:,0], iris.data[:,1], c=iris.target)
 markers = ['o', '^', 'v']
 for i in range(3):
     d = iris.data[iris.target == i, :]
-    plt.plot(d[:,0], d[:,1], 'o', fillstyle='none', marker=markers[i])
+    plt.plot(d[:,0], d[:,1], markers[i], fillstyle='none')
 plt.xlabel('sepal length (cm)')
 plt.ylabel('sepal width (cm)')
 plt.legend(iris.target_names)
 </pre>
 
-<p>印刷用には <code>'o'</code> を <code>'ko'</code> にすれば黒になります。</p>
+<p>印刷用には <code>markers[i]</code> を <code>'k' + markers[i]</code> にすれば黒になります。</p>
 
 <h2>主成分分析</h2>
 
@@ -61,7 +61,7 @@ x = PCA(n_components=2).fit_transform(iris.data)
 
 for i in range(3):
     d = x[iris.target == i, :]
-    plt.plot(d[:,0], d[:,1], 'o', fillstyle='none', marker=markers[i])
+    plt.plot(d[:,0], d[:,1], markers[i], fillstyle='none')
 plt.xlabel('1st')
 plt.ylabel('2nd')
 plt.legend(iris.target_names)
@@ -150,7 +150,7 @@ df.corr()
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2022-08-10 15:12:39 JST</time></p>
+<p>Last modified: <time>2026-12-24 10:58:17 JST</time></p>
 </footer>
 </body>
 </html>

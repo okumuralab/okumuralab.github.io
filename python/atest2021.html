@@ -18,6 +18,8 @@
 
 <h1>全国学力テストの都道府県別平均正答率（2021年版）</h1>
 
+<p>[2026-12-24] コードを手直しした。</p>
+
 <p><a href="atest2019.html">全国学力テストの都道府県別平均正答率（2019年版）</a>の2021年版。</p>
 
 <p><a href="https://www.nier.go.jp/21chousakekkahoukoku/">令和３年度　全国学力・学習状況調査　報告書・調査結果資料</a>から求めた都道府県ごとの正答率を求めてCSV形式にした。公式資料と異なり，小数点以下を丸めていない。</p>
@@ -91,7 +93,7 @@ chu = np.array([f(n) for n in names])
 <code>import pandas as pd
 
 pd.DataFrame(shochu).to_csv("atest2021.csv", index=False,
-                            encoding="utf_8_sig", line_terminator="\r\n",
+                            encoding="utf_8_sig", lineterminator="\r\n",
                             header=["小国","小算","中国","中数"])
 </code></pre>
 
@@ -115,7 +117,7 @@ pd.DataFrame(shochu).to_csv("atest2021.csv", index=False,
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2021-09-03 08:17:16</time>
+Last modified: <time>2026-12-24 10:14:00 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

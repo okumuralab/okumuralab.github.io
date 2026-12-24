@@ -109,7 +109,7 @@ while True:
         print("Status:", r.status_code)
         break
     r.encoding = 'utf-8'
-    a = re.findall('document.write\(bp_thumbnail_resize\("(.*?)"', r.text)
+    a = re.findall(r'document.write\(bp_thumbnail_resize\("(.*?)"', r.text)
     for i in a:
         name = re.sub("^.*/", "", i)
         if name in names:
@@ -181,7 +181,7 @@ for u in urls:
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2022-05-08 15:38:14 JST</time>
+Last modified: <time>2026-12-24 10:59:01 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

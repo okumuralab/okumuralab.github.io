@@ -18,6 +18,8 @@
 
 <h1>東京の超過死亡？</h1>
 
+<p><em>[2026-12-24]</em> コードを手直しした。</p>
+
 <p><em>[2021-12-03]</em> 2021年10月までのデータを追加した。</p>
 
 <p><em>[2021-11-02]</em> 2021年9月までのデータを追加した。</p>
@@ -75,7 +77,7 @@ df = pd.read_csv('https://okumuralab.org/~okumura/python/data/tokyodeaths.csv')
     return m[month - 1] + ((month == 2) and
                            ((year % 4 == 0) and (year % 100 != 0) or (year % 400 == 0)))
 
-perday = np.array([r[2] / days(r[0], r[1]) for i, r in df.iterrows()])
+perday = np.array([r.iloc[2] / days(r.iloc[0], r.iloc[1]) for i, r in df.iterrows()])
 
 for y in range(2010, 2021):
     plt.plot(df[df['year'] == y]['month'], perday[df['year'] == y], 'o-k', alpha=0.2)
@@ -108,7 +110,7 @@ plt.savefig('tokyodeaths2.svg', bbox_inches="tight")
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2021-12-03 20:56:03</time>
+Last modified: <time>2026-12-24 10:19:07 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

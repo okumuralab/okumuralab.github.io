@@ -199,7 +199,7 @@ t = np.arange(np.datetime64("2019-05-01"), np.datetime64("2019-06-02"))
 
 <h2>pandas</h2>
 
-<p>pandas の Timestamp は NumPy の <code>datetime64[ns]</code>（ナノ秒単位）に限定しているので、1677-09-21（<code>pd.Timestamp(-2**63+808)</code>）から2262-04-11（<code>pd.Timestamp(2**63-1)</code>）くらいまでしか扱えません（<a href="read.html">データの読み書き</a>参照）。</p>
+<p>pandas の Timestamp は、pandas 2 までは基本的に NumPy の <code>datetime64[ns]</code>（ナノ秒単位）でしたので、1677-09-21（<code>pd.Timestamp(-2**63+808)</code>）から2262-04-11（<code>pd.Timestamp(2**63-1)</code>）くらいまでしか扱えませんでした（<a href="read.html">データの読み書き</a>参照）。pandas 3 では、文字列から変換したときのデフォルトがマイクロ秒単位（<code>datetime64[us]</code>）になり、ずっと広い範囲が扱えます。以下の出力は pandas 3 のものです。</p>
 
 <pre>
 import pandas as pd
@@ -207,7 +207,7 @@ import pandas as pd
 t = pd.to_datetime("2020-05-06")
 t = pd.to_datetime("2020年5月6日", format='%Y年%m月%d日')  # 上と同じ
 t                      #==> Timestamp('2020-05-06 00:00:00')
-t.to_numpy()           #==> numpy.datetime64('2020-05-06T00:00:00.000000000')
+t.to_numpy()           #==> numpy.datetime64('2020-05-06T00:00:00.000000')
 t.to_pydatetime()      #==> datetime.datetime(2020, 5, 6, 0, 0)
 t.timestamp()          #==> 1588723200.0  # seconds since Epoch
 t.value                #==> 1588723200000000000  # ns since Epoch
@@ -218,13 +218,13 @@ t.day                  #==> 6
 t.dayofweek            #==> 2  # 水曜日
 t + pd.Timedelta(1, "D") #==> Timestamp('2020-05-07 00:00:00')
 
-pd.to_datetime("2263-01-01") #==> TypeError OutOfBoundsDatetime
-pd.to_datetime("2263-01-01", errors="coerce")  #==> NaT
+pd.to_datetime("2263-01-01") #==> Timestamp('2263-01-01 00:00:00')  # pandas 2 までは OutOfBoundsDatetime エラー
+pd.to_datetime("2020-02-30", errors="coerce")  #==> NaT  # 変換できないとき
 
 a = pd.date_range("2020-01-01", "2020-01-03")
 a    #==> DatetimeIndex(['2020-01-01', '2020-01-02', '2020-01-03'],
-                        dtype='datetime64[ns]', freq='D')
-np.max(a)              #==> Timestamp('2020-01-03 00:00:00', freq='D')
+                        dtype='datetime64[us]', freq='D')
+np.max(a)              #==> Timestamp('2020-01-03 00:00:00')
 </pre>
 
 <p>format の形式については <a href="https://docs.python.org/3/library/datetime.html#strftime-and-strptime-format-codes">strftime() and strptime() Format Codes</a> 参照。</p>
@@ -283,7 +283,7 @@ print(f'{datetime.datetime.fromtimestamp(p.st_mtime):%Y-%m-%d %H:%M:%S}')
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2023-01-04 20:51:21 JST</time></p>
+<p>Last modified: <time>2026-12-24 10:34:46 JST</time></p>
 </footer>
 </body>
 </html>

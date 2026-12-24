@@ -61,13 +61,13 @@
 年,出生数_総数,出生数_男,出生数_女,出生率,出生性比,合計特殊出生率
 </pre>
 
-<p>さらによく見ると2001年に全角空白が紛れ込んでいる。最初これに気づかなかったので「年」がすべて文字列扱いになってしまった（RやExcelはこの全角空白を読み飛ばすようだ）。ここでは下記のように <code>sep="\s*,"</code> で読み飛ばすことにした。</p>
+<p>さらによく見ると2001年に全角空白が紛れ込んでいる。最初これに気づかなかったので「年」がすべて文字列扱いになってしまった（RやExcelはこの全角空白を読み飛ばすようだ）。ここでは下記のように <code>sep=r"\s*,"</code> で読み飛ばすことにした。</p>
 
 <pre class="cell">
 import pandas as pd
 
 df = pd.read_csv("mb010000.csv", encoding="cp932", skiprows=11,
-                 na_values="…", keep_default_na=False, sep="\s*,",
+                 na_values="…", keep_default_na=False, sep=r"\s*,",
                  names=["年", "出生数_総数", "出生数_男", "出生数_女",
                         "出生率", "出生性比", "合計特殊出生率"])
 df1 = df[["年", "出生数_男", "出生数_女", "合計特殊出生率"]]
@@ -117,7 +117,7 @@ print([ci.low / (1 - ci.low), ci.high / (1 - ci.high)])
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-06-03 20:18:47 JST</time>
+Last modified: <time>2026-12-24 11:00:36 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

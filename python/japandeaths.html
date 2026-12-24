@@ -22,6 +22,8 @@ td, th { border: 1px solid; }
 
 <h1>日本の超過死亡？</h1>
 
+<p>[2026-12-24] コードを手直しした。</p>
+
 <p>厚労省<a href="https://www.mhlw.go.jp/toukei/list/81-1a.html">人口動態調査</a>から，人口動態統計（確定数），人口動態統計月報（概数），人口動態統計速報がリンクされている。確定数は翌年9月ごろにならないと出ない。概数はほぼ5ヶ月後，速報はほぼ2ヶ月後に出る。</p>
 
 <p>データはe-Statの<a href="https://www.e-stat.go.jp/stat-search/files?page=1&amp;toukei=00450011&amp;tstat=000001028897">人口動態調査</a>で公開されている。ここから集めた確定数・概数・速報データを <a href="data/japandeaths.csv">japandeaths.csv</a> というファイルに収めた。確定数は上記ページから確定数→死亡→年次→2020年とたどって，5-4「死亡月別にみた年次別死亡数及び死亡率（人口千対）」を選ぶ。このCSVファイルは整然としていないので<a href="211016.html">データの整然化の例</a>のようにして整然化する。</p>
@@ -45,9 +47,9 @@ def days(year, month=None):
         m = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
         return m[month - 1] + ((month == 2) and leap)
 
-perday1 = np.array([r[2] / days(r[0], r[1]) for i, r in df.iterrows()]) # 確定数
-perday2 = np.array([r[3] / days(r[0], r[1]) for i, r in df.iterrows()]) # 概数
-perday3 = np.array([r[4] / days(r[0], r[1]) for i, r in df.iterrows()]) # 速報値
+perday1 = np.array([r.iloc[2] / days(r.iloc[0], r.iloc[1]) for i, r in df.iterrows()]) # 確定数
+perday2 = np.array([r.iloc[3] / days(r.iloc[0], r.iloc[1]) for i, r in df.iterrows()]) # 概数
+perday3 = np.array([r.iloc[4] / days(r.iloc[0], r.iloc[1]) for i, r in df.iterrows()]) # 速報値
 
 plt.plot(t, perday1, "o-")
 plt.plot(t, perday2, "s-")
@@ -177,7 +179,7 @@ for i in range(1, len(x)):
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2023-02-28 15:40:16 JST</time></p>
+<p>Last modified: <time>2026-12-24 10:20:36 JST</time></p>
 </footer>
 </body>
 </html>

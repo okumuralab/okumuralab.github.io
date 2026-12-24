@@ -18,6 +18,8 @@
 
 <h1>COVID-19 番外編3</h1>
 
+<p>[2026-12-24] 以下は <time>2020-05-31</time> に書いたものだが、コードを手直しした。</p>
+
 <p><a href="COVID-19.html">COVID-19</a> の番外編。</p>
 
 <p>東京都のCOVID-19患者の年齢・性別（0=女，1=男）・発病日・確定日・死亡日を遠藤高帆さんがGoogle Spreadsheetに <a href="https://docs.google.com/spreadsheets/d/1nvDW7WtTMk8TfH6Dow8psV4BQYG9vnfUWv2KJJWmP2M/">tokyo_pref_onset_confirmed_death_date</a> としてまとめてくださっているのでグラフを描いてみた。ただし発病日がわかっているのは4人だけなのでここでは使用していない。</p>
@@ -35,8 +37,9 @@ def myparser(x):
     return pd.to_datetime('2020' + x)
 
 df = pd.read_csv("tokyo_pref_onset_confirmed_death_date - death_confirmed.csv",
-                 parse_dates=['onset', 'confirmed', 'death'],
-                 date_parser=myparser)
+                 dtype={'onset': str, 'confirmed': str, 'death': str})
+for c in ['onset', 'confirmed', 'death']:
+    df[c] = pd.to_datetime(df[c].map(myparser))
 
 dt = (df['death'] - df['confirmed']).dt.days
 
@@ -78,7 +81,7 @@ fig.savefig('200531c.svg', bbox_inches="tight")
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2020-05-31 11:45:41</time>
+Last modified: <time>2026-12-24 10:09:31 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

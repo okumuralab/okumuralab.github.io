@@ -70,7 +70,7 @@ plt.plot(rng.random(100))
 
 <h2>補足</h2>
 
-<p>このスタイルに合わせるためのツールとして、<a href="https://github.com/hhatto/autopep8">autopep8</a>、<a href="https://gitlab.com/pycqa/flake8">flake8</a>、<a href="https://github.com/psf/black">black</a> などがあります。</p>
+<p>コードをこのスタイルに合わせて書き直してくれるツールとして、<a href="https://github.com/hhatto/autopep8">autopep8</a>、<a href="https://github.com/psf/black">black</a> などがあります。<a href="https://github.com/PyCQA/flake8">flake8</a> は、このスタイルに合っているかどうかを調べて、合わないところを指摘してくれるツールです（書き直しはしません）。最近人気の <a href="https://docs.astral.sh/ruff/">Ruff</a> は高速で、書き直しと検査の両方ができます。</p>
 
 <p>例えば black は <code>pip install black</code> でインストールできます。ターミナルに</p>
 
@@ -80,6 +80,8 @@ black ファイル名
 
 <p>と打ち込むだけで、そのファイルを PEP 8 に合わせて書き直して（上書きして）くれます。Emacs には blacken というパッケージがあり、M-x blacken-buffer で black が掛けられます。</p>
 
+<p>Ruff は <code>pip install ruff</code> でインストールできます。<code>ruff format ファイル名</code> で black とほぼ同じように書き直し、<code>ruff check ファイル名</code> で、使っていないインポートなどの問題点を指摘してくれます（flake8 と違って、スペースの入れ方などの書式はデフォルトでは指摘しません。書式は <code>ruff format</code> で直します）。ファイル名の代わりに <code>.</code> と書けば、カレントディレクトリ以下のすべての Python ファイルが対象になります。</p>
+
 <p>PEP 8 と似たものに <a href="https://google.github.io/styleguide/pyguide.html">Google Python Style Guide</a> があります。両者の違いはニュアンスほどのものです（両者の違いをまとめた <a href="https://qiita.com/hi-asano/items/f43ced224483ea1f62f4">@hi-asano さんの記事</a> 参照）が、Google のほうがより具体的なところもあります。例えば <a href="https://www.pylint.org">Pylint</a> の使用を推奨しています。Pylint は <code>pip install pylint</code> でインストールできます。ターミナルに <code>pylint ファイル名</code> と打ち込めば、ファイルにおさめた Python コードの問題点を（英語で）注意してくれます。</p>
 
 <p>Python のほうが他の言語よりスタイルガイドに忠実に書かれる傾向があります。そもそも Python は正しくインデントしないと動かないようにデザインされています。PEP 8 のおかげで、C言語の K&amp;R 流と GNU 流のように対立する流儀がありません。そのため、Python を自己流で書くと目立ってしまいます。ソースコードは人間が読むためのものでもあるので、ぜひ PEP 8 に則った書き方をしましょう。</p>
@@ -87,8 +89,6 @@ black ファイル名
 <div class="note">
 <p>PEP 8 にも Google Python Style Guide にもインデントは4文字分と書かれていますが、Google Colaboratory の自動インデントは2文字がデフォルトです。これを4文字にするには、［ツール］→［設定］→［エディタ］→［インデント幅（スペース）］を4に変更し、［保存］をクリックします。</p>
 </div>
-
-<p>[追記] blackより高速な <a href="https://docs.astral.sh/ruff/">Ruff</a> が最近人気のようです。<code>pip install ruff</code>、<code>ruff format .</code></p>
 
 <h2>参考リンク</h2>
 
@@ -100,7 +100,7 @@ black ファイル名
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2024-06-17 09:14:35 JST</time></p>
+<p>Last modified: <time>2026-12-24 11:09:30 JST</time></p>
 </footer>
 </body>
 </html>

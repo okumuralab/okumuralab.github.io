@@ -18,7 +18,9 @@
 
 <h1>岩手県の超過死亡？</h1>
 
-<p><em>[2020-06-27]</em> 2020年5月分のデータを追加した。</p>
+<p>[2026-12-24] コードを手直しした。</p>
+
+<p>[2020-06-27] 2020年5月分のデータを追加した。</p>
 
 <p>このページを書いている時点で，日本では岩手県だけ新型コロナウイルスの感染者が確認されていない。つまり，新型コロナウイルスによる超過死亡が一番なさそうな県である。そこで，岩手県について，<a href="tokyodeaths.html">東京の超過死亡？</a>，<a href="osakadeaths.html">大阪市の超過死亡？</a>と同様のグラフを描いてみることにする。</p>
 
@@ -38,7 +40,7 @@ df = pd.read_csv('https://okumuralab.org/~okumura/python/data/iwatedeaths.csv')
     return m[month - 1] + ((month == 2) and
                            ((year % 4 == 0) and (year % 100 != 0) or (year % 400 == 0)))
 
-perday = np.array([r[2] / days(r[0], r[1]) for i, r in df.iterrows()])
+perday = np.array([r.iloc[2] / days(r.iloc[0], r.iloc[1]) for i, r in df.iterrows()])
 
 for y in range(2016, 2021):
     plt.plot(df[df['year'] == y]['month'], perday[df['year'] == y], 'o-', label=y)
@@ -73,7 +75,7 @@ plt.savefig('iwatedeaths2.svg', bbox_inches="tight")
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2020-06-27 08:02:26</time>
+Last modified: <time>2026-12-24 10:18:10 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

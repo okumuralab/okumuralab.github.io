@@ -122,9 +122,9 @@ plt.rcParams["figure.dpi"] = 100.0
 <div class="note">
 <p>画像をSVG形式にすることもできます：</p>
 <pre class="cell">
-from IPython import display
+from matplotlib_inline.backend_inline import set_matplotlib_formats
 
-display.set_matplotlib_formats("svg")
+set_matplotlib_formats("svg")
 </pre>
 <p>このほうが画像がくっきり表示されますが、ドラッグ＆ドロップで画像をダウンロードすることはできなくなります。</p>
 </div>
@@ -373,8 +373,8 @@ plt.rcParams["figure.figsize"] = (6.4, 4.8)
 <p>（Jupyter Notebook などの場合）図を PNG でなく SVG にする（拡大しても荒くならない）：</p>
 
 <pre>
-from IPython import display
-display.set_matplotlib_formats("svg")
+from matplotlib_inline.backend_inline import set_matplotlib_formats
+set_matplotlib_formats("svg")
 </pre>
 
 <p>軸の最小値・最大値を指定する：</p>
@@ -502,7 +502,7 @@ ax.clear() # 図をクリアして次の図を描く
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-06-28 17:47:10 JST</time></p>
+<p>Last modified: <time>2026-12-24 10:48:48 JST</time></p>
 </footer>
 </body>
 </html>

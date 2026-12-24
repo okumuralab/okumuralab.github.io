@@ -181,7 +181,7 @@ dfB = dfb.dropna()
 <pre class="cell">
 import matplotlib.pyplot as plt
 
-plt.boxplot([dfB['睡眠'], dfA['睡眠']], vert=False, labels=['表1-B', '表1-A'])
+plt.boxplot([dfB['睡眠'], dfA['睡眠']], orientation='horizontal', tick_labels=['表1-B', '表1-A'])
 </pre>
 
 <p>Seabornを使う場合：</p>
@@ -195,7 +195,7 @@ sns.boxplot(pd.DataFrame({"表1-A": dfA["睡眠"], "表1-B": dfB["睡眠"]}), or
 <p>p.27「図2 学業の時間の分布」の箱ひげ図：</p>
 
 <pre class="cell">
-plt.boxplot([dfB['学業'], dfA['学業']], vert=False, labels=['表1-B', '表1-A'])
+plt.boxplot([dfB['学業'], dfA['学業']], orientation='horizontal', tick_labels=['表1-B', '表1-A'])
 </pre>
 
 <p>p.29「図3 生活行動時間の差」の箱ひげ図：</p>
@@ -203,7 +203,7 @@ plt.boxplot([dfB['学業'], dfA['学業']], vert=False, labels=['表1-B', '表1-
 <pre class="cell">
 plt.boxplot([(dfa['睡眠'] - dfb['睡眠']).dropna(),
              (dfa['学業'] - dfb['学業']).dropna()],
-            labels=['睡眠', '学業'])
+            tick_labels=['睡眠', '学業'])
 </pre>
 
 <p>図4 表1-Aの学業の時間と睡眠の時間の散布図：</p>
@@ -282,7 +282,7 @@ sns.regplot(dfx, x="学業", y="睡眠")
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2023-07-22 16:49:47 JST</time></p>
+<p>Last modified: <time>2026-12-24 10:45:35 JST</time></p>
 </footer>
 </body>
 </html>

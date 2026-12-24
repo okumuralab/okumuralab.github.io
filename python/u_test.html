@@ -94,6 +94,8 @@ MannwhitneyuResult(statistic=np.float64(32.5), pvalue=np.float64(0.0152075200789
 <p>この問題はタイがあるので <code>method="exact"</code> は使えず、次のように permutation test を使います。<code>n_resamples=np.inf</code> で全部の置換を試すので厳密になります。</p>
 
 <pre class="cell">
+import numpy as np
+
 stats.mannwhitneyu(x, y, method=stats.PermutationMethod(n_resamples=np.inf))
 </pre>
 
@@ -373,7 +375,7 @@ plt.plot(x, b)  # 正規分布近似
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-06-15 16:27:32 JST</time></p>
+<p>Last modified: <time>2026-12-24 10:55:29 JST</time></p>
 </footer>
 </body>
 </html>

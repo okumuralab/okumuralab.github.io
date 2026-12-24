@@ -183,7 +183,7 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
 <p>これも少し違うものですが、RとPythonで同じことをしても精度がPythonの方が悪い例が見つかったので調べたら、Rの <code>var()</code> は <a href="basicstats.html">基本統計量</a> に追記したような賢い計算方法を使っているので誤差が少ないのでした。この問題にかかわる以下のスレッドを見つけたので、Rと同じ計算にすれば簡単に直せるのでは、と2026-12-15にコメントしました。</p>
 
 <ul>
-  <li><a href="https://github.com/numpy/numpy/issues/9631">variance nonzero for constant array</a>
+  <li><a href="https://github.com/numpy/numpy/issues/9631">variance nonzero for constant array</a></li>
 </ul>
 
 <p>ところがスパム判定されてしまい、デフォルト非表示になってしまいました。＼(^^)／ それでもめげずに2026-12-17にさらに追記。</p>

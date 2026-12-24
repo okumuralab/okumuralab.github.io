@@ -23,6 +23,8 @@ window.onload = function() {
 
 <h1>全国学力テストの都道府県別平均正答率（2019年版）</h1>
 
+<p>[2026-12-24] コードを手直しした。</p>
+
 <p>2019年7月31日に，平成31年度全国学力テスト（正確には「全国学力・学習状況調査」）の結果が国研の<a href="http://www.nier.go.jp/kaihatsu/zenkokugakuryoku.html">このページ</a>で公開された。例によって都道府県別平均正答率（％）は丸めて整数にしてある。そこで，都道府県ごとの正答数の度数分布のExcelファイルから精密な正答率を求めてCSV形式にした。</p>
 
 <p>まず，<a href="https://www.nier.go.jp/19chousakekkahoukoku/index.html">報告書・調査結果資料</a>からリンクされているファイル群を全部ダウンロードする（これはPythonではなくUNIXのコマンドである）。実際に全部を使うわけではないので，もっと絞ることも可能であるが，とりあえず：</p>
@@ -98,7 +100,7 @@ chu = np.array([f(n) for n in names])
 <code>import pandas as pd
 
 pd.DataFrame(shochu).to_csv("atest2019.csv", index=False,
-                            encoding="utf_8_sig", line_terminator="\r\n",
+                            encoding="utf_8_sig", lineterminator="\r\n",
                             header=["小国","小算","中国","中数","中英"])
 </code></pre>
 
@@ -195,7 +197,7 @@ plt.savefig('atest2019pca2.png', bbox_inches="tight")
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2020-01-03 20:18:15</time>
+Last modified: <time>2026-12-24 10:12:33 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

@@ -47,7 +47,7 @@ plt.plot(df['年'], df['世界全体'], 'o-')
 <p>のように，2020年のデータに余計な <code>*</code> が付いているため，数値と解釈できなくなってしまっている。<a href="https://www.data.jma.go.jp/cpdinfo/temp/list/an_wld.html">世界の年平均気温偏差（℃）</a>によれば <code>*</code> は「1月から11月までの月平均気温の偏差をもとに算出した速報値」だそうである（余計なことを💢）。対処法は</p>
 
 <pre class="cell">
-df = pd.read_csv('URL, encoding='cp932', skipfooter=1)
+df = pd.read_csv(URL, encoding='cp932', skipfooter=1, engine='python')
 </pre>
 
 <p>として最後の行を読まないようにするのが一番簡単である。あるいは，全部読んでから</p>
@@ -95,7 +95,7 @@ df = pd.read_csv(URL, encoding='cp932', converters={1:foo, 2:foo, 3:foo})
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2024-01-10 15:30:11 JST</time>
+Last modified: <time>2026-12-24 10:53:01 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

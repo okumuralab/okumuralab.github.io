@@ -22,6 +22,8 @@
 
 <h1>Fitbit</h1>
 
+<p>[2026-12-24 追記] ここで使っている Fitbit Web API は2026年11月2日に停止したので，以下の方法でのデータ取得はもうできない。後継は Google Health API である（<a href="https://developers.google.com/health/about">Google の説明</a>）。</p>
+
 <p><a href="https://towardsdatascience.com/collect-your-own-fitbit-data-with-python-ff145fa10873">Collect Your Own Fitbit Data with Python</a> という解説に従って，自分の Fitbit のデータを取得する。基本的には <code>fitbit</code> ライブラリを使う。このライブラリの GitHub リポジトリは <a href="https://github.com/orcasgit/python-fitbit">こちら</a>，ドキュメントは <a href="https://python-fitbit.readthedocs.io/">こちら</a> にある。</p>
 
 <p>まず Fitbit の <a href="https://dev.fitbit.com/">開発者サイト</a> にログインし，Manage → Register An App でアプリケーションを登録する。方法は上の解説に詳しく書かれている（アプリ名と組織名に fitbit という文字列を含めることはできない）。おそらくGDPRの影響か，Terms Of Service Url，Privacy Policy Url が追加されている。OAuth 2.0 Client ID と Client Secret をメモしておく。</p>
@@ -133,7 +135,7 @@ formatter = mdates.ConciseDateFormatter(locator)
 plt.gca().xaxis.set_major_locator(locator)
 plt.gca().xaxis.set_major_formatter(formatter)
 for i, v in df.iterrows():
-    plt.plot(i, v[0], ".", color=cm((v[0] - 50) / 100))
+    plt.plot(i, v.iloc[0], ".", color=cm((v.iloc[0] - 50) / 100))
 plt.ylim(50, 170)
 </code></pre>
 
@@ -146,7 +148,7 @@ pd.plotting.register_matplotlib_converters()
 cm = plt.get_cmap('jet')
 locator = mdates.AutoDateLocator()
 formatter = mdates.ConciseDateFormatter(locator)
-ax = sns.scatterplot(df.index, df['Heart Rate'], hue=df['Heart Rate'],
+ax = sns.scatterplot(x=df.index, y=df['Heart Rate'], hue=df['Heart Rate'],
                      palette=cm, hue_norm=(60,150))
 ax.xaxis.set_major_locator(locator)
 ax.xaxis.set_major_formatter(formatter)
@@ -162,7 +164,7 @@ plt.ylim(50, 170)
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-08-09 09:36:10</time>
+Last modified: <time>2026-12-24 11:01:41 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

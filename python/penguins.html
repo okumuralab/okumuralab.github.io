@@ -107,6 +107,8 @@ ax.set_xticks([0, 1, 2], ["アデリー\nペンギン", "ヒゲ\nペンギン", 
 <p>例えば、図の幅を少し狭くして、箱ひげ図の色を白にし、外れ値を非表示にして、上からストリッププロット（左右にランダムなジッターを加えたドットプロット）をかぶせてみましょう：</p>
 
 <pre class="cell">
+import matplotlib.pyplot as plt
+
 plt.figure(figsize=(4.0, 4.8))
   
 sns.boxplot(x="species", y="body_mass_g", data=penguins, color="white", fliersize=0)
@@ -145,7 +147,7 @@ sinaplot(x="species", y="body_mass_g", data=penguins, jitter_method="even")
 x1 = penguins.query("species == 'Adelie'")["body_mass_g"].dropna()
 x2 = penguins.query("species == 'Chinstrap'")["body_mass_g"].dropna()
 x3 = penguins.query("species == 'Gentoo'")["body_mass_g"].dropna()
-plt.boxplot([x1, x2, x3], labels=["Adelie", "Chinstrap", "Gentoo"])
+plt.boxplot([x1, x2, x3], tick_labels=["Adelie", "Chinstrap", "Gentoo"])
 plt.ylabel("Body Mass (g)")
 </pre>
 
@@ -154,7 +156,7 @@ plt.ylabel("Body Mass (g)")
 <pre class="cell">
 s = penguins["species"].unique()   # ["Adelie", "Chinstrap", "Gentoo"]
 x = [penguins.query(f"species == '{i}'")["body_mass_g"].dropna() for i in s]
-plt.boxplot(x, labels=s)
+plt.boxplot(x, tick_labels=s)
 </pre>
 
 <figure><img src="img/penguins2.svg" alt="パーマーペンギン"></figure>
@@ -165,7 +167,7 @@ plt.boxplot(x, labels=s)
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-22 17:32:53 JST</time></p>
+<p>Last modified: <time>2026-12-24 10:47:09 JST</time></p>
 </footer>
 </body>
 </html>

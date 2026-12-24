@@ -18,6 +18,8 @@
 
 <h1>全国学力テストの都道府県別平均正答率（2022年版）</h1>
 
+<p>[2026-12-24] コードを手直しした。</p>
+
 <p><a href="https://www.nier.go.jp/22chousakekkahoukoku/">令和４年度　全国学力・学習状況調査　報告書・調査結果資料</a>から求めた都道府県ごとの正答率を求めてCSV形式にした。公式資料と異なり、小数点以下を丸めていない。</p>
 
 <p>まず、上記サイトからリンクされているファイル群を全部ダウンロードする（これはターミナルで実行するコマンドである）。以下では全部を使うわけではないので、もっと絞れるが、とりあえず：</p>
@@ -100,7 +102,7 @@ shochu = np.hstack((sho, chu))
 import pandas as pd
 
 pd.DataFrame(shochu).to_csv("atest2022.csv", index=False,
-                            encoding="utf_8_sig", line_terminator="\r\n",
+                            encoding="utf_8_sig", lineterminator="\r\n",
                             header=["小国","小算","小理","中国","中数","中理"])
 </pre>
 
@@ -124,7 +126,7 @@ kenmei = ["北海道", "青森県", "岩手県", "宮城県", "秋田県", "山�
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2022-07-28 20:17:46 JST</time>
+Last modified: <time>2026-12-24 10:15:16 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

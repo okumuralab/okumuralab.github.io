@@ -125,7 +125,7 @@ df = pd.read_csv("test.csv", na_values=['-', '―', '－'], keep_default_na=Fals
 
 <p>最初のうちは値が小さかったけれども、そのうちに1000以上になって、<code>"1,234"</code> のようにコンマが入ってエラーになることがあります。本来はコンマで区切らないほうがいいのですが、混入しそうな場合は <code>thousands=","</code> というオプションを付けておきます。</p>
 
-<p>数値に単位や注釈記号（<code>*</code> など）を付けてはいけないのですが、よく混入してエラーになることがあります（具体例は<a href="an_wld.html">気象庁の「世界の年平均気温偏差」データ</a>参照）。
+<p>数値に単位や注釈記号（<code>*</code> など）を付けてはいけないのですが、よく混入してエラーになることがあります（具体例は<a href="an_wld.html">気象庁の「世界の年平均気温偏差」データ</a>参照）。</p>
 
 <h2 id="Excel">Excel で CSV ファイルを扱う場合の注意</h2>
 
@@ -171,7 +171,7 @@ AddType text/csv;charset=Shift_JIS csv
 
 <pre>
 {
-  "@context": "http://www.w3.org/ns/csvw"</code>,
+  "@context": "http://www.w3.org/ns/csvw",
   "url": "test.csv",
   "tableSchema": {
     "columns": [

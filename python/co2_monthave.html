@@ -77,11 +77,18 @@ df_list = np.split(df, df[df.isnull().all(1)].index)
 
 <p>これで <code>df_list[0]</code> にデータが入る。<code>df_list[1]</code> 以下には末尾のコメントが入る。</p>
 
+<p>[2026-12-24 追記] pandas 3.1 では，上の方法だと <code>df_list</code> の各要素がデータフレームでなく NumPy の配列になり，列名が失われてしまう。代わりに最後の行を次のようにすれば，同じようにデータフレームに分割できる：</p>
+
+<pre class="cell">
+df_list = [d for _, d in df.groupby(df.isnull().all(axis=1).cumsum())]
+</pre>
+
 <p>さらに別の方法を教えていただいた：</p>
 
 <pre class="cell">
+url = "https://ds.data.jma.go.jp/ghg/kanshi/obs/co2_monthave_ryo.csv"
 df0 = pd.read_csv(url, encoding="cp932", dtype=str, na_values=["--"])
-df1 = df0[df0["年"].str.strip().str.isnumeric() &amp; df["月"].str.strip().str.isnumeric()]
+df1 = df0[df0["年"].str.strip().str.isnumeric() &amp; df0["月"].str.strip().str.isnumeric()]
 </pre>
 
 <p>この場合は次でもいいかも：</p>
@@ -110,7 +117,7 @@ df = pd.read_csv(url, encoding="cp932", na_values=["--"],
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2022-06-03 20:14:26 JST</time>
+Last modified: <time>2026-12-24 10:36:14 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

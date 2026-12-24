@@ -23,6 +23,9 @@
 <p>モデルは <a href="https://huggingface.co/mlx-community/gpt-oss-20b-MXFP4-Q8">mlx-community/gpt-oss-20b-MXFP4-Q8</a> を使う。ただし、このモデルは推論用には微妙である（そもそもQ8なのにQ4とほとんどサイズが変わらない）。</p>
 
 <pre class="cell">
+import mlx.core as mx
+from mlx_lm import load
+
 model, tokenizer = load("mlx-community/gpt-oss-20b-MXFP4-Q8")
 
 prompt = "queen"
@@ -79,7 +82,7 @@ array([[ 0.9999998 ,  0.43785974,  0.5198675 ,  0.35447446, -0.11281953],
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-09-20 20:01:45 JST</time></p>
+<p>Last modified: <time>2026-12-24 10:57:01 JST</time></p>
 </footer>
 </body>
 </html>
