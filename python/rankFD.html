@@ -21,15 +21,15 @@
 
 <h2>簡単な使い方</h2>
 
-<p>Rには等分布（等分散）を仮定しない3群以上を比較するノンパラメトリックな検定 <a href="https://cran.r-project.org/package=rankFD">rankFD</a> があるのにPythonにはないので、<a href="https://pypi.org/project/rankFD/">Python版rankFD</a>をCodexで作ってみました。等分布を仮定する<a href="kruskal.html">Kruskal-Wallis検定</a>の代わりにお使いください。</p>
+<p>独立な2群の平均値を比較するのに、等分散かどうかを検定してから普通の $t$ 検定とWelchの検定を使い分けるより、最初からWelchの検定を使うほうがよさそうです。では、順位を使う場合はどうでしょうか。</p>
 
-<p>インストールは <code>pip install rankfd</code> です。</p>
+<p>一方の群から無作為に一つ、他方の群からも無作為に一つ取り出し、大きいほうを勝ち、同じなら半勝とします。両群の分布の形や分散が違っていても、勝率が $1/2$ かどうかを調べたいのなら、Mann-Whitneyの $U$ 検定より<a href="brunner-munzel.html">Brunner-Munzel検定</a>が適しています。では、3群以上の場合、<a href="kruskal.html">Kruskal-Wallis検定</a>の代わりに何を使えばいいでしょうか。</p>
 
-<p>Rに合わせて、<code>rankFD</code> 関数のデフォルトはどの群の分布も同じという帰無仮説の検定、オプション <code>hypothesis="H0p"</code> でどの群の相対効果量（以下参照）も等しいという帰無仮説の検定（つまり等分布を仮定しない検定）ですが、デフォルトでも等分布からの外れに頑健のようです。また、デフォルトでは各群は同じ重みで扱われ、オプション <code>effect="weighted"</code> で各群はそのサイズ（個数）に比例した重みで扱われます（後者は従来の多くの検定の振舞い）。<code>rankFD(x, y, hypothesis="H0p", effect="weighted")</code> とすれば<a href="brunner-munzel.html">Brunner-Munzel検定</a>と同じ $p$ 値を与えます。</p>
+<p>そこで見つけたのがRのパッケージ <a href="https://cran.r-project.org/package=rankFD">rankFD</a> です。このうち独立な群を比較する一元配置の部分をCodexでPythonに移植してみました（<a href="https://pypi.org/project/rankFD/">PyPI</a>、<a href="https://github.com/okumuralab/rankFD">GitHub</a>）。インストール（更新）は <code>pip install -U rankfd</code> です。バージョン0.2.0から<a href="#tukey">多重比較</a>もできるようになりました。0.2.1で<a href="#zero-se">標準誤差が0になる場合の丸め誤差</a>を直しましたので、0.2.0をお使いのかたは更新してください。</p>
 
-<p>統計量・自由度ともに 0 の場合、Rの <code>rankFD</code> では $p$ 値が 1 になりますが、このPython版では <code>nan</code> になります。</p>
+<p>3群以上では、どの群も共通の相手と対戦させ、その勝率（相対効果量）を比べることにします。相手は、自分の群も含めてどれか一つの群を等確率で選び、その群から無作為に一つ取り出して決めます。</p>
 
-<p>以下はすべて <code>hypothesis="H0p"</code> を付けて等分布を仮定しない検定をしています。</p>
+<p>Rに合わせて、<code>rankFD</code> 関数のデフォルトは「どの群の分布も同じ」という帰無仮説（<code>hypothesis="H0F"</code>）の検定です。ここでは分布の形や分散が違っていても「どの群の相対効果量も等しい」という帰無仮説を検定したいので、最初から <code>hypothesis="H0p"</code> を指定します。</p>
 
 <pre class="cell">
 from rankfd import rankFD
@@ -43,10 +43,14 @@ result
 </pre>
 
 <pre>
-RankFDResult(statistic=15.89583333333334, pvalue=0.007214455333180363)
+RankFDResult(statistic=15.895833333333336, pvalue=0.007214455333180369)
 </pre>
 
-<p>$p = 0.007$ です（<code>hypothesis="H0p"</code> を外せば $p = 0.009$ です）。</p>
+<p>3群全体の検定（ANOVA型検定）の $p$ 値は約0.007です。これは $F$ 分布を使った近似値です。計算例なので各群4個としましたが、こんなに少ない場合には、特に多重比較の近似がよくありません（後述の「<a href="#small">各群何個あればいいか？</a>」参照）。</p>
+
+<p>なお、別の検定であるWald型検定（<code>result.wald</code>）で統計量・自由度がともに0の場合、R版は $p$ 値を1としますが、Python版は <code>nan</code> とします。</p>
+
+<h2>相対効果量</h2>
 
 <p>各群の相対効果量：</p>
 
@@ -58,14 +62,14 @@ result.relative_effects
 array([0.22916667, 0.46875   , 0.80208333])
 </pre>
 
-<p>この相対効果量は、この場合は、全データをつないだものに対する各群の勝率です。</p>
+<p>今は各群が同数ですので、全データをつないだものに対する各群の勝率です。次の <code>win(a, b)</code> は <code>b</code> が <code>a</code> に勝つ割合を求めます。</p>
 
 <pre class="cell">
 def win(a, b):
     s = 0
     for u in a:
         for v in b:
-            s += (u < v) + (u == v) / 2
+            s += (u &lt; v) + (u == v) / 2
     return s / (len(a) * len(b))
 
 print(win(x+y+z, x), win(x+y+z, y), win(x+y+z, z))
@@ -75,7 +79,19 @@ print(win(x+y+z, x), win(x+y+z, y), win(x+y+z, z))
 0.22916666666666666 0.46875 0.8020833333333334
 </pre>
 
-<p>ただし、各群のサイズが異なる場合は、どの群の影響も等しくなるように調整を行います。例えば <code>x = [1, 2, 3, 4, 1, 2, 3, 4]</code> に変えたら <code>win()</code> の値は変わりますが、<code>rankFD</code> の相対効果量は変わりません。</p>
+<p>例えばXの相対効果量は、次のようにしても求められます。</p>
+
+<pre class="cell">
+print((win(x, x) + win(y, x) + win(z, x)) / 3)
+</pre>
+
+<pre>
+0.22916666666666666
+</pre>
+
+<p>こちらなら、Xのデータだけを2回繰り返して <code>x = [1, 2, 3, 4, 1, 2, 3, 4]</code> としても値が変わりません。これがデフォルト（<code>effect="unweighted"</code>）です。各群のサイズに比例した重みを付ける、つまり全データをつないだものを相手にするには <code>effect="weighted"</code> とします。</p>
+
+<p>2群なら、どちらの重み付けでも、YとXの相対効果量の差は <code>win(x, y) - 0.5</code> になります。ただし、群のサイズが違うと近似に使う自由度が異なることがあります。<code>rankFD(x, y, hypothesis="H0p", effect="weighted")</code> とすれば、通常のBrunner-Munzel検定と同じ両側 $p$ 値が得られます。</p>
 
 <p>各群の相対効果量の95%信頼区間：</p>
 
@@ -114,13 +130,102 @@ plt.ylim(2.5, -0.5)
 plt.savefig("rankfd0.svg", bbox_inches="tight")
 </pre>
 
-<figure><img src="img/rankfd0.svg" alt="rankFD"></figure>
+<figure><img src="img/rankfd0.svg" alt="X、Y、Zの相対効果量と個別の95%信頼区間"></figure>
+
+<h2 id="tukey">多重比較</h2>
+
+<p>上の図でYとZの95%信頼区間は重なっていません。では、YとZの差は有意でしょうか。3群のすべてのペアについて、相対効果量の差の95%同時信頼区間を求めてみましょう。</p>
+
+<p><code>contrast="Tukey"</code> を指定します。ここでTukey型というのは、すべてのペアを比較するという意味です。平均値を比べるTukeyの検定をするわけではありません。</p>
+
+<pre class="cell">
+from rankfd import rankFD
+
+x = [1, 2, 3, 4]
+y = [2, 4, 5, 6]
+z = [5, 7, 8, 9]
+
+result = rankFD(x, y, z, hypothesis="H0p", contrast="Tukey")
+m = result.mctp
+labels = ["X", "Y", "Z"]
+for (i, j), d, (lo, hi), p in zip(
+        m.pairs, m.effects, m.confidence_interval, m.pvalues):
+    print(f"{labels[j]} - {labels[i]}: {d:.4f} [{lo:.4f}, {hi:.4f}] p={p:.4f}")
+</pre>
+
+<pre>
+Y - X: 0.2396 [-0.1868, 0.5900] p=0.2470
+Z - X: 0.5729 [0.3657, 0.7260] p=0.0013
+Z - Y: 0.3333 [-0.0311, 0.6195] p=0.0667
+</pre>
+
+<p>多重対比検定（multiple contrast test procedure、MCTP）の結果は <code>result.mctp</code> に入っています。これを上では <code>m</code> としました。<code>m.pairs</code> の <code>(i, j)</code> は、0から数えて $j$ 番目の群の相対効果量から $i$ 番目の群の相対効果量を引くという意味です。</p>
+
+<p>出力は左から相対効果量の差、角括弧内が95%同時信頼区間、最後が多重比較の補正をした両側 $p$ 値です。例えばZとYの差は $0.80208 - 0.46875 = 0.33333$ です。図にしてみます。</p>
+
+<pre class="cell">
+import matplotlib.pyplot as plt
+
+names = [f"{labels[j]} − {labels[i]}" for i, j in m.pairs]
+lo, hi = m.confidence_interval.T
+plt.figure(figsize=(6.4, 2.6))
+plt.axvline(0, color="gray", linestyle="--")
+plt.errorbar(m.effects, names, xerr=[m.effects - lo, hi - m.effects],
+             fmt="o", color="black", capsize=6, elinewidth=2)
+plt.ylim(len(names) - 0.5, -0.5)
+plt.xlabel("Difference in relative effects (95% simultaneous CI)")
+plt.savefig("rankfd3.svg", bbox_inches="tight")
+</pre>
+
+<figure><img src="img/rankfd3.svg" alt="相対効果量の差の95%同時信頼区間。ZとXの差だけが0を含まない。"></figure>
+
+<p>同時信頼区間の「同時」は、標本を繰り返しとったときに、三つの区間がそろってそれぞれの真の差を含む割合が95%になることを目指すという意味です。上の計算で0を含まないのはZとXの差だけです。YとZは、個々の95%信頼区間は重なっていませんでしたが、差の95%同時信頼区間は0を含んでいます。</p>
+
+<p>最初からどのペアに差があるかを知りたいのなら、全体の検定で有意になった場合に限らず、直接この多重比較をすればよいのです。<code>m.pvalues</code> にさらにHolm法などの補正をする必要はありません。なお、<code>result.pvalue</code> は先ほどと同じANOVA型検定の $p$ 値で、<code>m.global_pvalue</code> は多重比較の検定統計量の絶対値の最大値を使った全体の検定の $p$ 値です。</p>
+
+<p>デフォルトの <code>sci_method="fisher"</code> はFisher変換をして多変量 $t$ 分布で近似します。変換しない方法は <code>sci_method="multi.t"</code> です。R版と同様に、<code>hypothesis="H0p"</code> を指定しないと、検定はできますが同時信頼区間は得られません。R版とは数値積分の方法が違うので、$p$ 値や信頼区間の端点が少し違うことがあります。</p>
+
+<h3>ペアごとにBrunner-Munzel検定をするのとは違う？</h3>
+
+<p>例えばZはXに全勝です。</p>
+
+<pre class="cell">
+print(win(x, z))
+</pre>
+
+<pre>
+1.0
+</pre>
+
+<p>ところが、上で求めたZとXの差は0.5729です。これはZがXに勝つ確率ではなく、X、Y、Zを相手にしたZの勝率とXの勝率の差です。したがって、Yの分布を変えると、ZとXの差も変わり得ます。</p>
+
+<p>もっと極端な例として、次の三つのさいころを考えてみましょう。それぞれ三つの目が等確率で出るとします。</p>
+
+<pre class="cell">
+a = [2, 4, 9]
+b = [1, 6, 8]
+c = [3, 5, 7]
+print(win(b, a), win(c, b), win(a, c))
+print(rankFD(a, b, c, hypothesis="H0p").relative_effects)
+</pre>
+
+<pre>
+0.5555555555555556 0.5555555555555556 0.5555555555555556
+[0.5 0.5 0.5]
+</pre>
+
+<p>AはBに、BはCに、CはAに、それぞれ $5/9$ の確率で勝ちます。でも総当たり戦ではどれも勝率は $1/2$ です。</p>
+
+<p>Steel-Dwass検定のようにペアごとに順位を付け直し、直接対決の勝率が $1/2$ かどうかを調べたいのなら、各ペアについてBrunner-Munzel検定をして、Holm法などで多重比較の補正をする方法があります。ただし、上のXとZのように完全に分離した場合は、通常のBrunner-Munzel検定では分散の推定値が0になり、うまくいきません。</p>
 
 <h2>シミュレーション</h2>
+
+<p>まず3群全体の検定の $p$ 値の分布を調べます。3群とも1から5までの整数が等確率で出る場合です。</p>
 
 <pre class="cell">
 import matplotlib.pyplot as plt
 import numpy as np
+from rankfd import rankFD
 
 rng = np.random.default_rng(260726)
 
@@ -131,27 +236,251 @@ def p():
     return rankFD(x, y, z, hypothesis="H0p").pvalue
 
 a = [p() for _ in range(100000)]
+plt.figure()
 plt.hist(a, color="lightgray", edgecolor="black", bins=np.arange(21)/20, density=True)
 plt.savefig("rankfd1.svg", bbox_inches="tight")
 </pre>
 
-<figure><img src="img/rankfd1.svg" alt="rankFD"></figure>
+<figure><img src="img/rankfd1.svg" alt="3群とも離散一様分布の場合の全体検定のp値の分布"></figure>
 
-<pre>
+<p>左端の棒（$p &lt; 0.05$）は10万回のうち5099回です。</p>
+
+<p>次は群のサイズを変え、Zだけ中央の3が出やすい三角形の分布にします。どの群も3を中心に左右対称ですので、相対効果量はどれも $1/2$ ですが、分布は同じではありません。</p>
+
+<pre class="cell">
+rng = np.random.default_rng(260726)
+
 def p():
     x = rng.integers(1, 6, 10)
     y = rng.integers(1, 6, 15)
     z = rng.integers(0, 3, 20) + rng.integers(1, 4, 20)
     return rankFD(x, y, z, hypothesis="H0p").pvalue
+
+a = [p() for _ in range(100000)]
+plt.figure()
+plt.hist(a, color="lightgray", edgecolor="black", bins=np.arange(21)/20, density=True)
+plt.savefig("rankfd2.svg", bbox_inches="tight")
 </pre>
 
-<figure><img src="img/rankfd2.svg" alt="rankFD"></figure>
+<figure><img src="img/rankfd2.svg" alt="群のサイズと分布が異なる場合の全体検定のp値の分布"></figure>
 
-<p><a href="kruskal.html">Kruskal-Wallis検定</a>のシミュレーションと比較してください。</p>
+<p>今度は $p &lt; 0.05$ になるのが10万回のうち5537回です。<a href="kruskal.html">Kruskal-Wallis検定</a>のシミュレーションと比較してください。</p>
+
+<p>もう少し分散の違いを大きくしてみます。平均がいずれも0の正規分布で、各群のサイズを順に10、20、40とし、5万回のうち $p &lt; 0.05$ になった割合を調べたところ、次のようになりました。</p>
+
+<table>
+<thead><tr><th>標準偏差</th><th>Kruskal-Wallis</th><th>H0F</th><th>H0p</th></tr></thead>
+<tbody>
+<tr><td>1, 2, 4</td><td>1.82%</td><td>3.95%</td><td>4.87%</td></tr>
+<tr><td>4, 2, 1</td><td>12.83%</td><td>7.05%</td><td>6.00%</td></tr>
+</tbody>
+</table>
+
+<p>この場合も相対効果量はすべて $1/2$ です。標本数の少ない群ほど分散が大きい場合には、Kruskal-Wallis検定では13%近くが有意になりました。等分布という帰無仮説は成り立っていないので、これはKruskal-Wallis検定の誤りではありません。相対効果量を比較したいときに等分布の検定で代用するのがまずいのです。</p>
+
+<h2 id="small">各群何個あればいいか？</h2>
+
+<p>3群とも同じ連続分布で各群4個だと、5%のつもりで多重比較をしても、実は10%ほど有意になってしまいます。では、各群10個あればいいでしょうか。<a href="#fwer">検定</a>と<a href="#coverage">同時信頼区間</a>とで答えが違います。</p>
+
+<h3 id="fwer">差がないのに、どれか一つでも有意になる確率</h3>
+
+<p>上の場合、同順位はなく、順位の割り当て方は $12!/(4!)^3 = 34650$ 通りで、どれも等確率です。全部調べてみると、有意水準5%で、次のようになりました。</p>
+
+<ul>
+  <li>全体の検定（H0p）で有意：1458通り（4.21%）</li>
+  <li>Tukey型の多重比較（H0p、Fisher変換）で少なくとも1組が有意：3522通り（10.16%）</li>
+</ul>
+
+<p>二つの方法は別々に適用しました。分散が0になって判定できないもの（それぞれ6通り、24通り）は有意なものに含めていません。各群4個では多重比較のほうはかなり有意になりすぎます。</p>
+
+<p>では、全体の検定で有意になったときだけ多重比較をすればいいでしょうか。両方で有意になるのは1404通り（4.05%）です。ただし、こうしても多重比較の $p$ 値や同時信頼区間そのものが正確になるわけではありません。</p>
+
+<p>各群の標本数 $n$ を増やしてみましょう。どの群も同じ連続分布から独立に抽出します。順位だけで決まるので、正規分布でも、ひどく歪んだ分布でも、同順位がなければ結果の分布は同じです。</p>
+
+<p>次の表は、全体の検定をせず、最初からTukey型の多重比較をしたときに、少なくとも1組が有意になる割合です。例えば5群なら10組のうちどれか一つでも有意になれば1回と数えます。どの組にも差がないので、これで誤って少なくとも一つの帰無仮説を棄却する確率（family-wise error rate、FWER）がわかります。</p>
+
+<p>以下、特に断らない限り <code>hypothesis="H0p"</code>、<code>effect="unweighted"</code>、<code>contrast="Tukey"</code>、<code>sci_method="fisher"</code> で、両側5%とします。</p>
+
+<table id="tukey-size">
+<thead><tr><th>$n$</th><th>3群</th><th>4群</th><th>5群</th></tr></thead>
+<tbody>
+<tr><td>4</td><td>10.16%</td><td>12.45%</td><td>9.71%</td></tr>
+<tr><td>5</td><td>7.25%</td><td>7.36%</td><td>7.53%</td></tr>
+<tr><td>6</td><td>5.90%</td><td>6.25%</td><td>6.31%</td></tr>
+<tr><td>7</td><td>5.36%</td><td>5.54%</td><td>5.70%</td></tr>
+<tr><td>8</td><td>5.11%</td><td>5.21%</td><td>5.25%</td></tr>
+<tr><td>10</td><td>4.95%</td><td>5.06%</td><td>4.88%</td></tr>
+<tr><td>15</td><td>4.89%</td><td>4.88%</td><td>4.76%</td></tr>
+<tr><td>20</td><td>4.88%</td><td>5.00%</td><td>4.82%</td></tr>
+<tr><td>30</td><td>4.91%</td><td>4.93%</td><td>4.76%</td></tr>
+<tr><td>50</td><td>4.92%</td><td>4.90%</td><td>4.92%</td></tr>
+<tr><td>100</td><td>4.97%</td><td>4.98%</td><td>5.00%</td></tr>
+</tbody>
+</table>
+
+<p>3群の $n=4,5$ は全通り調べました（$n=5$ は756756通りのうち54888通り）。それ以外は各条件について3群は100万回、4群と5群は10万回のシミュレーションです。真の確率が5%なら、乱数によるばらつきの目安（標準誤差の約2倍）は、表の各欄についてそれぞれ±0.04ポイント、±0.14ポイントです。</p>
+
+<p>この場合は<strong>各群8〜10個くらい</strong>でほぼ5%になります。これは近似の良し悪しの話で、これだけあれば見つけたい差が見つかる（検出力が十分ある）という意味ではありません。</p>
+
+<p>なお、Fisher変換をしない <code>sci_method="multi.t"</code> では、3群で各群10個なら6.42%、20個でも5.69%、50個で5.26%でした。</p>
+
+<details>
+<summary>シミュレーションのやり方（Python）</summary>
+
+<p>例えば3群、各群10個で1万回やってみます。返すのは、少なくとも1組が有意になった回数と、判定できなかった回数です。</p>
+
+<pre class="cell">
+import numpy as np
+from rankfd import rankFD
+
+def simulate(n, repeat=10000):
+    rng = np.random.default_rng(20261224)
+    reject = missing = 0
+    for _ in range(repeat):
+        x, y, z = rng.standard_normal((3, n))
+        m = rankFD(x, y, z, hypothesis="H0p", contrast="Tukey").mctp
+        if np.isnan(m.global_pvalue):
+            missing += 1
+        elif m.global_pvalue &lt; 0.05:
+            reject += 1
+    return reject, missing
+
+print(simulate(10))
+</pre>
+
+<pre>
+(502, 0)
+</pre>
+
+<p><code>m.global_pvalue</code> は多重比較の補正をした $p$ 値の最小値です。0.2.1からは、<a href="#zero-se">標準誤差が0になる場合</a>を自分で判別する必要はありません。</p>
+
+<p>表の計算には、時間がかかるので、まとめて計算するプログラムを別に作りました。こちらでは当初から丸め誤差を見込んで、このシミュレーションに限り標準誤差が $10^{-8}$ 未満のものを判定不能としました。標本の一部をPython版rankFD 0.2.1でも計算して判定が一致することを確かめました。3群では多変量 $t$ 分布の確率を角度についての1次元の数値積分で求め、4群・5群では準モンテカルロ法を使いました。4群・5群では積分の点数を増やして計算し直しても各欄の有意になった回数は変わりませんでした。</p>
+
+<p>判定できなかった場合も分母に入れています。例えば上の表の各群4個では、4群で10万回のうち14回、5群で2回です。</p>
+</details>
+
+<h3>同順位があったり、分散が違ったりしたら？</h3>
+
+<p>3群で次の三つの場合を調べてみました。どれも相対効果量はすべて $1/2$ です。各条件100万回です。</p>
+
+<ul>
+  <li>5段階：3群とも1から5までの整数が等確率で出る</li>
+  <li>異分散：母平均はいずれも0、母標準偏差が順に1、2、4の正規分布</li>
+  <li>さいころ：上のA、B、Cのさいころをそれぞれ $n$ 回振る</li>
+</ul>
+
+<table id="tukey-distributions">
+<thead><tr><th>$n$</th><th>5段階</th><th>異分散</th><th>さいころ</th></tr></thead>
+<tbody>
+<tr><td>4</td><td>10.33%</td><td>13.23%</td><td>14.30%</td></tr>
+<tr><td>6</td><td>5.95%</td><td>6.44%</td><td>8.66%</td></tr>
+<tr><td>8</td><td>5.22%</td><td>4.84%</td><td>6.07%</td></tr>
+<tr><td>10</td><td>5.10%</td><td>4.79%</td><td>5.40%</td></tr>
+<tr><td>15</td><td>4.95%</td><td>4.59%</td><td>5.18%</td></tr>
+<tr><td>20</td><td>4.94%</td><td>4.62%</td><td>4.97%</td></tr>
+<tr><td>50</td><td>4.95%</td><td>4.74%</td><td>4.91%</td></tr>
+</tbody>
+</table>
+
+<p>さいころでは各群8個でもまだ6%を超えています。なお、さいころの各群4個では判定できなかったものが2.59%あります。各群10個では100万回のうち11回です。</p>
+
+<p>群のサイズが違う場合も調べました。例えば上の異分散の例で、標本数を順に10、20、40とすると4.34%、母標準偏差だけ逆に4、2、1とすると4.05%です。今度は5%よりかなり小さくなりました。</p>
+
+<p>同順位が極端に多いときは、何個あるかだけでは判断できません。例えば0が90%、1が10%の割合で出る場合、各群10個なら全部0になる確率は $q=0.9^{10}$ です。3群のうち少なくとも2群が全部0になる確率は $3q^2(1-q)+q^3$ で、約28%にもなります。このときその2群の差の標準誤差は0と推定され、通常の多重比較ができません。</p>
+
+<h3 id="zero-se">標準誤差が0になる場合の丸め誤差</h3>
+
+<p>個々の相対効果量の標準誤差が0でなくても、差の標準誤差が0になることがあります。例えば次の場合、Xは必ずYに勝ち、Zの一つ一つの値はXとYの両方に勝つか両方に負けるかです。各群の中で何度復元抽出し直しても、XとYの勝率は同じだけ増減しますので、YとXの相対効果量の差は必ず $-1/3$ です。</p>
+
+<pre class="cell">
+import numpy as np
+from rankfd import rankFD
+
+x = np.arange(10, 17)
+y = np.arange(3, 10)
+z = np.array([1, 2, 17, 18, 19, 20, 21])
+m = rankFD(x, y, z, hypothesis="H0p", contrast="Tukey").mctp
+print(m.standard_errors[0])  # YとXの差の標準誤差
+print(m.pvalues)            # 3組の補正済みp値
+</pre>
+
+<pre>
+0.0
+[nan nan nan]
+</pre>
+
+<p>これはPython版0.2.1の結果です。0.2.0では、私の環境で、差の標準誤差が約 $1.86 \times 10^{-9}$、補正済み $p$ 値が約 $5.38 \times 10^{-123}$ になりました。こんなに小さな $p$ 値が出たのは、実は丸め誤差のためです。</p>
+
+<p>分散二つの和から共分散の2倍を引いて差の分散を求めると、本来0になるはずの引き算でわずかな誤差が残ることがあります。そこで<a href="https://github.com/okumuralab/rankFD/releases/tag/v0.2.1">0.2.1</a>では、各観測値が二つの相対効果量の推定にどれだけ寄与するかを求め、先にその差を取ってから分散を計算するようにしました。標準誤差が小さいものを一律に0とみなすわけではありません。</p>
+
+<p>なぜ3組とも <code>nan</code> なのでしょうか。Tukey型の多重比較では、各組の差を標準化した統計量（デフォルトではFisher変換してから標準化）の絶対値の最大値を使います。1組でも標準誤差が0だと、この計算ができません。そのため、差の推定値と標準誤差は残し、多重比較の検定統計量、補正済み $p$ 値、同時信頼区間は全組とも <code>nan</code> とします。これは「有意差なし」ではなく「判定できない」という意味です。全体のANOVA型検定は別の計算です。</p>
+
+<p>R版でも同じことが起きるでしょうか。R 4.6.2、rankFD 0.1.1、mvtnorm 1.4-2で試してみました。上の例では差の分散の推定値はちょうど0になり、相関行列を求めるところで警告が出て、その後エラーで止まりました。ところが、Xを1〜49、Yを50〜56、Zを0、57、58とすると、やはり差の標準誤差は0になるはずなのに、約 $1.37 \times 10^{-9}$ になり、補正済み $p$ 値は0と表示されました。丸め誤差の出方は計算環境によって違うかもしれません。</p>
+
+<details>
+<summary>Rで試すには</summary>
+
+<pre class="cell" data-language="R">
+library(rankFD)
+
+check = function(x, y, z) {
+    n = c(length(x), length(y), length(z))
+    d = data.frame(value=c(x, y, z), group=factor(rep(c("X", "Y", "Z"), n)))
+    set.seed(20261224)
+    r = rankFD(value ~ group, data=d, hypothesis="H0p", effect="unweighted",
+               contrast=list("group", "Tukey"), sci.method="fisher",
+               info=FALSE, rounds=16)
+    r$MCTP$Local.Results[1, ]  # YとXの比較
+}
+
+try(check(10:16, 3:9, c(1, 2, 17:21)))
+check(1:49, 50:56, c(0, 57, 58))
+</pre>
+
+<p><code>sci.method="multi.t"</code> にしても、この2例では同じように、最初はエラー、次は $p$ 値が0になりました。</p>
+</details>
+
+<h3 id="coverage">95%同時信頼区間は本当に95%か？</h3>
+
+<p>どの群にも差がない場合は、三つの区間が全部0を含めば当たりです。では、本当に差がある場合はどうでしょうか。</p>
+
+<p>3群とも母標準偏差が1の正規分布で、母平均を $(0,0,0)$、$(0,0,1)$、$(0,1,2)$ としてみました。三つの区間がそれぞれの真の相対効果量の差を全部含んだ割合（同時被覆率）を調べました。各点100万回で、区間を求められなかった場合は当たりに含めていません。</p>
+
+<figure><img src="img/rankfd4.svg" alt="95%同時信頼区間の同時被覆率。各群10個で母平均がすべて同じなら95.05%、0、0、1なら92.84%、0、1、2なら90.02%。"></figure>
+
+<p>例えば母平均が $(0,1,2)$ の場合、真の相対効果量の差は順に約0.2272、0.4544、0.2272です。各群10個では、三つとも当たるのは90.02%にすぎません。各群20個で92.40%、50個で93.99%、100個で94.45%、200個で94.73%です。</p>
+
+<p>一方、母平均が $(0,0,1)$ の場合、各群10個での同時被覆率は92.84%ですが、本当は差のない最初の2群を誤って有意にしたのは2.02%です。差がある組で区間が真の差を外しても、差のない組を誤って有意にしたことにはなりません。</p>
+
+<details>
+<summary>真の相対効果量の求め方</summary>
+
+<p>母平均が $\mu_i$、$\mu_j$ で母分散がともに1の独立な正規分布なら、差の分散は2です。したがって $j$ が $i$ に勝つ確率は、標準正規分布の累積分布関数を $\Phi$ として $\Phi((\mu_j-\mu_i)/\sqrt{2})$ です。対戦相手について平均すれば相対効果量が求まります。</p>
+
+<pre class="cell">
+import numpy as np
+from scipy.special import ndtr
+
+mu = np.array([0, 1, 2])
+p = ndtr((mu[:, None] - mu) / np.sqrt(2)).mean(axis=1)
+i, j = np.triu_indices(3, 1)
+print(p)
+print(p[j] - p[i])
+</pre>
+
+<pre>
+[0.27279989 0.5        0.72720011]
+[0.22720011 0.45440022 0.22720011]
+</pre>
+</details>
+
+<p>というわけで、同じ連続分布の3〜5群で、差がないのに有意になりすぎないかという点では各群10個くらいが一つの目安です。分布によってはそれ以上必要です。特に、<strong>差がある場合にも同時信頼区間の被覆率が95%に近いことを期待するなら、各群10個では足りません</strong>。どんな場合にもこれだけあれば安心、という個数はなさそうです。</p>
 
 <h2>並べ替え検定</h2>
 
-<p>並べ替え検定（permutation test）を使えば小サンプルでも厳密な $p$ 値が得られます。</p>
+<p>各群の分布が同じという帰無仮説のもとでは、群のラベルを入れ替えても確率が変わりません（交換可能性）。この場合、並べ替え検定（permutation test）を使えば小標本でも厳密な $p$ 値が得られます。しかし、<strong>相対効果量が等しいだけでは、全部の並べ替えを調べても一般に厳密な検定にはなりません</strong>。</p>
+
+<p>最初の例で、<code>hypothesis="H0p"</code> のときの全体の検定統計量を使って、等分布という帰無仮説を検定してみます。</p>
 
 <pre class="cell">
 import math
@@ -190,13 +519,16 @@ print("exact p =", result.pvalue)
 </pre>
 
 <pre>
-statistic = 15.89583333333334
+全割当数: 34650
+statistic = 15.895833333333336
 exact p = 0.00658008658008658
 </pre>
 
+<p>観測された統計量以上になるのが34650通りのうち228通りあったということです。これは全体の検定の $p$ 値で、上の多重比較の $p$ 値を厳密にしたものではありません。</p>
+
 <p><code>hypothesis="H0p"</code> を外せば、各群が同数の場合はKruskal-Wallisの並べ替え検定と同じになります。</p>
 
-<p>全割当数が大きすぎる場合には <code>np.inf</code> を適度に大きい整数にします。</p>
+<p>全割当数が大きすぎる場合には <code>np.inf</code> を適度に大きい整数にします。全割当数より小さければ、ランダムに並べ替えて $p$ 値を推定します。</p>
 
 <h2>リンク</h2>
 
@@ -204,6 +536,8 @@ exact p = 0.00658008658008658
   <li>rankFDのRパッケージ: <a href="https://cran.r-project.org/package=rankFD">rankFD: Rank-Based Tests for General Factorial Designs</a></li>
   <li>書籍: Edgar Brunner, Arne C. Bathke, Frank Konietschke (2018), <a href="https://link.springer.com/book/10.1007/978-3-030-02914-2">Rank and Pseudo-Rank Procedures for Independent Observations in Factorial Designs</a></li>
   <li>論文: Edgar Brunner, Frank Konietschke, Markus Pauly, Madan L. Puri (2017), <a href="https://doi.org/10.1111/rssb.12222">Rank-Based Procedures in Factorial Designs: Hypotheses About Non-Parametric Treatment Effects</a></li>
+  <li>多重比較: Frank Konietschke, Ludwig A. Hothorn, Edgar Brunner (2012), <a href="https://doi.org/10.1214/12-EJS691">Rank-based multiple test procedures and simultaneous confidence intervals</a>。上記の本の<a href="https://link.springer.com/chapter/10.1007/978-3-030-02914-2_4">第4章</a>の4.7節も参照。</li>
+  <li>並べ替え検定: EunYi Chung, Joseph P. Romano (2013), <a href="https://arxiv.org/abs/1304.5939">Exact and asymptotically robust permutation tests</a></li>
 </ul>
 
 <p>関連手法</p>
@@ -221,7 +555,7 @@ exact p = 0.00658008658008658
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-15 20:30:27 JST</time></p>
+<p>Last modified: <time>2026-12-24 21:48:53 JST</time></p>
 </footer>
 </body>
 </html>

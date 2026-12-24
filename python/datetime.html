@@ -218,8 +218,14 @@ t.day                  #==> 6
 t.dayofweek            #==> 2  # 水曜日
 t + pd.Timedelta(1, "D") #==> Timestamp('2020-05-07 00:00:00')
 
-pd.to_datetime("2263-01-01") #==> Timestamp('2263-01-01 00:00:00')  # pandas 2 までは OutOfBoundsDatetime エラー
-pd.to_datetime("2020-02-30", errors="coerce")  #==> NaT  # 変換できないとき
+pd.to_datetime("2026-12-24 12:34:56.123456789")
+    #==> Timestamp('2026-12-24 12:34:56.123456789')
+pd.to_datetime("9999-12-24 12:34:56.123456")
+    #==> Timestamp('9999-12-24 12:34:56.123456')
+pd.to_datetime("9999-12-24 12:34:56.123456789")
+    #==> エラー OutOfBoundsDatetime
+pd.to_datetime("9999-12-24 12:34:56.123456789", errors="coerce")
+    #==> NaT  # 変換できないとき
 
 a = pd.date_range("2020-01-01", "2020-01-03")
 a    #==> DatetimeIndex(['2020-01-01', '2020-01-02', '2020-01-03'],
@@ -283,7 +289,7 @@ print(f'{datetime.datetime.fromtimestamp(p.st_mtime):%Y-%m-%d %H:%M:%S}')
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-24 10:34:46 JST</time></p>
+<p>Last modified: <time>2026-12-24 20:07:46 JST</time></p>
 </footer>
 </body>
 </html>
