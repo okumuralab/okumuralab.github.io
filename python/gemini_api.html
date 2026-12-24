@@ -26,6 +26,8 @@
 export GOOGLE_API_KEY="..."
 </pre>
 
+<p>公式ドキュメントでは <code>GEMINI_API_KEY</code> という名前になっています。どちらでもかまいませんが、両方あれば <code>GOOGLE_API_KEY</code> が使われます。</p>
+
 <p>次に、<a href="https://ai.google.dev/gemini-api/docs/quickstart?lang=python">Gemini API quickstart</a> に従って、<a href="https://github.com/googleapis/python-genai">Pythonパッケージ</a>をインストールします。</p>
 
 <pre>
@@ -44,7 +46,40 @@ for model in client.models.list():
     print(model.name)
 </pre>
 
-<p>簡単な使い方は次の通りです。</p>
+<p>今は <a href="https://aistudio.google.com/docs/interactions-overview">Interactions API</a> という新しい方法が推奨されています。簡単な使い方は次の通りです。</p>
+
+<pre class="cell">
+from google import genai
+
+client = genai.Client()
+
+interaction = client.interactions.create(
+    model="gemini-helium",
+    input="ここにプロンプトを書く"
+)
+print(interaction.output_text)
+</pre>
+
+<p>会話を続けるには <code>previous_interaction_id</code> を指定します。次の例ではストリーミングもしています。思考の深さは <code>thinking_level</code> で指定します。</p>
+
+<pre class="cell">
+stream = client.interactions.create(
+    model="gemini-helium",
+    previous_interaction_id=interaction.id,
+    input="次のプロンプト",
+    generation_config={"thinking_level": "high"}, # minimal, low, medium, high (default), xhigh
+    stream=True
+)
+for event in stream:
+    if event.event_type == "step.delta" and event.delta.type == "text":
+        print(event.delta.text, end="")
+</pre>
+
+<p>Interactions APIでは、会話の内容がサーバ側に保存されます（無料枠では1日、有料枠では55日）。保存したくない場合は <code>store=False</code> を指定しますが、そうすると <code>previous_interaction_id</code> は使えません。</p>
+
+<h2>従来の方法</h2>
+
+<p>従来の <code>generate_content</code> も引き続き使えます。</p>
 
 <pre class="cell">
 from google import genai
@@ -52,13 +87,13 @@ from google import genai
 client = genai.Client()
 
 response = client.models.generate_content(
-    model="gemini-3-pro-preview",
+    model="gemini-helium",
     contents="ここにプロンプトを書く"
 )
 print(response.text)
 </pre>
 
-<p>より実用的な使い方は次の通りです。思考モデルの場合は <code>thinking_level</code>（Gemini 2.5 までは <code>thinking_budget</code>）が指定できます。</p>
+<p>会話をするには次のようにします。こちらは会話の履歴を手元で管理します。以前は <code>temperature=0</code> も指定していましたが、Gemini 3.5以降のモデルでは <code>temperature</code> は非推奨で、指定しても無視されるので、削除しました。</p>
 
 <pre class="cell">
 from google import genai
@@ -66,10 +101,9 @@ from google.genai import types
 
 client = genai.Client()
 chat = client.chats.create(
-    model="gemini-3-pro-preview",
+    model="gemini-helium",
     config=types.GenerateContentConfig(
-        temperature=0, # 0-2
-        # thinking_config=types.ThinkingConfig(thinking_level="high") # default
+        thinking_config=types.ThinkingConfig(thinking_level="high") # default
     )
 )
 
@@ -79,7 +113,7 @@ prompt = '''
 
 response = chat.send_message_stream(prompt.strip())
 for chunk in response:
-    print(chunk.text, end="")
+    print(chunk.text or "", end="")
 
 prompt = '''
 次のプロンプト
@@ -87,7 +121,7 @@ prompt = '''
 
 response = chat.send_message_stream(prompt.strip())
 for chunk in response:
-    print(chunk.text, end="")
+    print(chunk.text or "", end="")
 </pre>
 
 <p>会話履歴は次のようにして取得できます。</p>
@@ -98,11 +132,15 @@ for message in chat.get_history():
     print(message.parts[0].text)
 </pre>
 
+<p>ストリーミングの場合は、一つの答えがいくつかに分かれて記録されます。</p>
+
+<p>モデルの提供終了の予定は <a href="https://aistudio.google.com/docs/deprecations">Gemini deprecations</a> にあります。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-01-23 17:09:44 JST</time></p>
+<p>Last modified: <time>2026-12-24 12:00:50 JST</time></p>
 </footer>
 </body>
 </html>

@@ -137,7 +137,7 @@ plot(data$Cs137_Bq_m2, data$Cs134_Bq_m2,
 <p>このとき，各点と福島第一原発との距離は，空間データ（spatial data）を扱うためのspというパッケージで定義されている <code>spDistsN1()</code> という関数で求めます。spがインストールされていない場合は例えば次のようにしてインストールしておきます：</p>
 
 <pre>
-<code>options(repos="http://cran.ism.ac.jp") # ダウンロード先（例：統数研）
+<code>options(repos="https://cloud.r-project.org") # ダウンロード先
 install.packages("sp")
 </code></pre>
 
@@ -165,10 +165,12 @@ fuku1dist = spDistsN1(p, fuku1, longlat=TRUE)
 
 <h2>地図に描く</h2>
 
+<p><em>[2026-12-24 追記]</em> Googleの静的地図の取得にはAPIキーが必要になり，以下の <code>GetMap()</code> を使うコードは現在は動きません（403エラーになります）。APIキーなしで地図を描く方法としては<a href="leaflet.html">Leaflet</a>があります。</p>
+
 <p>Cs134/Cs137比が何によるのかをもっと詳しく調べるため，地図に描いてみることにします。使うのは<a href="rgooglemaps.html">RgoogleMaps</a>というRのパッケージです。ついでにRColorBrewerも入れておきます。</p>
 
 <pre>
-<code>options(repos="http://cran.ism.ac.jp") # ダウンロード先（例：統数研）
+<code>options(repos="https://cloud.r-project.org") # ダウンロード先
 install.packages("png")
 install.packages("RgoogleMaps")
 install.packages("RColorBrewer")
@@ -400,7 +402,7 @@ exp(mean(log(y/x)))
 
 <p>
 <!-- hhmts start -->
-Last modified: <time itemprop="dateModified" datetime="2014-08-31T10:56:02+09:00">2014-08-31 10:56:02</time>
+Last modified: <time>2026-12-24 13:06:22 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

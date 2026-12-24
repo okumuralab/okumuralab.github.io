@@ -104,8 +104,8 @@ points(data$ch, a['c']+a['d']*(data$ch-350)+a['b']*(data$ch-350)^2, type="l")
 <p>あてはまりの良さを表すカイ2乗の値は次のようになります。</p>
 
 <pre>
-<code>&gt; sum((sp[250:450]-fitted(fit))^2/fitted(fit))
-[1] 5688277
+<code>&gt; sum((data$sp[250:450]-fitted(fit))^2/fitted(fit))
+[1] 179.3706
 </code></pre>
 
 <p>念のため詳しいサマリーも付けておきます：</p>
@@ -203,8 +203,8 @@ points(data$ch, a['c']+a['d']/data$ch+a['b']/data$ch^2, type="l")
 <p>パラメータと各ピークのカウントは次のようになります。</p>
 
 <pre>
-<code>&gt; sum((sp[250:450]-fitted(fit))^2/fitted(fit))
-[1] 5686931
+<code>&gt; sum((data$sp[250:450]-fitted(fit))^2/fitted(fit))
+[1] 176.5391
 &gt; a
             c             d             b            e1            e2 
  1.407882e+01 -1.153124e+04  5.164312e+06  5.132408e+01  4.833267e+01 
@@ -263,7 +263,7 @@ points(data$ch, a['c']+a['d']/data$ch+a['b']/data$ch^2, type="l")
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-01-09 10:35:30</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

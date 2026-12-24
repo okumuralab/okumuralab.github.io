@@ -21,11 +21,11 @@
 
 <h1>ClaudeのAPIを使う</h1>
 
-<p>[2025-02-25] Claude 3.7 Sonnet (thinking) 用のコードを追記しました。</p>
+<p>[2026-12-24] 以前のコードで使っていたClaude 3.5 SonnetやClaude 3.7 Sonnetは提供が終了したので、現行のモデルとパッケージ（<code>anthropic</code> 2.25.0）に合わせて書き直しました。</p>
 
-<p>[2025-04-27] <a href="https://docs.anthropic.com/ja/api/openai-sdk">OpenAI互換API</a>ができていたようです。</p>
+<p><a href="https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk">OpenAI互換API</a>もありますが、モデルの比較・テスト用という位置づけで、使えない機能もあります。</p>
 
-<p><a href="https://www.anthropic.com">Anthropic</a>（アンスロピック、アンソロピック）は2021年にOpenAIから離脱した人たちが作った会社です。<a href="https://claude.ai">Claude</a>（クロード）という生成AIを開発しています。APIを使うには <a href="https://console.anthropic.com">コンソール</a> で登録してAPIキーをもらいます。</p>
+<p><a href="https://www.anthropic.com">Anthropic</a>（アンスロピック、アンソロピック）は2021年にOpenAIから離脱した人たちが作った会社です。<a href="https://claude.ai">Claude</a>（クロード）という生成AIを開発しています。APIを使うには <a href="https://platform.claude.com">コンソール</a> で登録してAPIキーをもらいます。</p>
 
 <aside>
 <p>Anthropicのカナ表記は「アンスロピック」、「アンソロピック」の両方がありましたが、2025年に日本法人のAnthropic Japan合同会社が設立され、国税庁<a href="https://www.houjin-bangou.nta.go.jp">法人番号公表サイト</a>で検索すると「アンソロピックジャパン」と登録されているので、これからは「アンソロピック」のほうが使われるのだろうと思います。</p>
@@ -56,14 +56,13 @@ client = anthropic.Anthropic(
 )
 </pre>
 
-<p>最新のClaude 3.7 Sonnetを使ってみましょう。</p>
+<p>現行のClaude Sonnet 5.6を使ってみましょう。</p>
 
 <pre class="cell">
 message = client.messages.create(
-    model="claude-3-7-sonnet-20250219",
-    max_tokens=1000, # 出力上限
-    temperature=0.0, # 0.0-1.0
-    system="", # 必要ならシステムプロンプトを設定
+    model="claude-sonnet-5-6",
+    max_tokens=16000, # 出力上限（思考の分も含む）
+    # system="...", # 必要ならシステムプロンプトを設定
     messages=[
         {
             "role": "user",
@@ -72,10 +71,16 @@ message = client.messages.create(
     ]
 )
 
-print(message.content[0].text)
+for block in message.content:
+    if block.type == "text":
+        print(block.text)
 </pre>
 
-<p><code>message.usage</code> で入力、出力のトークン数がわかります。</p>
+<p>現行のモデルは、答える前に必要に応じて思考（thinking）します。このため <code>message.content</code> の先頭は思考のブロックになることがあり、以前のように <code>message.content[0].text</code> で答えを取り出そうとするとエラーになることがあります。上のように <code>type</code> が <code>"text"</code> のブロックを選んで出力します。</p>
+
+<p><code>message.usage</code> で入力、出力のトークン数がわかります。思考の分も出力トークンとして課金されます。</p>
+
+<p>以前は <code>temperature=0.0</code> のように温度を指定できましたが、今の <code>anthropic</code> パッケージでは <code>temperature</code> を与えるとエラーになります。代わりに、どれくらいじっくり考えるかを <code>output_config={"effort": "low"}</code> のように指定できます。値は <code>low</code>、<code>medium</code>、<code>high</code>、<code>xhigh</code>、<code>max</code> で、Claude Sonnet 5.6のデフォルトは <code>medium</code> です。</p>
 
 <p><code>client.messages.create()</code> の <code>messages</code> はリストで、</p>
 
@@ -87,7 +92,7 @@ print(message.content[0].text)
 ]
 </pre>
 
-<p>のように増やしていきます。このあたりはOpenAIのものと同じです。</p>
+<p>のように増やしていきます。このあたりはOpenAIのものと同じです。ただ、「答1」のところには、文字列の代わりに <code>message.content</code> をそのまま入れるほうが、思考の内容も引き継がれるのでお薦めです。</p>
 
 <p>マルチメディアの場合は次のように指定します。</p>
 
@@ -118,11 +123,11 @@ message = client.messages.create(
 
 <p>ストリーミングも簡単です：</p>
 
-<pre>
+<pre class="cell">
 with client.messages.stream(
-        max_tokens=1024,
+        model="claude-sonnet-5-6",
+        max_tokens=16000,
         messages=[{"role": "user", "content": "Hello"}],
-        model="claude-3-5-sonnet-20240620",
 ) as stream:
     for text in stream.text_stream:
         print(text, end="", flush=True)
@@ -136,15 +141,16 @@ import base64
 import anthropic
 
 class Claude:
-    def __init__(self, model="claude-3-5-sonnet-20240620",
-                 messages=None, temperature=0, stream=True):
+    def __init__(self, model="claude-sonnet-5-6",
+                 messages=None, effort="medium", stream=True):
         self.client = anthropic.Anthropic()
         self.model = model
         self.messages = messages or []
-        self.temperature = temperature
+        self.effort = effort
         self.stream = stream
 
-    def chat(self, prompt, media=None, temperature=None, stream=None, max_tokens=4096):
+    def chat(self, prompt, media=None, effort=None, stream=None,
+             show_thinking=False, max_tokens=16000):
         prompt = prompt.strip()
         if media is None:
             content = prompt
@@ -171,36 +177,51 @@ class Claude:
                     "text": prompt
                 }
             ]
-        if len(self.messages) > 0 and self.messages[-1]["role"] == "user":
+        if len(self.messages) &gt; 0 and self.messages[-1]["role"] == "user":
             self.messages.pop()
         self.messages.append({"role": "user", "content": content})
         stream = stream if stream is not None else self.stream
-        temperature = temperature if temperature is not None else self.temperature
-        ans = ""
-        if stream:
-            try:
-                with self.client.messages.stream(model=self.model,
-                                                 max_tokens=max_tokens,
-                                                 messages=self.messages,
-                                                 temperature=temperature) as f:
-                    for text in f.text_stream:
-                        print(text, end="", flush=True)
-                        ans += text
-            except Exception as e:
-                print("Error", e)
-        else:
-            try:
-                message = self.client.messages.create(model=self.model,
-                                                      max_tokens=max_tokens,
-                                                      messages=self.messages,
-                                                      temperature=temperature)
-                ans = message.content[0].text
-                print(ans)
+        args = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "messages": self.messages,
+            "output_config": {"effort": effort or self.effort},
+            "thinking": {
+                "type": "adaptive",
+                "display": "summarized" if show_thinking else "omitted"
+            }
+        }
+        try:
+            if stream:
+                with self.client.messages.stream(**args) as f:
+                    for event in f:
+                        if event.type == "content_block_start":
+                            if show_thinking:
+                                print(f"\n[{event.content_block.type}]")
+                        elif event.type == "content_block_delta":
+                            if event.delta.type == "thinking_delta":
+                                print(event.delta.thinking, end="", flush=True)
+                            elif event.delta.type == "text_delta":
+                                print(event.delta.text, end="", flush=True)
+                    message = f.get_final_message()
+                print()
+            else:
+                message = self.client.messages.create(**args)
+                for block in message.content:
+                    if block.type == "thinking" and show_thinking:
+                        print(f"[thinking]\n{block.thinking}\n[text]")
+                    elif block.type == "text":
+                        print(block.text)
                 print(message.usage)
-            except Exception as e:
-                print("Error", e)
-        if ans != "":
-            self.messages.append({"role": "assistant", "content": ans})
+        except anthropic.APIError as e:
+            print("Error", e)
+            return
+        if message.stop_reason != "end_turn": # max_tokens, refusal など
+            print("stop_reason:", message.stop_reason)
+        if (message.stop_reason != "refusal"
+            and any(block.type == "text" for block in message.content)):
+            # 思考のブロックも含めてそのまま履歴に加える
+            self.messages.append({"role": "assistant", "content": message.content})
 
     def get_messages(self):
         return self.messages
@@ -214,119 +235,19 @@ claude.chat("""
 
 <p><code>claude.chat("...")</code> で続きの会話ができます。<code>claude.chat("...", media="filename.jpg")</code> のようにして画像を指定できます（JPEG、PNG、GIF、WEBP）。会話をリセットするには <code>claude = Claude()</code> をもう一度行います。</p>
 
-<p>混んでいると <code>APIStatusError: {'type': 'error', 'error': {'type': 'overloaded_error', 'message': 'Overloaded'}}</code> が返ることがあります（特にストリーミングのとき）。そのときは <code>claude.chat("...", stream=False)</code> も試してみてください。</p>
+<p><code>claude.chat("...", effort="high")</code> とすると、よりじっくり考えます。<code>claude.chat("...", show_thinking=True)</code> とすると、思考の要約も表示します（思考そのものは出力されません）。Claude Sonnet 5.6では、要約は思考が終わってからまとめて届くので、それまで少し待たされます。答えが途中で切れて <code>stop_reason: max_tokens</code> と表示されたら、<code>max_tokens</code> を増やしてください（モデルの上限は128000です。大きくするときはストリーミングにします）。</p>
 
-<p>Claude 3.7 Sonnet からは thinking が使えますが、thinking を使うなら temperature は 1 にする必要があります。上のコードに thinking を付けたものは次のようになりそうです（とりあえず動いているようですが十分テストできていません）。</p>
+<p>混んでいると <code>overloaded_error</code> が返ることがあります。パッケージが自動で何回か再試行しますが、それでもだめなときは、しばらく待ってからやり直してください。</p>
 
-<pre class="cell">
-import anthropic
+<p>より賢いモデルを使うには、<code>Claude(model="claude-opus-5-6")</code> のようにします。</p>
 
-class Claude:
-    def __init__(self, model="claude-3-7-sonnet-20250219", messages=None):
-        self.client = anthropic.Anthropic()
-        self.model = model
-        self.messages = messages or []
-
-    def get_messages(self):
-        return self.messages
-
-    def chat(self, prompt, thinking=True,
-             max_tokens=4000,    # &lt;= 64000 (&lt;= 128000)
-             budget_tokens=2000, # &gt;= 1024, &lt; max_tokens, not used when thinking=False
-             temperature=0):     # not used when thinking=True
-        if len(self.messages) &gt; 0 and self.messages[-1]["role"] == "user":
-            self.messages.pop()
-        self.messages.append({"role": "user", "content": prompt.strip()})
-        content_thinking = ""
-        content_text = ""
-        content_signature = ""
-        redacted_data = ""
-        args = {
-            "model": self.model,
-            "max_tokens": max_tokens,
-            "messages": self.messages
-        }
-        if thinking:
-            args["thinking"] = {
-                "type": "enabled",
-                "budget_tokens": budget_tokens
-            }
-        else:
-            args["temperature"] = temperature
-        if max_tokens &gt; 64000:
-            args["extra_headers"] = {
-                "anthropic-beta": "output-128k-2025-02-19"
-            }
-        try:
-            # debugout = open("debugout", "a") ##### debug
-            with self.client.messages.stream(**args) as stream:
-                current_block_type = None
-                for event in stream:
-                    # print(event, file=debugout) ##### debug
-                    if event.type == "content_block_start":
-                        current_block_type = event.content_block.type
-                        print("&lt;" + current_block_type + "&gt;")
-                    elif event.type == "content_block_delta":
-                        if event.delta.type == "thinking_delta":
-                            print(event.delta.thinking, end="", flush=True)
-                            content_thinking += event.delta.thinking
-                        elif event.delta.type == "text_delta":
-                            print(event.delta.text, end="", flush=True)
-                            content_text += event.delta.text
-                        elif event.delta.type == "signature_delta":
-                            # print(event.delta.signature, end="", flush=True)
-                            content_signature += event.delta.signature
-                    elif event.type == "content_block_stop":
-                        print("\n&lt;/" + current_block_type + "&gt;")
-                        if current_block_type == "redacted_thinking":
-                            redacted_data += event.content_block.data
-                        current_block_type = None
-                    elif event.type == "message_stop":
-                        print(event.message.usage)
-            # debugout.close() ##### debug
-        except Exception as e:
-            print("Error", e)
-        content = []
-        if redacted_data != "":
-            content.append(
-                anthropic.types.redacted_thinking_block.RedactedThinkingBlock(
-                    data=redacted_data,
-                    type="redacted_thinking"
-                )
-            )
-        if content_thinking != "":
-            content.append(
-                anthropic.types.thinking_block.ThinkingBlock(
-                    signature=content_signature,
-                    thinking=content_thinking,
-                    type="thinking"
-                )
-            )
-        if content_text != "":
-            content.append(
-                anthropic.types.text_block.TextBlock(
-                    text=content_text,
-                    type="text"
-                )
-            )
-        self.messages.append({
-            "role": "assistant",
-            "content": content
-        })
-
-claude = Claude()
-claude.chat("""
-（ここに質問を書く）
-""")
-</pre>
-
-<p>詳しくはドキュメントの <a href="https://docs.anthropic.com/en/docs/build-with-claude/extended-thinking">Building with extended thinking</a> をご覧ください。コード例は <a href="https://github.com/anthropics/anthropic-cookbook/blob/main/extended_thinking/extended_thinking.ipynb">これ</a> が参考になります。</p>
+<p>詳しくはドキュメントの <a href="https://platform.claude.com/docs/en/build-with-claude/thinking">Thinking</a> や <a href="https://platform.claude.com/docs/en/build-with-claude/effort">Effort</a> をご覧ください。古いモデルは順次使えなくなりますので、<a href="https://platform.claude.com/docs/en/about-claude/model-deprecations">Model deprecations</a> で確認してください。</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-06-26 18:11:09 JST</time></p>
+<p>Last modified: <time>2026-12-24 11:55:35 JST</time></p>
 </footer>
 </body>
 </html>

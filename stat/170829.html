@@ -18,6 +18,8 @@
 
 <h1>全国学力テストの都道府県別正答率</h1>
 
+<p><em>[2026-12-24 追記]</em> 国研サイトの平成29年度のファイルはなくなり，以下の <code>wget</code> は現在は動かない。国立国会図書館のWARPに，2018年1月時点の<a href="https://warp.ndl.go.jp/web/20180104015540/https://www.nier.go.jp/17chousakekkahoukoku/factsheet/17prefecture-City/">都道府県別のページ</a>と<a href="https://warp.ndl.go.jp/web/20180104015536/https://www.nier.go.jp/17chousakekkahoukoku/factsheet/17primary/">小学校のページ</a>が保存されている。三重県の小学校国語Aで試したところ，以下のRのコードで以前と同じ値が得られた。</p>
+
 <p>2017年8月28日に，平成29年度全国学力テスト（正確には「全国学力・学習状況調査」）の結果が国研の<a href="http://www.nier.go.jp/kaihatsu/zenkokugakuryoku.html">このページ</a>で公開された。</p>
 
 <p>今年は，都道府県ごとの競争を煽らないために，都道府県別平均正答率は整数に丸めて公開された。しかし，実際には小数点以下の勝った負けたが行われている。確かに全体としては整数に丸めた値しか公表されていないが，都道府県別のファイルには小数第1位までちゃんと書かれており，さらに度数分布まで公開されているので任意精度で平均正答率を求めることができる。</p>
@@ -155,7 +157,7 @@ axis(1, at=1:2, labels=c("通塾なし","通塾あり"))
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-03-17 22:16:39</time>
+Last modified: <time>2026-12-24 13:06:22 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

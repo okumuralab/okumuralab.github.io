@@ -67,6 +67,7 @@ res = gnls(COUNT ~ c + d*(CH-440) + b*(CH-440)^2 + e*dnorm((CH-m)/s),
 
 <pre>
 <code>points(data$CH[350:530], fitted(res), type="l", col="#f39800")
+a = coef(res)
 points(data$CH, a['c']+a['d']*(data$CH-440)+a['b']*(data$CH-440)^2,
        type="l", col="#f39800")
 </code></pre>
@@ -138,7 +139,7 @@ Degrees of freedom: 181 total; 175 residual
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-01-09 10:34:35</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

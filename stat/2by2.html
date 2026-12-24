@@ -233,9 +233,16 @@ td, th { padding: 0.2em 0.7em }
 <code>------------------------------------------------------</code>
 </pre>
 
-<p>相対リスクは 2.2667 で，95%信頼区間は $[1,01, 5.07]$ です。また，標本オッズ比は 4.8 で，95%信頼区間は $[1.15, 20.09]$ です。その下の Conditional MLE Odds Ratio は <code>fisher.test()</code> の出してくる値です。$p$ 値は Exact のほうは <code>fisher.test()</code> と同じ 0.0437 で，Asymptotic のほうは近似です。数が多い場合は Asymptotic だけの表示になり，場合によっては「0」と表示されることがありますが，その場合は「$p < 0.001$ で有意」と報告すればいいでしょう（丸める前の値を知りたければ <code>twoby2(x)$p.value</code> と打ち込みます）。</p>
+<p>相対リスクは 2.2667 で，95%信頼区間は $[1.01, 5.07]$ です。また，標本オッズ比は 4.8 で，95%信頼区間は $[1.15, 20.09]$ です。その下の Conditional MLE Odds Ratio は <code>fisher.test()</code> の出してくる値です。$p$ 値は Exact のほうは <code>fisher.test()</code> と同じ 0.0437 で，Asymptotic のほうは近似です。数が多い場合は Asymptotic だけの表示になり，場合によっては「0」と表示されることがありますが，その場合は「$p < 0.001$ で有意」と報告すればいいでしょう（丸める前の値を知りたければ <code>twoby2(x)$p.value</code> と打ち込みます）。</p>
 
 <h3>epitoolsパッケージによる方法</h3>
+
+<p><em>[2026-12-24 追記]</em> epitoolsは2026-11-30にCRANから削除されました。最後のバージョン0.5-10.1は，今のところ次のようにすればインストールできます（R 4.6.2で確認）：</p>
+
+<pre>
+<code>install.packages("https://cran.r-project.org/src/contrib/Archive/epitools/epitools_0.5-10.1.tar.gz",
+                 repos=NULL, type="source")
+</code></pre>
 
 <p>epitoolsパッケージには4つの方法が用意されています：</p>
 
@@ -408,6 +415,7 @@ td, th { padding: 0.2em 0.7em }
 <code class="prom">x = rep(0:1, c(18,17))</code>
 <code class="prom">y = rep(c(0,1,0,1), c(12,6,5,12))</code>
 <code class="prom">r = glm(y ~ x, family="binomial")</code>
+<code class="prom">library(epiDisplay)</code>
 <code class="prom">logistic.display(r)</code>
 
 <code>Logistic regression predicting y </code>
@@ -438,9 +446,10 @@ td, th { padding: 0.2em 0.7em }
 
 <p>この分子の絶対値を外せば，どちらの向きに関連があるかもわかります。以下では絶対値なしのほうを使います。</p>
 
-<p>2通りの定義でさきほどの行列 <code>x</code> のファイ係数を求めてみましょう：</p>
+<p>2通りの定義で，最初に挙げた喫煙と肺がんの表のファイ係数を求めてみましょう（<code>x</code> は上書きしてしまったので，もう一度代入します）：</p>
 
 <pre>
+<code class="prom">x = matrix(c(231,26,23036,10813), nrow=2)</code>
 <code class="prom">sqrt(chisq.test(x,correct=FALSE)$statistic / sum(x))</code>
 <code> X-squared </code>
 <code>0.04054061</code>
@@ -496,7 +505,7 @@ Many people find this effect size measure less intuitive than the risk ratio, bu
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-01-09 10:31:45</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

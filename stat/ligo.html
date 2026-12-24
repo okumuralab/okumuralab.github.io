@@ -22,12 +22,12 @@
 <p>データは
 <a href="https://www.hdfgroup.org/HDF5/">HDF5</a>
 形式である。RでHDF5形式を読むには，Bioconductorの
-<a href="http://bioconductor.org/packages/release/bioc/html/rhdf5.html">rhfd5</a>
+<a href="http://bioconductor.org/packages/release/bioc/html/rhdf5.html">rhdf5</a>
 というパッケージが便利である。まずこれをインストールしよう。</p>
 
 <pre>
-<code class="prom">source("https://bioconductor.org/biocLite.R")</code>
-<code class="prom">biocLite("rhdf5")</code>
+<code class="prom">install.packages("BiocManager")</code>
+<code class="prom">BiocManager::install("rhdf5")</code>
 <code class="prom">library("rhdf5")</code>
 <code class="prom">vignette("rhdf5")</code> # 解説PDFを読む
 </pre>
@@ -174,7 +174,7 @@ points(l1p$freq, l1p$spec, type="l", col="#0068b7")
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2016-02-13 22:14:52</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

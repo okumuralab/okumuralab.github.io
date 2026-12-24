@@ -27,7 +27,8 @@
 <p>e-Statの<a href="http://www.e-stat.go.jp/SG1/estat/NewList.do?tid=000001011648">学校保健統計調査</a>の「年次統計」に「学校種別　疾病・異常被患率等の推移（昭和23年度～平成30年度）」がある。「EXCEL」をクリックすると「h30_hoken_nenzi_06.xlsx」というファイルが得られる。これは見栄え重視のExcel表であるため，整形が必要である。一方，「DB」をクリックすると，平成27年度（2015年度）までのデータしか得られない。ここではExcelファイルのほうを使うことにする。</p>
 
 <pre>
-<code>x1 = na.omit(read_excel("h30_hoken_nenzi_06.xlsx", sheet=1, range="AG81:AG95", col_names=FALSE)[[1]])
+<code>library(readxl)
+x1 = na.omit(read_excel("h30_hoken_nenzi_06.xlsx", sheet=1, range="AG81:AG95", col_names=FALSE)[[1]])
 x2 = na.omit(read_excel("h30_hoken_nenzi_06.xlsx", sheet=2, range="AH81:AH95", col_names=FALSE)[[1]])
 x3 = na.omit(read_excel("h30_hoken_nenzi_06.xlsx", sheet=3, range="AI81:AI95", col_names=FALSE)[[1]])
 x4 = na.omit(read_excel("h30_hoken_nenzi_06.xlsx", sheet=4, range="AH81:AH95", col_names=FALSE)[[1]])
@@ -62,7 +63,7 @@ matplot(5:17, cbind(a1,a2), type="b", pch=c("男","女"), col="black",
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2018-12-31 11:34:27</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

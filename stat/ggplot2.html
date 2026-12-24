@@ -47,6 +47,13 @@
       main="ダイヤモンドの価格", xlab="カラット", ylab="価格（USドル）")
 </code></pre>
 
+<p><em>[2026-12-24 追記]</em> <code>qplot()</code> はggplot2 3.4.0から非推奨になり，警告が出ます。今のggplot2では次のように書きます：</p>
+
+<pre>
+<code>ggplot(diamonds, aes(carat, price)) + geom_point() +
+    labs(title="ダイヤモンドの価格", x="カラット", y="価格（USドル）")
+</code></pre>
+
 <div><img src="img/ggplot2-1.png" alt="ダイヤモンドの価格"></div>
 
 <p>日本語を使うとMacで文字化けする。通常のプロットであれば <code>par(family="HiraKakuProN-W3")</code> などのように日本語のフォントファミリを指定すればよいが，ggplotは「テーマ」（theme）というものを使っているので，変更法がやや異なる。通常は次のように打ち込むだけでよい。</p>
@@ -119,7 +126,7 @@ dev.off()
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2015-12-31 09:26:00</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

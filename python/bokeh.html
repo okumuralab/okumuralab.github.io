@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <script src="../js/copypre.js"></script>
+<script src="https://cdn.bokeh.org/bokeh/release/bokeh-3.10.2.min.js"></script>
 </head>
 <body>
 
@@ -19,6 +20,8 @@
 <h1>Bokehによるプロット</h1>
 
 <p><a href="https://bokeh.org">Bokeh</a>（ボケ）はHTML＋JavaScriptでグラフを描くPythonパッケージです。日本語起源の写真用語<a href="https://ja.wikipedia.org/wiki/%E3%83%9C%E3%82%B1_%28%E5%86%99%E7%9C%9F%29">ボケ</a>が語源です。</p>
+
+<h2>簡単な例</h2>
 
 <p><code>pip install bokeh</code> などでインストールして，試してみましょう。</p>
 
@@ -33,7 +36,121 @@ show(p)
 
 <p>matplotlibとは独立ですので，ブラウザとネット接続があれば，どんな環境でも使えます。</p>
 
-<p>（以下そのうち書きます）</p>
+<p><code>show(p)</code> でHTMLファイルが作られ，ブラウザで開きます。開かずにファイルに保存するだけなら，<code>show</code> の代わりに <code>save</code> をインポートして <code>save(p)</code> とします。図の横に並んだボタンで，移動，範囲を指定しての拡大，PNG画像としての保存，元の表示に戻すことなどができます。</p>
+
+<p>できるHTMLファイルは小さなものですが，表示の際にBokehのJavaScriptをネットから読み込みます。ネット接続がなくても見られるようにするには，<code>output_file("test.html", mode="inline")</code> とします。JavaScriptがすべて埋め込まれるので，その分ファイルは大きくなります。</p>
+
+<p>Jupyter Notebookの中に図を表示するには，<code>output_file(...)</code> の代わりに次のようにします。</p>
+
+<pre>
+<code>from bokeh.io import output_notebook
+
+output_notebook()
+</code></pre>
+
+<h2>折れ線グラフ</h2>
+
+<p><a href="plotly.html">Plotly</a>のページと同じ，<a href="220217.html">平均身長の推移</a>のデータをプロットしてみましょう。</p>
+
+<pre>
+<code>import pandas as pd
+from bokeh.models import ColumnDataSource
+from bokeh.plotting import figure, output_file, show
+
+df = pd.read_csv("https://okumuralab.org/~okumura/python/data/height.csv")
+source = ColumnDataSource(df)
+
+output_file("height.html")
+p = figure(title="平均身長の推移", x_axis_label="年度", y_axis_label="身長（cm）",
+           width=800, height=500,
+           tools="pan,box_zoom,wheel_zoom,hover,save,reset",
+           tooltips=[("年度", "@年度"), ("身長", "@$name{0.0} cm")])
+for name, color in [("男17歳", "#0072B2"), ("男16歳", "#D55E00"), ("男15歳", "#009E73")]:
+    p.line("年度", name, source=source, name=name, color=color, legend_label=name)
+    p.scatter("年度", name, source=source, name=name, color=color, legend_label=name)
+p.legend.location = "top_left"
+p.legend.click_policy = "hide"
+show(p)
+</code></pre>
+
+<div id="c662dd61-fee0-4294-aeec-ce9183f866c5" data-root-id="p1059" style="display: contents;"></div>
+<script src="js/bokeh_ex1.js"></script>
+
+<p>pandasのデータフレームは <code>ColumnDataSource</code> に入れて渡します。こうすると，<code>p.line()</code> などでは列の名前を指定するだけで済みます。</p>
+
+<p><code>tooltips</code> は，点にマウスポインタを重ねたときに表示する内容です。<code>@年度</code> のように <code>@</code> で始まるものはデータの列の値，<code>@$name</code> は <code>name=</code> で指定した名前の列の値で，<code>{0.0}</code> は小数第1位まで表示する指定です。列の名前に空白や記号が含まれる場合は <code>@{列の名前}</code> のように書きます。</p>
+
+<p><code>click_policy = "hide"</code> としたので，凡例をクリックすると，対応する線を消したり戻したりできます。</p>
+
+<h2>棒グラフ</h2>
+
+<p>横軸が数値でなく項目のときは，<code>x_range</code> に項目のリストを与えます。並び順はこのリストの順になります。</p>
+
+<pre>
+<code>from bokeh.plotting import figure, output_file, show
+
+fruits = ["りんご", "みかん", "バナナ", "ぶどう"]
+counts = [5, 3, 4, 2]
+
+output_file("bar.html")
+p = figure(x_range=fruits, title="好きな果物", y_axis_label="人数",
+           width=500, height=350, tools="hover,save",
+           tooltips="@x: @top 人")
+p.vbar(x=fruits, top=counts, width=0.8)
+p.y_range.start = 0            # 棒の下に隙間を作らない
+p.xgrid.grid_line_color = None  # 縦の目盛線を消す
+show(p)
+</code></pre>
+
+<div id="b2bf60c2-06e4-4a34-b237-74b4f8229e10" data-root-id="p1192" style="display: contents;"></div>
+<script src="js/bokeh_ex2.js"></script>
+
+<p>横棒グラフは <code>y_range=fruits</code> として <code>p.hbar(y=fruits, right=counts, height=0.8)</code> とします。</p>
+
+<h2>複数の図を並べて連動させる</h2>
+
+<p><code>row()</code> で横に，<code>column()</code> で縦に図を並べることができます。次の例では，2番目の図の <code>x_range</code> に1番目の図の <code>x_range</code> を指定しているので，一方を移動・拡大すると他方の横軸も連動します。</p>
+
+<pre>
+<code>import numpy as np
+from bokeh.layouts import column
+from bokeh.plotting import figure, output_file, show
+
+x = np.linspace(0, 20, 500)
+
+output_file("linked.html")
+p1 = figure(title="sin(x)", width=700, height=220)
+p1.line(x, np.sin(x))
+p2 = figure(title="sin(x) + sin(1.1x)", width=700, height=220, x_range=p1.x_range)
+p2.line(x, np.sin(x) + np.sin(1.1 * x))
+show(column(p1, p2))
+</code></pre>
+
+<div id="c218ba62-f5b1-4b28-bcbf-ee34d27dcdc9" data-root-id="p1316" style="display: contents;"></div>
+<script src="js/bokeh_ex3.js"></script>
+
+<h2>Webページに埋め込む</h2>
+
+<p>このページの図は，<code>show(p)</code> の代わりに次のようにして作りました。</p>
+
+<pre>
+<code>from bokeh.embed import components
+
+script, div = components(p, wrap_script=False)
+print(div)
+with open("bokeh_ex1.js", "w", encoding="utf-8") as f:
+    f.write(script)
+</code></pre>
+
+<p><code>div</code> は図の入れ場所となる <code>&lt;div id="..." ...&gt;&lt;/div&gt;</code> というHTMLです。これをページの図を入れたいところに貼り付け，その後で <code>&lt;script src="bokeh_ex1.js"&gt;&lt;/script&gt;</code> のようにしてJavaScriptファイルを読み込みます。ページのヘッダには次の1行を入れておきます。</p>
+
+<pre>
+<code>&lt;script src="https://cdn.bokeh.org/bokeh/release/bokeh-3.10.2.min.js"&gt;&lt;/script&gt;
+</code></pre>
+
+<p>ここの <code>3.10.2</code> は，図を作ったBokehのバージョン（<code>bokeh.__version__</code>）に合わせます。スライダーなどの部品や表を使う場合は，<code>bokeh-widgets-3.10.2.min.js</code> や <code>bokeh-tables-3.10.2.min.js</code> も必要です。</p>
+
+<p>Bokehには，Pythonのプログラムと通信しながら動くアプリを作るための<a href="https://docs.bokeh.org/en/latest/docs/user_guide/server.html">Bokehサーバ</a>という仕組みもあります。ほかにどんな図が描けるかは<a href="https://docs.bokeh.org/en/latest/docs/gallery.html">ギャラリー</a>をご覧ください。</p>
 
 <hr>
 
@@ -41,7 +158,7 @@ show(p)
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-12-24 10:49:45 JST</time>
+Last modified: <time>2026-12-24 12:13:01 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

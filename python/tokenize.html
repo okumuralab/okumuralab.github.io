@@ -279,12 +279,14 @@ from google import genai
 client = genai.Client()
 
 total_tokens = client.models.count_tokens(
-    model="gemini-2.5-pro", contents="hello"
+    model="gemini-3.8-flash", contents="hello"
 )
-print("total_tokens:", total_tokens) # 2
+print("total_tokens:", total_tokens.total_tokens) # 2
 </pre>
 
 <p>おそらく &lt;bos&gt; が先頭に付くため 1 だけ多くなります。</p>
+
+<p>[2026-12-24 追記] <code>gemini-helium</code> では、<code>"hello"</code> が35、<code>"hello hello hello"</code> が37になりました。モデルによっては、もっと多くのトークンが加わるようです。</p>
 
 <p>いろいろやってみると、Gemini 3のトークナイザと同じでないかという気がしてきました。</p>
 
@@ -292,7 +294,7 @@ print("total_tokens:", total_tokens) # 2
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-10-27 17:56:29 JST</time></p>
+<p>Last modified: <time>2026-12-24 12:00:50 JST</time></p>
 </footer>
 </body>
 </html>

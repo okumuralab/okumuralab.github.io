@@ -25,6 +25,8 @@
 
 <p>[2016-07-17] <a href="http://notchained.hatenablog.com/entry/2016/07/17/000530">e-Stat APIバージョン2.1をRから使う</a>，API 2.1になってCSVもどきが取れるようになったようだ。</p>
 
+<p><em>[2026-12-24 追記]</em> 現在のAPIの<a href="https://www.e-stat.go.jp/api/api-info/api-spec">バージョンは3.0</a>で，統計データだけでなく統計表情報やメタ情報もCSV形式で取得できる。以下のURLの <code>2.0</code> を <code>3.0</code> に変えればよい。2.0のURLも今のところ応答するが，アプリケーションIDを使った実際のデータ取得は確認していない。</p>
+
 <h2>はじめに</h2>
 
 <p><a href="http://akiyoko.hatenablog.jp/entry/2014/12/25/025309">政府統計ポータル（e-Stat）と R でサンタさんの12月の出費動向を調べてみた - akiyoko blog</a>
@@ -233,7 +235,7 @@ df2 = subset(df, cat01=="女" & cat03=="日本人" & area=="全国")
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2016-07-17 16:55:22</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

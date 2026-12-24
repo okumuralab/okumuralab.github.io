@@ -17,11 +17,13 @@
 
 <h1>RgoogleMapsを使った放射線地図</h1>
 
+<p><em>[2026-12-24 追記]</em> <code>GetOsmMap()</code> が使うOpenStreetMapの地図出力がエラー（400）を返すようになり，以下のコードはそのままでは動きません。別の方法としては<a href="leaflet.html">Leaflet</a>があります。</p>
+
 <p><a href="https://CRAN.R-project.org/package=RgoogleMaps">RgoogleMaps</a>
 はGoogleマップをRから使うためのパッケージです。新しいバージョンではGoogleマップの代わりにOpenStreetMapが使えるようになりましたので，ライセンスを気にせずに使うことができます。</p>
 
 <pre>
-<code>options(repos="http://cran.ism.ac.jp") # 適当にCRANミラーを指定
+<code>options(repos="https://cloud.r-project.org") # 適当にCRANミラーを指定
 update.packages()                      # 念のため
 install.packages("RgoogleMaps")        # RgoogleMapsをインストール
 install.packages("RColorBrewer")       # RColorBrewerをインストール
@@ -125,7 +127,7 @@ setkey(fukushima, datetime)
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-01-25 09:59:19</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

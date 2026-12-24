@@ -147,8 +147,8 @@ plot(30:90, sapply(30:90,logL), type="l", xlab="a", ylab="log L(a)")
 <p>あとで説明するように，$\log L$ が最大値から0.5だけ下がった点，つまり $\log L(a) = 144.5676 - 0.5$ の解 $a$ が，$\pm \sigma$（ほぼ68%信頼区間）に相当します。図から読み取るか，あるいは</p>
 
 <pre>
-<code>uniroot(function(a){logL1(a)-(144.5676-0.5)}, c(40,60))
-uniroot(function(a){logL1(a)-(144.5676-0.5)}, c(60,80))
+<code>uniroot(function(a){logL(a)-(144.5676-0.5)}, c(40,60))
+uniroot(function(a){logL(a)-(144.5676-0.5)}, c(60,80))
 </code></pre>
 
 <p>で計算すれば，$[45.5, 69.3]$ が $a$ のほぼ68%信頼区間であることがわかります。同様に，最大値から $n^2/2$ だけ下がった点が $\pm n\sigma$ に相当する信頼区間になります。</p>
@@ -324,7 +324,7 @@ points(75.9, 57.1, pch="x")
 
 <p lang="en">
 <!-- hhmts start -->
-Last modified: <time>2015-07-20 16:14:55</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

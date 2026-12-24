@@ -31,7 +31,7 @@ client = OpenAI() # 環境変数が使える場合
 # client = OpenAI(api_key="sk-XXXXXXXXXX") # 環境変数が使えない場合
 
 response = client.responses.create(
-    model="gpt-5-nano",
+    model="gpt-6-luna",
     input="絵文字🙏の意味を教えて。",
 )
 print(response.output_text)
@@ -41,7 +41,7 @@ print(response.output_text)
 
 <pre class="cell">
 response = client.responses.create(
-    model="gpt-5-nano",
+    model="gpt-6-luna",
     previous_response_id=response.id,  # 会話を続ける場合
     input="ハイタッチじゃないんですか？",
 )
@@ -56,7 +56,7 @@ from openai import OpenAI
 client = OpenAI()
 
 stream = client.responses.create(
-    model="gpt-5-nano",
+    model="gpt-6-luna",
     # previous_response_id=event.response.id,  # 2回目以降
     input="絵文字🙏の意味を教えて。",
     stream=True,
@@ -76,23 +76,25 @@ from openai import OpenAI
 client = OpenAI()
 
 response = client.responses.create(
-    model="gpt-5.2-pro",
+    model="gpt-6.2-sol",
     # previous_response_id=response.id,  # 2回目以降
     tools=[{"type": "web_search"}],
     reasoning={
-        "effort": "high",  # none|minimal|low|medium|high|xhigh
-        "summary": "detailed"  # auto|concise|detailed
+        "mode": "pro",  # standard|pro
+        "effort": "high",  # low|medium|high|xhigh|max
+        "summary": "auto"  # auto|concise|detailed
     },
     text={
         "verbosity": "low"  # low|medium|high
     },
-    # temperature=0,  # reasoning.effort=noneのとき
     input="Prove or disprove the Collatz conjecture.",
 )
 print(response.output_text)
 </pre>
 
-<p>よりまともなアプリ例（GPT-5.2 Thinkingに書いてもらった）：</p>
+<p>以前は <code>gpt-5.2-pro</code> のような別モデルになっていたproは、<code>"mode": "pro"</code> で指定するようになった。トークンあたりの料金は通常のモード（standard）と同じだが、使うトークン数が増える。なお、<code>gpt-6.1-terra</code> と <code>gpt-6-luna</code> では <code>"effort": "none"</code> も指定でき、そのときに限り <code>temperature=0</code> のような温度の指定もできる。</p>
+
+<p>よりまともなアプリ例（GPT-5.2 Thinkingに書いてもらい、2026-12-24にモデル名などを今のものに直した）：</p>
 
 <pre class="cell">
 import os
@@ -127,11 +129,11 @@ class Chatbot:
 
     def __init__(
         self,
-        model: str = "gpt-5.2-pro",
+        model: str = "gpt-6.2-sol",
         instructions: Optional[str] = None,
         previous_response_id: Optional[str] = None,
         text_verbosity: str = "medium",  # "low" | "medium" | "high"
-        reasoning_effort: str = "medium",  # "none" | "low" | "medium" | "high" | "xhigh"
+        reasoning_effort: str = "medium",  # "low" | "medium" | "high" | "xhigh" | "max"
         reasoning_summary: Optional[str] = None,  # "auto" | "concise" | "detailed" | None
         enable_web_search: bool = True,
         allowed_domains: Optional[List[str]] = None,
@@ -182,8 +184,8 @@ class Chatbot:
             args["previous_response_id"] = self.previous_response_id
 
         # Reasoning controls
-        # Note: for GPT-5.2, temperature/top_p/etc. are only supported when reasoning.effort == "none".
-        # (So we avoid mixing those here.) :contentReference[oaicite:1]{index=1}
+        # Note: temperature/top_p/etc. are only supported when reasoning.effort == "none"
+        # (gpt-6.1-terra and gpt-6-luna). So we avoid mixing those here.
         if self.reasoning_effort:
             reasoning: Dict[str, Any] = {"effort": self.reasoning_effort}
             if self.reasoning_summary is not None:
@@ -199,7 +201,7 @@ class Chatbot:
             args["tool_choice"] = "auto"
             if self.include_web_sources:
                 # Include full URL list consulted by the search tool (not just inline citations)
-                args["include"] = ["web_search_call.action.sources"] # :contentReference[oaicite:2]{index=2}
+                args["include"] = ["web_search_call.action.sources"]
 
         return args
 
@@ -322,8 +324,8 @@ class Chatbot:
 
 
 bot = Chatbot(
-    # model="gpt-5.2-pro",
-    model="gpt-5-nano",
+    # model="gpt-6.2-sol",
+    model="gpt-6-luna",
     instructions="Be clear and cite sources when you use web search.",
     text_verbosity="high",
     reasoning_effort="high",
@@ -349,14 +351,15 @@ if sources:
 <p>参照：</p>
 
 <ul>
-  <li><a href="https://platform.openai.com/docs/guides/latest-model">Using GPT-5.2</a></li>
+  <li><a href="https://developers.openai.com/api/docs/guides/latest-model">Model guidance</a></li>
+  <li><a href="https://developers.openai.com/api/docs/deprecations">Deprecations</a></li>
 </ul>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-01-18 10:32:24 JST</time></p>
+<p>Last modified: <time>2026-12-24 11:56:26 JST</time></p>
 </footer>
 </body>
 </html>

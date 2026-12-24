@@ -25,7 +25,7 @@
 <code>kaken = read.csv("https://okumuralab.org/~okumura/stat/data/kaken.csv", fileEncoding="UTF-8")
 par(mgp=c(2,0.8,0))
 t = barplot(kaken[[2]], names.arg=kaken[[1]], las=1)
-text(t+0.2, kaken[[2]], kaken[[2]], pos=3, padj=-1, offset=1, srt=90, cex=0.8, xpd=TRUE)
+text(t+0.2, kaken[[2]], kaken[[2]], pos=3, offset=1, srt=90, cex=0.8, xpd=TRUE)
 axis(2, labels="億円", at=2500, padj=-1, las=1, tick=FALSE)
 axis(1, labels="間接経費の導入", at=t[kaken[[1]]==2001], line=2)
 axis(1, labels="基金化の導入", at=t[kaken[[1]]==2011], line=2)
@@ -40,7 +40,7 @@ axis(1, labels="基金化の導入", at=t[kaken[[1]]==2011], line=2)
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2018-04-23 13:37:52</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

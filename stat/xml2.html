@@ -36,7 +36,7 @@
 
 <h2>パッケージXML</h2>
 
-<p>鯖江市の<a href="http://www3.city.sabae.fukui.jp/xml/population/population.xml">人口XML</a>をWebブラウザで開いてもおそらく次のようなタグがたくさん入ったテキストとして扱われてしまうと思います。</p>
+<p>鯖江市の<a href="https://www.city.sabae.fukui.jp/xml/population/population.xml">人口XML</a>をWebブラウザで開いてもおそらく次のようなタグがたくさん入ったテキストとして扱われてしまうと思います。</p>
 
 <pre>
 <code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
@@ -59,11 +59,13 @@
 library(XML)
 </code></pre>
 
-<p>これで次のようにURLを指定してデータが読み込めます：</p>
+<p>これで次のようにしてデータが読み込めます（パッケージXMLはhttpsのURLを直接読めないので，いったんダウンロードします）：</p>
 
 <pre>
 <code>options(stringsAsFactors=FALSE)
-df = xmlToDataFrame("http://www3.city.sabae.fukui.jp/xml/population/population.xml")
+download.file("https://www.city.sabae.fukui.jp/xml/population/population.xml",
+              "population.xml")
+df = xmlToDataFrame("population.xml")
 </code></pre>
 
 <p><code>head(df)</code> と打ち込むと，何となく読めているようです：</p>
@@ -93,7 +95,7 @@ df = xmlToDataFrame("http://www3.city.sabae.fukui.jp/xml/population/population.x
 <p>読み込むときに，次のように列ごとに型指定をしてもかまいません：</p>
 
 <pre>
-<code>df = xmlToDataFrame("http://www3.city.sabae.fukui.jp/xml/population/population.xml",
+<code>df = xmlToDataFrame("population.xml",
                     colClasses=c("integer","integer","integer",
                                  "integer","integer","character"))
 </code></pre>
@@ -113,7 +115,7 @@ df = xmlToDataFrame("http://www3.city.sabae.fukui.jp/xml/population/population.x
 <pre>
 <code>install.packages("xml2")
 library(xml2)
-x = read_xml("http://www3.city.sabae.fukui.jp/xml/population/population.xml")
+x = read_xml("https://www.city.sabae.fukui.jp/xml/population/population.xml")
 year = as.integer(xml_text(xml_find_all(x, "//year")))
 age = as.integer(xml_text(xml_find_all(x, "//age")))
 man = as.integer(xml_text(xml_find_all(x, "//man")))
@@ -147,7 +149,7 @@ saveGIF({
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2016-07-06 08:39:06</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

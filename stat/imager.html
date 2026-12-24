@@ -26,10 +26,10 @@
 <pre>
 <code>install.packages("imager")
 library(imager)
-vignette(gettingstarted)     # 解説をブラウザで表示
+vignette("gettingstarted")   # 解説をブラウザで表示
 
 pic = load.image("hoge.png") # 読む
-oblect.size(pic)             # サイズを確認
+object.size(pic)             # サイズを確認
 plot(pic, asp=1)             # 表示
 hist(pic, breaks=(0:255)/255, col="black")    # ヒストグラム
 hist(R(pic), breaks=(0:255)/255, col="red")   # 赤だけ
@@ -62,7 +62,7 @@ pic2 = as.cimg(c(r,g,b), dim=dim(pic))  # 再合成
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2016-05-07 21:53:22</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

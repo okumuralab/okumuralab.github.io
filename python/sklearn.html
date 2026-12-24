@@ -21,67 +21,222 @@
 <p><a href="https://scikit-learn.org/">scikit-learn</a>（サイキット・ラーン）は標準的な機械学習ライブラリである。インストールは次のようにする：</p>
 
 <pre>
-<code>pip install scikit-learn  # または conda install scikit-learn
-</code></pre>
+pip install scikit-learn
+</pre>
 
-<p>簡単な例として，多層パーセプトロン（multi-layer perceptron，MLP）による数字の識別（分類）を試す。データとしては，有名な MNIST ではなく，scikit-learn にサンプルとして入っている8×8ピクセル1797個の画像を使う。ピクセル値は0から16までの整数である。元々の出所は<a href="http://archive.ics.uci.edu/ml/datasets/Optical+Recognition+of+Handwritten+Digits">こちら</a>で，MNIST の元となった NIST のデータベースからの抜粋である。</p>
+<h2>手書き数字のデータ</h2>
 
-<pre>
-<code>import numpy as np
+<p>簡単な例として，多層パーセプトロン（multi-layer perceptron，MLP）による数字の識別（分類）を試す。データとしては，有名な MNIST ではなく，scikit-learn にサンプルとして入っている8×8ピクセル1797個の画像を使う。ピクセル値は0から16までの整数である。元々の出所は<a href="https://archive.ics.uci.edu/dataset/80/optical+recognition+of+handwritten+digits">こちら</a>で，MNIST の元となった NIST のデータベースからの抜粋である。</p>
+
+<pre class="cell">
+import numpy as np
 from sklearn.datasets import load_digits
 
 digits = load_digits()
 print(digits.DESCR)   # 解説を表示
-</code></pre>
+</pre>
 
 <p><code>digits</code> に入っている画像をいくつか表示させてみよう：</p>
 
-<pre>
-<code>digits.images[0]
+<pre class="cell">
+digits.images[0]
 
 import matplotlib.pyplot as plt
 
 plt.imshow(digits.images[0])  # あれっ，色が着いちゃった
 plt.gray()                    # グレースケールに直す
-</code></pre>
+</pre>
+
+<p>最初の24個を並べてみる：</p>
+
+<pre class="cell">
+fig, axes = plt.subplots(3, 8, figsize=(8, 3.6))
+for ax, image, target in zip(axes.flat, digits.images, digits.target):
+    ax.imshow(image, cmap="gray_r")
+    ax.set_title(target)
+    ax.axis("off")
+fig.savefig("sklearn-digits.png", bbox_inches="tight")
+</pre>
+
+<figure><img src="img/sklearn-digits.png" alt="手書き数字の画像24個"></figure>
 
 <p>この <code>digits.images[0]</code> とまったく同じものが <code>digits.data[0]</code> にも入っている。前者は8×8行列，後者は64要素の配列である。これが <code>digits.data[1796]</code> まで続く。このそれぞれがどの数字に対応するかの正解が <code>digits.target</code> に入っている。</p>
 
+<h2>学習と評価</h2>
+
 <p>まずはこれら1797組をトレーニング用とテスト用に分ける。以下では行列を大文字，ベクトルを小文字で表し，データを <code>X</code>，ターゲット（正解）を <code>y</code> としている。全体の3割をテスト用にする：</p>
 
-<pre>
-<code>from sklearn.model_selection import train_test_split
+<pre class="cell">
+from sklearn.model_selection import train_test_split
 
 X = digits.data
 y = digits.target
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3)
-</code></pre>
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3,
+                                                    random_state=0)
+</pre>
+
+<p>分け方は乱数で決まる。<code>random_state=0</code> は乱数の種を固定して，毎回同じ分け方になるようにするためのもので，なくてもよい。これでトレーニング用が1257個，テスト用が540個になる。</p>
 
 <p>実際に分類してみよう。幅20の隠れ層を1層だけ使う。</p>
 
-<pre>
-<code>from sklearn.neural_network import MLPClassifier
+<pre class="cell">
+from sklearn.neural_network import MLPClassifier
 
-model = MLPClassifier(hidden_layer_sizes=(20,), max_iter=500)
+model = MLPClassifier(hidden_layer_sizes=(20,), max_iter=500, random_state=0)
 model.fit(X_train, y_train)
 y_pred = model.predict(X_test)
-</code></pre>
+</pre>
 
 <p>正解率（accuracy）を求める：</p>
 
-<pre>
-<code>from sklearn.metrics import accuracy_score
+<pre class="cell">
+from sklearn.metrics import accuracy_score
 
 accuracy_score(y_test, y_pred)
-</code></pre>
+</pre>
+
+<p>結果は 0.9648 ほどになった。540個のうち間違えたのは19個である。同じことは <code>model.score(X_test, y_test)</code> でもできる。<code>random_state</code> を指定せずに10回試したところ，正解率は 0.954 から 0.972 までばらついた。</p>
+
+<p>なお，トレーニング用データでの正解率 <code>model.score(X_train, y_train)</code> は 1.0 になる。学習に使ったデータで評価すると良すぎる値になるので，テスト用データを分けておく必要がある。</p>
 
 <p>混同行列を求める：</p>
 
-<pre>
-<code>from sklearn.metrics import confusion_matrix
+<pre class="cell">
+from sklearn.metrics import confusion_matrix
 
 confusion_matrix(y_test, y_pred)
-</code></pre>
+</pre>
+
+<pre>
+array([[44,  0,  0,  0,  0,  0,  1,  0,  0,  0],
+       [ 0, 50,  0,  1,  0,  0,  0,  0,  1,  0],
+       [ 0,  3, 49,  0,  0,  0,  0,  1,  0,  0],
+       [ 0,  0,  0, 53,  0,  0,  0,  0,  1,  0],
+       [ 0,  0,  0,  0, 46,  0,  0,  2,  0,  0],
+       [ 0,  0,  0,  0,  0, 55,  1,  0,  0,  1],
+       [ 0,  1,  0,  0,  0,  0, 59,  0,  0,  0],
+       [ 0,  1,  0,  0,  1,  0,  0, 51,  0,  0],
+       [ 0,  0,  0,  0,  1,  0,  0,  0, 58,  2],
+       [ 0,  0,  0,  0,  0,  0,  0,  1,  0, 56]])
+</pre>
+
+<p>行が正解，列が予測である。例えば上から3行目（数字の2）を見ると，53個のうち49個は正しく2と判断したが，3個を1，1個を7と間違えている。数字ごとの適合率（precision）や再現率（recall）は次のようにして求められる（これらの用語については<a href="roc-pr.html">ROC曲線とPR曲線</a>参照）：</p>
+
+<pre class="cell">
+from sklearn.metrics import classification_report
+
+print(classification_report(y_test, y_pred))
+</pre>
+
+<p>間違えた画像を最大16個まで表示してみよう：</p>
+
+<pre class="cell">
+wrong = np.where(y_test != y_pred)[0]
+fig, axes = plt.subplots(2, 8, figsize=(8, 2.6))
+for ax, i in zip(axes.flat, wrong):
+    ax.imshow(X_test[i].reshape(8, 8), cmap="gray_r")
+    ax.set_title(f"{y_test[i]}→{y_pred[i]}")
+    ax.axis("off")
+fig.savefig("sklearn-wrong.png", bbox_inches="tight")
+</pre>
+
+<figure><img src="img/sklearn-wrong.png" alt="間違えた画像（正解→予測）"></figure>
+
+<p>「正解→予測」の形で示した。人間でも迷いそうなものがある。</p>
+
+<h2>ほかの方法と比べる</h2>
+
+<p>scikit-learn では，どの方法も <code>fit()</code> で学習し，<code>predict()</code> で予測し，<code>score()</code> で評価するという同じ使い方ができる。そのため，いろいろな方法を簡単に比べることができる。</p>
+
+<p>方法を選ぶためにテスト用データを何度も使うと，たまたまテスト用データに合った方法を選んでしまうおそれがある。そこで，トレーニング用データだけを使って交差検証（cross validation）をする。<code>cv=5</code> とすると，トレーニング用データを5等分し，そのうち4つで学習して残りの1つで評価することを5回繰り返す。</p>
+
+<pre class="cell">
+from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.svm import SVC
+
+models = {
+    "多層パーセプトロン": MLPClassifier(hidden_layer_sizes=(20,), max_iter=500,
+                                        random_state=0),
+    "ロジスティック回帰": make_pipeline(StandardScaler(),
+                                        LogisticRegression(max_iter=1000)),
+    "決定木": DecisionTreeClassifier(random_state=0),
+    "ランダムフォレスト": RandomForestClassifier(random_state=0),
+    "k近傍法": KNeighborsClassifier(),
+    "サポートベクターマシン": SVC(),
+}
+
+for name, m in models.items():
+    scores = cross_val_score(m, X_train, y_train, cv=5)
+    print(f"{scores.mean():.3f} {name}")
+</pre>
+
+<pre>
+0.952 多層パーセプトロン
+0.970 ロジスティック回帰
+0.844 決定木
+0.971 ランダムフォレスト
+0.982 k近傍法
+0.986 サポートベクターマシン
+</pre>
+
+<p>このような小さいデータでは，ニューラルネットが一番良いとは限らない。もっとも，ここではどの方法もほとんど調整していないので，これだけで方法の優劣を決めることはできない。</p>
+
+<p>ロジスティック回帰に付けた <code>StandardScaler()</code> は，変数ごとに平均0，標準偏差1に標準化するものである。<code>make_pipeline()</code> でつないでおくと，標準化に使う平均と標準偏差も学習用の部分だけから計算されるので，評価用のデータの情報が学習に漏れることがない。ロジスティック回帰については<a href="logisticregression.html">ロジスティック回帰</a>，決定木については<a href="iris.html">あやめ（iris）</a>もご覧いただきたい。</p>
+
+<h2>パラメータを選ぶ</h2>
+
+<p>サポートベクターマシンの <code>C</code> と <code>gamma</code> のように，学習の前に人間が決めておくパラメータをハイパーパラメータという。<code>GridSearchCV</code> は，与えられた候補の組み合わせをすべて交差検証で試し，一番良いものを選んでくれる。</p>
+
+<pre class="cell">
+from sklearn.model_selection import GridSearchCV
+
+params = {"C": [0.1, 1, 10, 100], "gamma": ["scale", 0.0001, 0.001, 0.01]}
+search = GridSearchCV(SVC(), params, cv=5)
+search.fit(X_train, y_train)
+print(search.best_params_, search.best_score_)
+</pre>
+
+<pre>
+{'C': 10, 'gamma': 0.001} 0.9912508695377221
+</pre>
+
+<p>最後に，取っておいたテスト用データで評価する。<code>search</code> は，選ばれたパラメータを使ってトレーニング用データ全体で学習し直したモデルとして使うことができる：</p>
+
+<pre class="cell">
+search.score(X_test, y_test)
+</pre>
+
+<p>結果は 0.9907 ほどになった。間違いは540個のうち5個である。</p>
+
+<h2>モデルを保存する</h2>
+
+<p>学習したモデルは，scikit-learn と一緒にインストールされる joblib で保存できる：</p>
+
+<pre class="cell">
+import joblib
+
+joblib.dump(search, "digits.joblib")   # 保存
+model2 = joblib.load("digits.joblib")  # 読み込み
+model2.predict(X_test[:10])
+</pre>
+
+<p>読み込むときに任意のコードが実行されうるので，信頼できないファイルを読み込んではいけない。また，scikit-learn のバージョンが違うと，正しく読み込めるとは限らない。</p>
+
+<h2>関連ページ</h2>
+
+<ul>
+  <li><a href="iris.html">あやめ（iris）</a>（主成分分析・決定木）</li>
+  <li><a href="svd.html">特異値分解と主成分分析</a></li>
+  <li><a href="logisticregression.html">ロジスティック回帰</a></li>
+  <li><a href="mnist.html">MNIST</a></li>
+  <li><a href="titanic.html">タイタニック号沈没事故</a></li>
+</ul>
 
 <hr>
 
@@ -89,7 +244,7 @@ confusion_matrix(y_test, y_pred)
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-07-02 14:52:11</time>
+Last modified: <time>2026-12-24 13:19:59 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

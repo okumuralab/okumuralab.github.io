@@ -19,24 +19,24 @@
 
 <h1>グラフの例：円相場</h1>
 
-<p>日本銀行の<a href="http://www.stat-search.boj.or.jp/">時系列統計データ検索サイト</a>から<a href="http://www.stat-search.boj.or.jp/ssi/mtshtml/d.html">日次</a>データを取得し，対ドル円相場をプロットする。</p>
+<p>日本銀行の<a href="http://www.stat-search.boj.or.jp/">時系列統計データ検索サイト</a>から<a href="http://www.stat-search.boj.or.jp/ssi/mtshtml/fm08_d_1.html">日次</a>データを取得し，対ドル円相場をプロットする。</p>
 
 <pre>
-<code>d = read.csv("http://www.stat-search.boj.or.jp/ssi/mtshtml/csv/d.csv",
-             header=FALSE, skip=6, fileEncoding="SJIS", strip.white=TRUE)
+<code>d = read.csv("http://www.stat-search.boj.or.jp/ssi/mtshtml/csv/fm08_d_1.csv",
+             header=FALSE, skip=9, fileEncoding="SJIS", strip.white=TRUE)
 t = as.POSIXct(d$V1)
-plot(t, d$V4, type="l", xlab="", ylab="Yen/USD") # 17時時点
+plot(t, d$V2, type="l", xlab="", ylab="Yen/USD") # 17時時点
 </code></pre>
 
 <figure><img src="img/160601a.png" alt="Yen/USD rate"></figure>
 
-<p><a href="http://www.stat-search.boj.or.jp/ssi/mtshtml/m.html">月次データ</a>にはもう少し古いデータも入っている。</p>
+<p><a href="http://www.stat-search.boj.or.jp/ssi/mtshtml/fm08_m_1.html">月次データ</a>にはもう少し古いデータも入っている。</p>
 
 <pre>
-<code>m = read.csv("http://www.stat-search.boj.or.jp/ssi/mtshtml/csv/m.csv",
-             header=FALSE, skip=6, fileEncoding="SJIS", strip.white=TRUE)
+<code>m = read.csv("http://www.stat-search.boj.or.jp/ssi/mtshtml/csv/fm08_m_1.csv",
+             header=FALSE, skip=9, fileEncoding="SJIS", strip.white=TRUE)
 t = as.POSIXct(paste0(m$V1, "/15"))  # 毎月15日とする
-plot(t, m$V14, type="l", xlab="", ylab="Yen/USD")  # 17時時点/月中平均
+plot(t, m$V3, type="l", xlab="", ylab="Yen/USD")  # 17時時点/月中平均
 </code></pre>
 
 <figure><img src="img/160601b.png" alt="Yen/USD rate"></figure>
@@ -48,7 +48,7 @@ plot(t, m$V14, type="l", xlab="", ylab="Yen/USD")  # 17時時点/月中平均
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2016-06-01 14:33:22</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

@@ -128,6 +128,8 @@ In wilcox.test.default(x) :
 
 <p>このように，残念ながら同じ値 1.5 が複数ありますので，近似計算になります。データの個数が十分多ければこれで問題ないのですが，この場合には，正確な値 $p = 0.005859$ とやや外れてしまいます。</p>
 
+<p><em>[2026-12-24 追記]</em> R 4.6.0 からは，<code>wilcox.test()</code> が同順位のある場合にも正確な $p$ 値を計算するようになりました。上の例も，今は <code>wilcox.test(x)</code> だけで $p = 0.005859$ となります。以前の近似値 0.009298 を求めるには <code>wilcox.test(x, exact=FALSE)</code> とします。</p>
+
 <p>厳密な答えを求める一つの方法は，exactRankTests パッケージの <code>wilcox.exact()</code>
 を使うものです：</p>
 
@@ -176,7 +178,7 @@ alternative hypothesis: true mu is not equal to 0
 
 <p>
 <!-- hhmts start -->
-Last modified: 2012-08-14 21:21:36
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

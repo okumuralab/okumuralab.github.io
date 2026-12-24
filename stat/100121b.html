@@ -87,7 +87,7 @@ head -21000 welcome.txt | tail -1001
 <pre>
 <code>plot(welcome)
 plot(extractWave(welcome, 20000, 21000))
-plot(channel(extractWave(welcome, 20000, 21000), "left")
+plot(channel(extractWave(welcome, 20000, 21000), "left"))
 </code></pre>
 
 <p><img src="img/100121c.png" alt="音の波形"></p>
@@ -95,7 +95,7 @@ plot(channel(extractWave(welcome, 20000, 21000), "left")
 <p>tuneRを使えば音を作ることもできる。</p>
 
 <pre>
-<code>x = sine(440, bit=16)
+<code>x = sine(440, bit=16, pcm=TRUE)
 writeWave(x, "hoge.wav")
 </code></pre>
 
@@ -105,7 +105,7 @@ writeWave(x, "hoge.wav")
 
 <p>
 <!-- hhmts start -->
-Last modified: 2010-06-11 12:33:48
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

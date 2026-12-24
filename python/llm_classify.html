@@ -113,7 +113,20 @@ AI     0.773849  0.646012  1.000000
 
 <p>ここまでで入力44.28Kトークン、出力300トークン。費用は微々たるものだった。</p>
 
-<p>各AIの出力をまとめておく：</p>
+<p>[2026-12-24 追記] <code>gpt-4o-mini</code>、<code>gpt-4o</code>、<code>gpt-4.1</code> は、いずれも2027年1月14日にAPIでの提供が終了する。OpenAIが代わりに薦めている <code>gpt-6-luna</code> を使うには、<code>ai()</code> を次のように変える（まだ試していない）。<code>temperature=0</code> を指定するために、推論を止めている。</p>
+
+<pre>
+def ai(prompt):
+    res = client.chat.completions.create(
+        model="gpt-6-luna",
+        messages=[{"role": "user", "content": prompt}],
+        reasoning_effort="none",
+        temperature=0
+    )
+    return res.choices[0].message.content
+</pre>
+
+<p>上で使った各AIの出力をまとめておく：</p>
 
 <pre>
 gemma3 = "3344445143324331332113544154433223143331344351344333335342351313431133111335313431113344534313243333"
@@ -126,7 +139,7 @@ gpt41 = "43554553545434132312441551535112231421111454313541453353521523123122131
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-06-03 14:29:36 JST</time></p>
+<p>Last modified: <time>2026-12-24 11:55:35 JST</time></p>
 </footer>
 </body>
 </html>

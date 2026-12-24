@@ -16,26 +16,198 @@
 <a href="./">Python</a> &gt;
 </nav>
 
-<h1>pygame（書きかけ）</h1>
+<h1>pygame</h1>
 
 <p><a href="https://www.pygame.org">pygame</a> は Python でゲームを作るためのパッケージである。</p>
 
-<p>pip でインストールできる。動作確認は</p>
+<h2>インストール</h2>
+
+<p>[2026-12-24 追記] pygame の最新版は2024年9月の 2.6.1 で，ビルド済みパッケージ（wheel）は Python 3.13 用までしかない。Python 3.14 以降では，pygame の元の開発者たちが分かれて作っている <a href="https://pyga.me">pygame-ce</a>（Community Edition）を使うのが簡単である。pygame-ce 2.5.8 には Python 3.15 用の wheel がある。使い方は pygame とほぼ同じで，プログラムでは同じように <code>import pygame</code> とする。両方を同時に入れると衝突するので，pygame が入っている場合は先に削除する：</p>
 
 <pre>
-<code>python3 -m pygame.examples.aliens
-</code></pre>
+pip uninstall pygame
+pip install pygame-ce
+</pre>
 
-<p><a href="https://www.python.org">python.org</a> の Python ではうまくいったが，Homebrew 版 Python では音が出ても画像が出ない。<a href="https://github.com/pygame/pygame/issues/555">対策</a>：</p>
+<p>以下のプログラムは Python 3.15.3 と pygame-ce 2.5.8 で確かめた。</p>
+
+<p>動作確認は，pygame でも pygame-ce でも，次のようにサンプルのゲームを起動してみるとよい：</p>
 
 <pre>
-<code>pip3 uninstall pygame
-brew install sdl2 sdl2_gfx sdl2_image sdl2_mixer sdl2_net sdl2_ttf
-git clone https://github.com/pygame/pygame.git
-cd pygame
-python3 setup.py -config -auto -sdl2
-python3 setup.py install
-</code></pre>
+python3 -m pygame.examples.aliens
+</pre>
+
+<p>左右の矢印キーで動き，スペースキーで弾を撃つ。<kbd>Esc</kbd> キーで終了する。</p>
+
+<h2>窓を開く</h2>
+
+<p>まず，窓を開いて円を描くだけのプログラムである。<code>window.py</code> のような名前で保存して実行する（<code>pygame.py</code> という名前にすると，<code>import pygame</code> で自分自身を読み込んでしまうので，いけない）。</p>
+
+<pre>
+import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 480))  # 窓の大きさ
+pygame.display.set_caption("pygameの練習")    # 窓のタイトル
+clock = pygame.time.Clock()
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:  # 窓を閉じるボタンが押された
+            running = False
+    screen.fill("white")                                 # 全体を白で塗りつぶす
+    pygame.draw.circle(screen, "orange", (320, 240), 50)  # 中心と半径
+    pygame.display.flip()                                # 描いたものを画面に出す
+    clock.tick(60)                                       # 毎秒60回までにする
+
+pygame.quit()
+</pre>
+
+<p>ゲームのプログラムは，このように「入力を調べる」「絵を描く」「少し待つ」を繰り返すループになる。座標は左上が (0, 0) で，右に行くほど x が，下に行くほど y が大きくなる。y の向きが数学のグラフと逆なので注意されたい。</p>
+
+<p><code>pygame.event.get()</code> を呼び出さないと，窓を閉じることもできなくなり，OS から「応答なし」とみなされることがある。</p>
+
+<h2>動かす</h2>
+
+<p>円の位置を変数にして，ループのたびに少しずつ変えれば，動いて見える。端に来たら速度の符号を変えて跳ね返らせる：</p>
+
+<pre>
+import pygame
+
+pygame.init()
+screen = pygame.display.set_mode((640, 480))
+clock = pygame.time.Clock()
+
+x, y = 320, 240  # 位置
+vx, vy = 4, 3    # 速度
+r = 20           # 半径
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    x += vx
+    y += vy
+    if x &lt; r or x &gt; 640 - r:
+        vx = -vx
+    if y &lt; r or y &gt; 480 - r:
+        vy = -vy
+
+    screen.fill("white")
+    pygame.draw.circle(screen, "orange", (x, y), r)
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+</pre>
+
+<p><code>screen.fill("white")</code> を消すとどうなるか，試してみるとよい。</p>
+
+<h2>簡単なゲーム</h2>
+
+<p>左右の矢印キーで板を動かし，落ちてくるボールを打ち返すゲームにしてみよう。打ち返すごとに1点で，だんだん速くなる。落としたら終わりである。</p>
+
+<pre>
+import random
+import pygame
+
+WIDTH, HEIGHT = 640, 480
+
+pygame.init()
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("ボールを打ち返すゲーム")
+clock = pygame.time.Clock()
+font = pygame.font.Font(None, 48)
+
+paddle = pygame.Rect(270, 440, 100, 12)  # 左, 上, 幅, 高さ
+ball = pygame.Rect(310, 60, 20, 20)
+vx, vy = random.choice([-4, 4]), 4
+score = 0
+game_over = False
+
+running = True
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+
+    if not game_over:
+        keys = pygame.key.get_pressed()
+        if keys[pygame.K_LEFT]:
+            paddle.x -= 8
+        if keys[pygame.K_RIGHT]:
+            paddle.x += 8
+        paddle.clamp_ip(screen.get_rect())  # 画面からはみ出さないようにする
+
+        ball.move_ip(vx, vy)
+        if ball.left &lt; 0:
+            vx = abs(vx)
+        if ball.right &gt; WIDTH:
+            vx = -abs(vx)
+        if ball.top &lt; 0:
+            vy = abs(vy)
+        if vy &gt; 0 and ball.colliderect(paddle):
+            vy = -(vy + 0.5)
+            score += 1
+        if ball.top &gt; HEIGHT:
+            game_over = True
+
+    screen.fill("navy")
+    pygame.draw.rect(screen, "white", paddle)
+    pygame.draw.ellipse(screen, "orange", ball)
+    screen.blit(font.render(f"Score: {score}", True, "white"), (20, 20))
+    if game_over:
+        text = font.render("GAME OVER", True, "yellow")
+        screen.blit(text, text.get_rect(center=(WIDTH // 2, HEIGHT // 2)))
+    pygame.display.flip()
+    clock.tick(60)
+
+pygame.quit()
+</pre>
+
+<figure><img src="img/pygame-game.png" alt="ボールを打ち返すゲームの画面"></figure>
+
+<p><code>pygame.Rect</code> は長方形を表すもので，位置や大きさのほかに，はみ出しを防ぐ <code>clamp_ip()</code>，重なりを調べる <code>colliderect()</code> などの便利な機能がある。ボールの当たり判定も，円ではなく，それを囲む正方形で済ませている。</p>
+
+<p>キーの調べ方には2通りある。上のように <code>pygame.key.get_pressed()</code> を使うと，押している間ずっと動く。弾を撃つときのように，押した瞬間だけ反応させたいときは，イベントを調べるループに次のように書き加える：</p>
+
+<pre>
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+            print("スペースキーが押された")
+</pre>
+
+<p>板の当たった位置によって跳ね返る向きを変えたり，ブロックを並べて崩したり，いろいろ改造してみるとよい。</p>
+
+<h2>日本語の文字，画像，音</h2>
+
+<p><code>pygame.font.Font(None, 48)</code> で使われる標準のフォントには日本語の文字が入っていない。日本語を表示するには，日本語フォントのファイルを <code>pygame.font.Font("フォントファイル名", 48)</code> のように指定する。Mac なら次のようにすればヒラギノ角ゴシックが使える：</p>
+
+<pre>
+font = pygame.font.Font("/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc", 48)
+</pre>
+
+<p>画像と音は，ファイルを用意して次のようにする：</p>
+
+<pre>
+image = pygame.image.load("cat.png")
+screen.blit(image, (100, 100))       # 左上の座標を指定して描く
+
+sound = pygame.mixer.Sound("hit.wav")
+sound.play()
+</pre>
+
+<p>音のファイルを Python で作る方法は<a href="sound.html">音</a>のページをご覧いただきたい。</p>
+
+<h2>リンク</h2>
+
+<ul>
+  <li><a href="https://pyga.me/docs/">pygame-ce のドキュメント</a></li>
+  <li><a href="https://www.pygame.org/docs/">pygame のドキュメント</a></li>
+  <li><a href="turtle.html">タートルグラフィックス</a>，<a href="tkinter.html">Tkinterによる簡単なGUI</a>（Python に標準で付いているもの）</li>
+</ul>
 
 <hr>
 
@@ -43,7 +215,7 @@ python3 setup.py install
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-10-03 15:03:46</time>
+Last modified: <time>2026-12-24 13:07:23 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

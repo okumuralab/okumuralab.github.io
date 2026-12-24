@@ -26,6 +26,8 @@
 
 <p>Python で正規表現を扱うためには，標準ライブラリ <a href="https://docs.python.org/3/library/re.html">re</a>（<a href="https://docs.python.org/ja/3/library/re.html">日本語ドキュメント</a>）またはサードパーティのライブラリ <a href="https://pypi.org/project/regex/">regex</a> を使います。以下では re を使います。</p>
 
+<h2>検索</h2>
+
 <p>次の例での正規表現は "げほ" という単純な文字列です。</p>
 
 <pre>
@@ -70,8 +72,176 @@ m[2]  # 2番目のグループ「ろへろ」
 <pre>
 re.search("[0-9]+", "two2２二")[0]    # '2'
 re.search("[０-９]+", "two2２二")[0]  # '２'
-re.search("\d+", "two2２二")[0]       # '2２'
+re.search(r"\d+", "two2２二")[0]      # '2２'
 </pre>
+
+<p>最後の例の <code>r"..."</code> は raw 文字列（raw string）といって，<code>\</code> をそのままの文字として扱う書き方です。<code>r</code> を付けない <code>"\d+"</code> でも今のところ動きますが，Python 3.12 以降では <code>SyntaxWarning: "\d" is an invalid escape sequence.</code> のような警告が出ます。正規表現はいつも <code>r"..."</code> で書くことにしておけば安全です。</p>
+
+<p>半角の数字だけにマッチさせたいなら，<code>[0-9]</code> を使うか，<code>re.search(r"\d+", "two2２二", flags=re.ASCII)</code> のように <code>re.ASCII</code> というフラグを付けます。</p>
+
+<h2>よく使う書き方</h2>
+
+<table border="1" cellspacing="0" style="border-collapse:collapse">
+  <tbody>
+    <tr><th>書き方</th><th>意味</th></tr>
+    <tr><td style="text-align:left"><code>.</code></td><td style="text-align:left">改行以外の任意の1文字</td></tr>
+    <tr><td style="text-align:left"><code>^</code>　<code>$</code></td><td style="text-align:left">先頭，末尾（<code>$</code> は末尾の改行の直前にもマッチ）</td></tr>
+    <tr><td style="text-align:left"><code>*</code>　<code>+</code>　<code>?</code></td><td style="text-align:left">直前のものの0個以上，1個以上，0個または1個</td></tr>
+    <tr><td style="text-align:left"><code>{3}</code>　<code>{2,4}</code></td><td style="text-align:left">直前のものの3個，2個以上4個以下</td></tr>
+    <tr><td style="text-align:left"><code>[abc]</code>　<code>[^abc]</code></td><td style="text-align:left">a，b，c のどれか1文字，a，b，c 以外の1文字</td></tr>
+    <tr><td style="text-align:left"><code>\d</code>　<code>\s</code>　<code>\w</code></td><td style="text-align:left">数字，空白類（全角スペースや改行も含む），文字・数字・<code>_</code></td></tr>
+    <tr><td style="text-align:left"><code>\D</code>　<code>\S</code>　<code>\W</code></td><td style="text-align:left">それぞれ <code>\d</code>，<code>\s</code>，<code>\w</code> 以外の1文字</td></tr>
+    <tr><td style="text-align:left"><code>\b</code></td><td style="text-align:left">単語の境界</td></tr>
+    <tr><td style="text-align:left"><code>A|B</code></td><td style="text-align:left">A または B</td></tr>
+    <tr><td style="text-align:left"><code>(...)</code>　<code>(?:...)</code></td><td style="text-align:left">グループ，番号の付かないグループ</td></tr>
+  </tbody>
+</table>
+
+<p><code>.</code> や <code>*</code> などの記号そのものにマッチさせるには，<code>\.</code> や <code>\*</code> のように <code>\</code> を付けます。<code>re.escape("3.14")</code> とすれば，必要なところに <code>\</code> を付けた文字列 <code>3\.14</code> を作ってくれます。</p>
+
+<p>Python の <code>\w</code> は漢字や仮名にもマッチします。日本語の文は単語の間に空白がないので，<code>\w+</code> や <code>\b</code> で単語に区切ることはできません。</p>
+
+<h2>全部見つける</h2>
+
+<p><code>re.search()</code> は最初に一致したものしか返しません。全部見つけるには <code>re.findall()</code> を使います。結果はリストになります。</p>
+
+<pre>
+re.findall(r"\d+", "3月14日15時9分")  # ['3', '14', '15', '9']
+</pre>
+
+<p>グループがあると，一致全体ではなくグループの中身が返ります。グループが複数あればタプルのリストになります。</p>
+
+<pre>
+s = "本店 059-000-1234, 支店 0598-00-5678"
+re.findall(r"\d+-\d+-\d+", s)        # ['059-000-1234', '0598-00-5678']
+re.findall(r"(\d+)-(\d+)-(\d+)", s)  # [('059', '000', '1234'), ('0598', '00', '5678')]
+</pre>
+
+<p>そのため，<code>|</code> の範囲を示すためだけに括弧を使うと，意図しない結果になることがあります。このようなときは <code>(?:...)</code> を使います。</p>
+
+<pre>
+re.findall(r"gr(a|e)y", "gray grey")    # ['a', 'e']
+re.findall(r"gr(?:a|e)y", "gray grey")  # ['gray', 'grey']
+</pre>
+
+<p>一致した位置なども知りたいときは <code>re.finditer()</code> を使います。</p>
+
+<pre>
+for m in re.finditer(r"\d+", "3月14日"):
+    print(m.span(), m[0])
+</pre>
+
+<pre>
+(0, 1) 3
+(2, 4) 14
+</pre>
+
+<h2>全体が一致するか調べる</h2>
+
+<p>入力された文字列が決まった形式になっているかを調べるには <code>re.fullmatch()</code> が便利です。例えば郵便番号なら次のようにします。</p>
+
+<pre>
+re.fullmatch(r"[0-9]{3}-[0-9]{4}", "514-8507")   # 一致する
+re.fullmatch(r"[0-9]{3}-[0-9]{4}", "514-85070")  # None
+</pre>
+
+<p><code>re.search()</code> で <code>^</code> と <code>$</code> を使っても同じようなことができますが，<code>$</code> は末尾の改行の直前にもマッチするので，<code>"514-8507\n"</code> も一致してしまいます。<code>re.fullmatch()</code> なら一致しません。</p>
+
+<p>よく似た名前の <code>re.match()</code> は，文字列の先頭から一致するかを調べます。末尾まで一致する必要はありません。名前がまぎらわしいためか，Python 3.15 では同じ働きの <code>re.prefixmatch()</code> という名前が追加されました。</p>
+
+<h2>置換</h2>
+
+<p>置換には <code>re.sub()</code> を使います。置換後の文字列の中では，1番目，2番目，…のグループを <code>\1</code>，<code>\2</code>，…で表します。</p>
+
+<pre>
+re.sub(r"\d+", "#", "3月14日")                               # '#月#日'
+re.sub(r"(\d+)/(\d+)/(\d+)", r"\3-\1-\2", "12/24/2026")  # '2026-12-24'
+</pre>
+
+<p>置換後の文字列の代わりに関数を与えることもできます。関数には一致の結果（上の例の <code>m</code> と同じもの）が渡されます。次の例では，全角の数字だけを半角にしています。</p>
+
+<pre>
+re.sub(r"[０-９]", lambda m: chr(ord(m[0]) - 0xFEE0), "令和８年１２月")  # '令和8年12月'
+</pre>
+
+<p>正規表現が必要ない単純な置換は，文字列の <code>replace()</code> で十分です。<a href="replace.html">一括置換</a>をご覧ください。関数を使った置換の別の例が<a href="urldecode.html">16進をバイト列に</a>に，バイト列の置換の例が<a href="binaryedit.html">バイナリ編集</a>にあります。</p>
+
+<h2>分割</h2>
+
+<p>空白で区切るだけなら文字列の <code>split()</code> で十分ですが，区切りがいろいろあるときは <code>re.split()</code> が便利です。</p>
+
+<pre>
+re.split(r"[,、\s]+", "りんご, みかん、バナナ  ぶどう")  # ['りんご', 'みかん', 'バナナ', 'ぶどう']
+</pre>
+
+<h2>グループに名前を付ける</h2>
+
+<p>グループが増えると番号ではわかりにくくなります。<code>(?P&lt;名前&gt;...)</code> でグループに名前を付けることができます。</p>
+
+<pre>
+m = re.search(r"(?P&lt;year&gt;\d+)年(?P&lt;month&gt;\d+)月", "2026年12月24日")
+m["year"]      # '2026'
+m["month"]     # '12'
+m.groupdict()  # {'year': '2026', 'month': '12'}
+</pre>
+
+<h2>複数行の文字列とフラグ</h2>
+
+<p>複数行からなる文字列では，次のフラグをよく使います。</p>
+
+<pre>
+s = "1行目 abc\n2行目 def\n3行目 ghi"
+
+re.findall(r"^.行目", s)                      # ['1行目']
+re.findall(r"^.行目", s, flags=re.MULTILINE)  # ['1行目', '2行目', '3行目']
+
+re.search(r"abc.*ghi", s)                     # None
+re.search(r"abc.*ghi", s, flags=re.DOTALL)    # 一致する
+</pre>
+
+<p><code>re.MULTILINE</code> は <code>^</code> と <code>$</code> を各行の先頭・末尾にもマッチさせます。<code>re.DOTALL</code> は <code>.</code> を改行にもマッチさせます。両方使うときは <code>flags=re.MULTILINE|re.DOTALL</code> とします。ほかに，大文字・小文字を区別しない <code>re.IGNORECASE</code> があります。</p>
+
+<h2>同じ正規表現を何度も使う</h2>
+
+<p>同じ正規表現を何度も使うときは，<code>re.compile()</code> で名前を付けておくと読みやすくなります。</p>
+
+<pre>
+number = re.compile(r"\d+")
+number.findall("3月14日")   # ['3', '14']
+number.sub("#", "3月14日")  # '#月#日'
+</pre>
+
+<p>実際の使用例は<a href="access.html">アクセスログ解析</a>にあります。</p>
+
+<h2>ひらがな・カタカナ・漢字</h2>
+
+<p>ひらがな，カタカナ，漢字の連なりは，おおよそ次のように表せます。</p>
+
+<pre>
+s = "私はPythonで正規表現を学ぶ。パターンだ"
+re.findall(r"[ぁ-ゖ]+", s)    # ['は', 'で', 'を', 'ぶ', 'だ']
+re.findall(r"[ァ-ヺー]+", s)  # ['パターン']
+re.findall(r"[一-鿿々]+", s)  # ['私', '正規表現', '学']
+</pre>
+
+<p>これらは Unicode の番号の範囲で指定しているだけです。漢字の範囲はほかにもあるので，例えば「𠮷野家」の「𠮷」（U+20BB7）は漏れてしまいます。文字の番号については<a href="encoding.html">文字コード</a>をご覧ください。</p>
+
+<p>サードパーティの <a href="https://pypi.org/project/regex/">regex</a> では，<code>\p{Han}</code> のように文字の種類（スクリプト）を指定することができます。<code>pip install regex</code> でインストールします。使い方は re とほぼ同じです。</p>
+
+<pre>
+import regex
+
+regex.findall(r"\p{Han}+", "𠮷野家の佐々木さん")   # ['𠮷野家', '佐々木']
+re.findall(r"[一-鿿々]+", "𠮷野家の佐々木さん")  # ['野家', '佐々木']
+</pre>
+
+<p>同様に <code>\p{Hiragana}</code>，<code>\p{Katakana}</code> もありますが，長音記号「ー」はひらがなにもカタカナにも使われるためどちらにも含まれず，<code>[\p{Katakana}ー]+</code> のようにする必要があります。</p>
+
+<h2>リンク</h2>
+
+<ul>
+  <li><a href="https://docs.python.org/ja/3/howto/regex.html">正規表現ガイド</a>（Python 公式ドキュメント）</li>
+</ul>
 
 <hr>
 
@@ -79,7 +249,7 @@ re.search("\d+", "two2２二")[0]       # '2２'
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2022-06-25 17:35:02 JST</time>
+Last modified: <time>2026-12-24 13:14:08 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

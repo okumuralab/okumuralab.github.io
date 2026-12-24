@@ -61,35 +61,35 @@ client = OpenAI() # 環境変数からAPIキーを取得する場合
 # client = OpenAI(api_key="sk-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX")
 
 res = client.chat.completions.create(
-    model="gpt-5",
+    model="gpt-6.2-sol",
     messages=[
         {"role": "system", "content": "あなたは賢いAIです。"},  # 役割設定（省略可）
         {"role": "user", "content": "1たす1は？"}               # 最初の質問
-    ],
-    temperature=0  # 温度（0-2, デフォルト1）
+    ]
 )
 
 print(res.choices[0].message.content)  # 答えが返る
 </pre>
+
+<p>以前は <code>temperature=0</code> のように温度（0〜2、デフォルト1）も指定していましたが、今の推論（reasoning）モデルでは指定できません。例外は、<code>gpt-6.1-terra</code> や <code>gpt-6-luna</code> で <code>reasoning_effort="none"</code> として推論を止めた場合です。推論の深さは <code>reasoning_effort</code> で指定します（<code>"low"</code>、<code>"medium"</code>、<code>"high"</code> など。デフォルトは <code>"medium"</code>）。</p>
 
 <p>Chat Completions APIは、質問・応答の履歴を記憶しません。以前の質問・応答を前提としたい場合は、次のように履歴を与えた上で質問をします：</p>
 
 <pre>
 res = client.chat.completions.create(
-    model="gpt-5",
+    model="gpt-6.2-sol",
     messages=[
         {"role": "system", "content": "あなたは賢いAIです。"},  # 役割設定（省略可）
         {"role": "user", "content": "1たす1は？"},              # 最初の質問
         {"role": "assistant", "content": "2です。"},            # 最初の答え
         {"role": "user", "content": "それを3倍して。"}          # 次の質問
-    ],
-    temperature=0
+    ]
 )
 
 print(res.choices[0].message.content)  # 答えが返る
 </pre>
 
-<p>履歴と質問、答えを合わせたトークン数には上限（モデルによって違いますが、<code>gpt-4.1</code> では100万トークン）があります。トークンはほぼ単語に相当するものです（後述）。トークン数を表示するには、次のようにします：</p>
+<p>履歴と質問、答えを合わせたトークン数には上限（モデルによって違いますが、<code>gpt-6.2-sol</code> では約105万トークン）があります。トークンはほぼ単語に相当するものです（後述）。トークン数を表示するには、次のようにします：</p>
 
 <pre class="cell">
 print(res.usage)
@@ -98,6 +98,8 @@ print(res.usage)
 <pre>
 CompletionUsage(completion_tokens=8, prompt_tokens=27, total_tokens=35)
 </pre>
+
+<p>これは以前のモデルでの出力例です。推論モデルでは、推論に使ったトークンも <code>completion_tokens</code> に含まれます。</p>
 
 <p>トークン上限を超えて会話を続けるには、不要な履歴を削除する必要があります。削除も含めて、簡単な会話を続けるには、例えば次のようにすればいいでしょう（通常はそんなに長い会話をしないでしょうけれど）：</p>
 
@@ -112,7 +114,7 @@ while True:
     if prompt in ["quit", "exit"]:
         break
     msg.append({"role": "user", "content": prompt})
-    res = client.chat.completions.create(model="gpt-4.1", messages=msg)
+    res = client.chat.completions.create(model="gpt-6.2-sol", messages=msg)
     ans = res.choices[0].message.content.strip()
     print(ans)
     msg.append({"role": "assistant", "content": ans})
@@ -185,16 +187,34 @@ for x in res.choices[0].logprobs.content[:5]:
 
 <p>なお、このモデルの学習データの中の一角獣についての文章の45%が Under で始まっていたというような解釈をすべきではなく、このモデルではこのプロンプトで temperature = 1 で Under で始まる文章を45%生成するということに過ぎません。同じ例を<a href="mlx_lm.html">こちら</a>の最後でもやってみましたが、同じプロンプトでもモデルが違えばまったく違う分布になります。</p>
 
+<p>[2026-12-24 追記] <code>gpt-5.1</code> は2027年4月1日に提供終了の予定です。今のモデルでは、<code>gpt-6.1-terra</code> か <code>gpt-6-luna</code> を使い、<code>reasoning_effort="none"</code> を加えます（デフォルトは <code>"medium"</code> で、そのままでは <code>logprobs</code> も <code>temperature</code> も使えません）。もちろん出力は上の例とは違ったものになります。</p>
+
+<pre class="cell">
+res = client.chat.completions.create(
+    model="gpt-6.1-terra",
+    messages=[
+        {
+            "role": "user",
+            "content": "Write a one-sentence bedtime story about a unicorn."
+        }
+    ],
+    reasoning_effort="none",
+    logprobs=True,
+    top_logprobs=3,
+    temperature=0
+)
+</pre>
+
 <h2>ストリーミング</h2>
 
-<p>Web 版 ChatGPT のように文字単位（単語単位）で出力するようにしてみましょう。モデル名として Gemini のモデル（<code>"gemini-1.5-pro"</code> など）や xAI のモデル（<code>"grok-2-latest"</code> など）や PLaMo のモデルを与えてもいいようにしました（それぞれ環境変数 <code>GOOGLE_API_KEY</code>、<code>XAI_API_KEY</code>、<code>PLAMO_API_KEY</code> にAPIキーを入れておきます）。さらにモデル名が <code>lmstudio</code> を含めばローカルの LM Studio を呼び出すようにしました（この場合のモデルは LM Studio でロードされているものが使われます）。</p>
+<p>Web 版 ChatGPT のように文字単位（単語単位）で出力するようにしてみましょう。モデル名として Gemini のモデル（<code>"gemini-helium"</code> など）や xAI のモデル（<code>"grok-4.7"</code> など）や PLaMo のモデル（<code>"plamo-3.1-prime"</code> など）を与えてもいいようにしました（それぞれ環境変数 <code>GOOGLE_API_KEY</code>、<code>XAI_API_KEY</code>、<code>PLAMO_API_KEY</code> にAPIキーを入れておきます）。さらにモデル名が <code>lmstudio</code> を含めばローカルの LM Studio を呼び出すようにしました（この場合のモデルは LM Studio でロードされているものが使われます）。</p>
 
 <pre class="cell">
 import os
 from openai import OpenAI
 
 class Chatbot:
-    def __init__(self, model="chatgpt-4o-latest", messages=None, temperature=0, stream=True):
+    def __init__(self, model="gpt-6.2-sol", messages=None, temperature=None, stream=True):
         if "gemini" in model:
             self.client = OpenAI(
                 api_key=os.getenv("GOOGLE_API_KEY"),
@@ -208,7 +228,7 @@ class Chatbot:
         elif "plamo" in model:
             self.client = OpenAI(
                 api_key=os.getenv("PLAMO_API_KEY"),
-                base_url="https://platform.preferredai.jp/api/completion/v1",
+                base_url="https://api.platform.preferredai.jp/v1",
             )
         elif "lmstudio" in model:
             self.client = OpenAI(
@@ -228,10 +248,11 @@ class Chatbot:
         self.messages.append({"role": "user", "content": prompt})
         stream = stream if stream is not None else self.stream
         temperature = temperature if temperature is not None else self.temperature
+        if temperature is not None:  # 指定できないモデルが多いので、指定されたときだけ渡す
+            kwargs["temperature"] = temperature
         try:
             res = self.client.chat.completions.create(model=self.model,
                                                       messages=self.messages,
-                                                      temperature=temperature,
                                                       stream=stream, **kwargs)
         except Exception as e:
             print("Error", e)
@@ -292,7 +313,7 @@ import trafilatura
 URL = "https://....."
 text = trafilatura.extract(trafilatura.fetch_url(URL))
 
-chatbot = Chatbot(model="gpt-3.5-turbo-16k")
+chatbot = Chatbot(model="gpt-6-luna")
 chatbot.chat(prompt="Provide a long and detailed summary of what follows:\n\n" + text)
 </pre>
 
@@ -316,7 +337,7 @@ llama-server -m /path/to/gpt-oss-20b-MXFP4.gguf --alias openai/gpt-oss-20b -c 81
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-11-18 11:30:19 JST</time></p>
+<p>Last modified: <time>2026-12-24 11:55:35 JST</time></p>
 </footer>
 </body>
 </html>

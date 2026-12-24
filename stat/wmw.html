@@ -98,7 +98,9 @@ difference in location
 </pre>
 </aside>
 
-<p>さきほどWMW検定は漸化式により正確な $p$ 値が求められると書きましたが、この場合はタイ（等しい値）があるので、漸化式は使えず、正規分布による近似値になってしまったようです。タイがなくても、両群の個数の和が50以上になると、正規分布近似に切り替わるので、50個以上の場合に正確な値を求めたいなら <code>wilcox.test(x, y, exact=TRUE)</code> とすればいいのですが、タイが一つでもあれば、このオプションを付けても無駄です。正確な値を求めたければ、exactRankTests というパッケージを使うのが一つの方法です。</p>
+<p>さきほどWMW検定は漸化式により正確な $p$ 値が求められると書きましたが、この場合はタイ（等しい値）があるので、漸化式は使えず、正規分布による近似値になってしまったようです。タイがなくても、どちらかの群の個数が50以上になると、正規分布近似に切り替わるので、50個以上の場合に正確な値を求めたいなら <code>wilcox.test(x, y, exact=TRUE)</code> とすればいいのですが、タイが一つでもあれば、このオプションを付けても無駄です。正確な値を求めたければ、exactRankTests というパッケージを使うのが一つの方法です。</p>
+
+<p><em>[2026-12-24 追記]</em> R 4.6.0 からは、<code>wilcox.test()</code> がタイのある場合にも正確な $p$ 値を計算するようになりました。上の例も、今は <code>wilcox.test(x, y)</code> だけで $p = 0.008726$ となります。以前の正規分布近似の値 0.007741 を求めるには <code>wilcox.test(x, y, exact=FALSE)</code> とします。なお、この 0.008726 は片側 $p$ 値 0.004363 を2倍したもので、両側 $p$ 値の定義が違うため、以下の exactRankTests や coin の値 0.00669 とは一致しません。</p>
 
 <pre>
 &gt; library(exactRankTests)
@@ -195,7 +197,7 @@ hist(q, freq=FALSE, col="gray")
 <p><a href="../" rel="author">奥村晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-07-08 17:26:46 JST</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

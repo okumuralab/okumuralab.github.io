@@ -25,7 +25,7 @@
 <span style="font-size:90%">Mac上のRStudio。標準では4ペインに分かれている。左上がソースエディタ，左下がコンソール，右上がデータ関係，右下がプロットやヘルプなど。</span>
 </div>
 
-<p><a href="http://www.r-project.org">R</a>（アール）は統計・データ解析・統計グラフ作成のためのオープンソースソフトです。<a href="http://cran.r-project.org">CRAN</a>（「シーラン」または「クラン」，Comprehensive R Archive Network）のミラーサイト（日本では統数研 <a href="http://cran.ism.ac.jp/">http://cran.ism.ac.jp/</a> など）からダウンロードし，インストールしてください。</p>
+<p><a href="http://www.r-project.org">R</a>（アール）は統計・データ解析・統計グラフ作成のためのオープンソースソフトです。<a href="http://cran.r-project.org">CRAN</a>（「シーラン」または「クラン」，Comprehensive R Archive Network）のミラーサイト（<a href="https://cloud.r-project.org/">https://cloud.r-project.org/</a> など）からダウンロードし，インストールしてください。</p>
 
 <p>Windowsでの利用については <a href="R-win.html">Windows用Rガイド</a> をご覧ください。</p>
 
@@ -970,10 +970,10 @@ b = 5 - 3
 と打ち込むと "package:MASS" が一覧に加わります。</p>
 
 <p><code>library()</code>
-でリストされるのはR標準のものだけです。これ以外に無数のパッケージがCRANサイトで公開されています。パッケージをインストールする前に，すでにインストールされているパッケージを念のため最新の状態に更新しておきましょう。次のコマンドは，統計数理研究所のCRANミラーを使ってパッケージを更新・インストールします（パッケージ名にはダブルクォートを付けます）。</p>
+でリストされるのはR標準のものだけです。これ以外に無数のパッケージがCRANサイトで公開されています。パッケージをインストールする前に，すでにインストールされているパッケージを念のため最新の状態に更新しておきましょう。次のコマンドは，CRANのミラーを使ってパッケージを更新・インストールします（パッケージ名にはダブルクォートを付けます）。</p>
 
 <pre>
-<code>options(repos="http://cran.ism.ac.jp")
+<code>options(repos="https://cloud.r-project.org")
 update.packages()
 install.packages("パッケージ名")
 </code></pre>
@@ -1094,7 +1094,7 @@ character(0)       # すべて消えた
 
 <p>
 <!-- hhmts start -->
-Last modified: <time itemprop="dateModified" datetime="2014-09-08T15:04:23+09:00">2014-09-08 15:04:23</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

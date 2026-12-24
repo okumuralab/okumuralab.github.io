@@ -47,24 +47,24 @@ plot(ch, sp, type="l", col="#f39800",
 <code>library(nlme)
 data = data.frame(ch=ch, sp=sp)
 fit = gnls(sp ~ c + d*ch + e*dnorm((ch-m)/s), data=data,
-           start=list(c=15000,d=-40,e=200000,m=50,s=5),
+           start=list(c=15000,d=-40,e=200000,m=50,s=6),
            weights=varPower(fixed=0.5))
 points(fitted(fit), type="l")
 a = coef(fit)  # 係数
 # a
 #             c             d             e             m             s 
-#  16013.281391    -43.917180 201684.467385     49.790450      3.067981 
+#  16013.281439    -43.917181 201684.465002     49.790450      3.067981 
 sum(a['e']*dnorm((data$ch-a['m'])/a['s']))
 # [1] 618764.2
 v = vcov(fit) # 共分散行列
 sqrt(v['e','e']/a['e']^2 + v['s','s']/a['s']^2 + 2*v['e','s']/(a['e']*a['s']))
 #          e 
 # 0.02231194 
-0.02454814 * 618764.2  # 誤差
-# [1] 15189.51
+0.02231194 * 618764.2  # 誤差
+# [1] 13805.83
 </code></pre>
 
-<p>つまり 618764.2 ± 15189.5 がピークカウントです。</p>
+<p>つまり 618764.2 ± 13805.8 がピークカウントです。</p>
 
 <p>念のためピークの位置と幅が与えられたとして <code>glm()</code>
 関数を使ってポアソン回帰をしてみます：</p>
@@ -74,7 +74,7 @@ sqrt(v['e','e']/a['e']^2 + v['s','s']/a['s']^2 + 2*v['e','s']/(a['e']*a['s']))
            family=poisson(link="identity"))
 summary(fit2)$coefficients[3,1:2]*sum(dnorm((ch-a['m'])/a['s']))
 #    Estimate  Std. Error 
-# 618764.1946    915.6401 
+# 618764.1971    915.6401 
 </code></pre>
 
 <p>こちらでは 618764.2 ± 915.6 となりました。</p>
@@ -107,7 +107,7 @@ sqrt(sum(sp[30:60]) + (31/40)^2*(sum(sp[10:29])+sum(sp[61:80])))
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-01-09 10:32:50</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

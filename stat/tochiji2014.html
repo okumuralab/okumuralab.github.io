@@ -21,7 +21,8 @@
 <p>とりあえず<a href="http://sokuho.h26tochijisen.metro.tokyo.jp/">東京都-H26東京都知事選挙投開票速報</a>のデータをCSVにした：<a href="data/tochiji2014.csv">tochiji2014.csv</a>。</p>
 
 <pre>
-<code>x = fread("http://okumuralab.org/~okumura/stat/data/tochiji2014.csv")
+<code>library(data.table)
+x = fread("http://okumuralab.org/~okumura/stat/data/tochiji2014.csv")
 par(mgp=c(2,0.8,0))  # 好み
 plot(x$投票率_平均, x$ますぞえ/x$投票者数_計, pch=16,
      cex=sqrt(x$選挙当日有権者数_計)/300,
@@ -53,7 +54,7 @@ plot(x$投票率_平均, x$ますぞえ/x$投票者数_計, pch=16,
 
 <p>
 <!-- hhmts start -->
-Last modified: <time itemprop="dateModified" datetime="2014-02-11T22:24:20+09:00">2014-02-11 22:24:20</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

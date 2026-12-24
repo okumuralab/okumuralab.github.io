@@ -57,6 +57,20 @@ for line in lines:
 
 <p>結果は78：52で、全部まとめてプロンプトに入れた場合と若干違う。</p>
 
+<p>[2026-12-24 追記] <code>gpt-4o</code> は2027年1月14日にAPIでの提供が終了する。OpenAIが代わりに薦めている <code>gpt-6-luna</code> を使うには、<code>ai()</code> を次のように変える。<code>temperature=0</code> を指定するために、推論を止めている。もちろん結果は上とは違ったものになるだろう。</p>
+
+<pre class="cell">
+def ai(prompt):
+    response = client.responses.create(
+        model="gpt-6-luna",
+        reasoning={"effort": "none"},
+        max_output_tokens=1024,  # min 16
+        temperature=0,
+        input=prompt.strip()
+    )
+    print(response.output_text.strip())
+</pre>
+
 <p>Gemma 3 27Bでもやってみた：</p>
 
 <pre class="cell">
@@ -116,7 +130,7 @@ for line in lines:
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-04-09 16:03:14 JST</time></p>
+<p>Last modified: <time>2026-12-24 11:55:35 JST</time></p>
 </footer>
 </body>
 </html>

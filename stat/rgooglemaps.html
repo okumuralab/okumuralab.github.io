@@ -17,11 +17,13 @@
 
 <h1>RgoogleMapsを使った放射線地図</h1>
 
+<p><em>[2026-12-24 追記]</em> Googleの静的地図の取得にはAPIキーが必要になり，以下のコードはそのままでは動きません（403エラーになります）。APIキーなしで地図を描く方法としては<a href="leaflet.html">Leaflet</a>があります。</p>
+
 <p><a href="http://cran.r-project.org/web/packages/RgoogleMaps/">RgoogleMaps</a>
 はGoogle MapsをRから使うためのパッケージです。</p>
 
 <pre>
-<code>options(repos="http://cran.ism.ac.jp") # 適当にCRANミラーを指定
+<code>options(repos="https://cloud.r-project.org") # 適当にCRANミラーを指定
 update.packages()                      # 念のため
 install.packages("RgoogleMaps")        # RgoogleMapsをインストール
 install.packages("RColorBrewer")       # RColorBrewerをインストール
@@ -131,7 +133,7 @@ setkey(fukushima, datetime)
 
 <p>
 <!-- hhmts start -->
-Last modified: <time itemprop="dateModified" datetime="2014-03-30T22:32:13+09:00">2014-03-30 22:32:13</time>
+Last modified: <time>2026-12-24 12:44:24 JST</time>
 <!-- hhmts end -->
 </p>
 </body>
