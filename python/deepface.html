@@ -30,6 +30,10 @@
 <p>[2025-11-18] Mac Studio 2025 M4 Max、Python 3.13.9 で問題なくインストールできたように思う。ただ、<code>DeepFace.represent()</code> が返ってこないことが増えたような気もする。</p>
 </aside>
 
+<aside>
+<p>[2026-12-24] DeepFace 0.0.106は標準でONNX Runtimeを使うようになり、TensorFlowは必須でなくなった。Apple Silicon Mac、Python 3.14.11の新しい仮想環境で <code>pip install deepface</code> だけで入り、以下のコード（ほかにmatplotlibとscipyが必要）もTensorFlowなしで動いた。<code>DeepFace.represent()</code> が返ってこないこともなかった。なお、TensorFlowが入っている環境ではそちらが優先されるので、ONNX Runtimeを使いたいときは、<code>deepface</code> をインポートする前に環境変数 <code>DEEPFACE_BACKEND_ENGINE=onnx</code> を設定する。</p>
+</aside>
+
 <p>使い方の基本は、</p>
 
 <pre>
@@ -37,11 +41,13 @@ from deepface import DeepFace
 
 r = DeepFace.represent(img_path=画像ファイルのパスまたはBGR形式の画像,
                        model_name=モデル,
-                       enforoce_detection=False,
+                       enforce_detection=False,
                        detector_backend=顔検出器)
 </pre>
 
 <p>とすれば顔情報のリストが返る。画像ファイルのパスを渡すのが簡単だが、日本語ファイル名だとうまくいかないので、以下では自前で読み込んでから渡す。モデルは <code>"VGG-Face"</code> がデフォルトだが、<code>"Facenet512"</code> のほうが性能が良さそうである。<code>enforce_detection=False</code> を付けないと、顔が検出されないときエラーになる。顔検出器は <code>"opencv"</code> がデフォルトだがあまり賢くないので以下では <code>"mtcnn"</code> を使う。</p>
+
+<p>[2026-12-24 追記] 今のバージョンでは、日本語ファイル名のパスを渡しても動いた（Macで確認）。モデルには <code>"ArcFace"</code> や <code>"Buffalo_L"</code>（<a href="insightface.html">InsightFace</a> のモデル）なども選べる。ただし <code>"Buffalo_L"</code> は、試した時点ではモデルの自動ダウンロードに失敗した。</p>
 
 <p>まずはフォルダにいろいろ写真を入れてやってみよう。</p>
 
@@ -110,6 +116,8 @@ for e1 in embeddings:
     print()
 </pre>
 
+<p>[2026-12-24 追記] 上のコードでは0.6を境にしているが、<code>DeepFace.verify()</code> が <code>"Facenet512"</code> のコサイン距離に使う既定のしきい値は0.30である。別人6人が写った画像で試したところ、別人どうしの距離が0.45になる組もあったので、同一人物かどうかの判定には0.6は大きすぎる。</p>
+
 <p>クラスタリングのためのデンドログラムを描く：</p>
 
 <pre class="cell">
@@ -130,7 +138,7 @@ plt.show()
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-11-18 19:44:23 JST</time></p>
+<p>Last modified: <time>2026-12-24 15:11:59 JST</time></p>
 </footer>
 </body>
 </html>
