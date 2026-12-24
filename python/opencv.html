@@ -164,7 +164,7 @@ cv2.imwrite("190831a.png", contour)
 
 <h2>顔認識</h2>
 
-<p>顔が写っている画像を読み込み、顔の部分を赤い四角形で囲む（<code>CascadeClassifier</code> は OpenCV 5 で本体から外れたので、OpenCV 5 では <code>opencv-python</code> の代わりに <code>opencv-contrib-python</code> をインストールする）：</p>
+<p>顔が写っている画像を読み込み、顔の部分を赤い四角形で囲む。以前は <code>CascadeClassifier</code> がよく使われたが、OpenCV 5 で本体から外れたので、ここでは <code>FaceDetectorYN</code> を使う。これは <code>opencv-python</code> だけで使えるが、YuNet という学習済みモデルのファイルが別に必要である。OpenCV 公式の <a href="https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet">opencv_zoo</a> から <a href="https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2026may.onnx">face_detection_yunet_2026may.onnx</a>（約230KB）をダウンロードし、カレントディレクトリに置いておく。</p>
 
 <pre>
 import matplotlib.pyplot as plt
@@ -172,24 +172,35 @@ import cv2
 
 img = cv2.imread("filename.png")  # 顔が写っている画像
 
-cascade = cv2.CascadeClassifier(cv2.data.haarcascades + 'haarcascade_frontalface_default.xml')
-gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-faces = cascade.detectMultiScale(gray, scaleFactor=1.5)
+# 大きい画像は長辺を1000ピクセルに縮小する
+scale = 1000 / max(img.shape[:2])
+if scale &lt; 1:
+    img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
 
-for (x, y, w, h) in faces:
-    cv2.rectangle(img, (x, y), (x + w, y + h), (0, 0, 255))
+height, width = img.shape[:2]
+detector = cv2.FaceDetectorYN.create("face_detection_yunet_2026may.onnx", "", (width, height))
+_, faces = detector.detect(img)
+
+if faces is not None:  # 顔が見つからなければ None
+    for face in faces:
+        x, y, w, h = face[:4].astype(int)
+        cv2.rectangle(img, (x, y), (x + w, y + h), (0, 0, 255), 2)
 
 plt.imshow(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
 plt.axis("off")
 plt.show()
 </pre>
 
+<p>途中で画像を縮小しているのは、このモデルが検出できる顔の大きさが10〜300ピクセル程度とされ、顔が大きく写った写真をそのまま渡すと見つからないことがあるためである。逆に、集合写真などで顔が小さくなりすぎるなら、1000 をもっと大きくする。</p>
+
+<p><code>faces</code> の各行は15個の数で、最初の4個が四角形の左上の座標と幅・高さ、次の10個が両目・鼻・口の両端の座標、最後が確信度（0〜1）である。確信度が 0.9 未満のものは捨てられるが、この値は <code>create()</code> の引数 <code>score_threshold</code> で変えられる。</p>
+
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-24 11:03:13 JST</time></p>
+<p>Last modified: <time>2026-12-24 11:40:20 JST</time></p>
 </footer>
 </body>
 </html>
