@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/insightface.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InsightFaceによる顔認識</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<h1>InsightFaceによる顔認識</h1>
+
+<p><a href="https://github.com/deepinsight/insightface">InsightFace</a>（<a href="https://pypi.org/project/insightface/">PyPI</a>）は、顔の検出と認識（特徴ベクトルの計算）をまとめて行うライブラリである。ONNX Runtimeで動くので、TensorFlowやPyTorchは必要ない。</p>
+
+<p><strong>ライセンスに注意：</strong> コードはMITライセンスだが、配布されている学習済みモデルは<a href="https://github.com/deepinsight/insightface/blob/master/model_zoo/README.md">非商用の研究目的に限る</a>とされている。</p>
+
+<p><code>pip install insightface</code> でインストールする。</p>
+
+<aside>
+<p>[2026-12-24] Apple Silicon Mac、Python 3.14.11 でInsightFace 2.2が問題なく入った。Python 3.15では、依存するonnxruntime（1.32.0）のMac用バイナリがまだPyPIにない。</p>
+</aside>
+
+<p>付属のサンプル画像（6人が写っている）で試してみよう。最初に実行したときに、標準のモデル <code>buffalo_l</code>（約290MB）が <code>~/.insightface/models/</code> にダウンロードされる。</p>
+
+<pre class="cell">
+import cv2
+import numpy as np
+from insightface.app import FaceAnalysis
+from insightface.data import get_image
+
+app = FaceAnalysis(allowed_modules=["detection", "recognition"])
+app.prepare()
+
+img = get_image("t1") # 自分の画像なら cv2.imread("face.jpg")
+faces = app.get(img)
+for f in faces:
+    print(f.bbox.astype(int), f"{f.det_score:4.2f}", f.embedding.shape)
+</pre>
+
+<p>顔の位置（左、上、右、下）、検出の信頼度、特徴ベクトルの次元が出力される：</p>
+
+<pre>
+[466 268 573 415] 0.92 (512,)
+[745 338 845 479] 0.91 (512,)
+[268 145 372 267] 0.89 (512,)
+[1132  269 1227  397] 0.88 (512,)
+[ 58 258 167 396] 0.88 (512,)
+[ 903   62 1013  205] 0.87 (512,)
+</pre>
+
+<p><code>allowed_modules</code> を省略すると、顔のランドマークや、年齢・性別の推定も行う。検出結果を描き込んだ画像は次のようにして保存できる：</p>
+
+<pre class="cell">
+cv2.imwrite("output.jpg", app.draw_on(img, faces))
+</pre>
+
+<p>特徴ベクトルは512次元である。<code>normed_embedding</code> は長さを1にそろえたものなので、内積がそのままコサイン類似度になる。<a href="facerecognition.html">face_recognition</a> の距離とは逆に、大きいほど似ている。6人の類似度の行列を表示する：</p>
+
+<pre class="cell">
+emb = np.array([f.normed_embedding for f in faces])
+sim = emb @ emb.T
+for i in range(1, len(sim)):
+    print(" ".join(f"{s:5.2f}" for s in sim[i, :i]))
+</pre>
+
+<pre>
+ 0.06
+-0.01  0.03
+-0.08  0.10  0.15
+ 0.04 -0.02  0.07 -0.03
+-0.03  0.21 -0.03 -0.01  0.05
+</pre>
+
+<p>すべて別人なので、0に近い値になっている。</p>
+
+<p>次に、ディレクトリに入っている画像どうしの類似度の行列を表示する。1枚に1人が写っているとする（<code>max_num=1</code> で、大きく中央寄りの顔を一つだけ選ぶ）。顔が見つからない画像があるとエラーになる。</p>
+
+<pre class="cell">
+import pathlib
+
+path = pathlib.Path("/path/to/folder")
+names = [p for p in path.iterdir() if p.match("*.jp*g")] # .jpg .jpeg
+
+def encoding(name):
+    img = cv2.imread(name)
+    return app.get(img, max_num=1)[0].normed_embedding
+
+enc = [encoding(name) for name in names]
+
+for i in range(1, len(names)):
+    for j in range(i):
+        similarity = enc[i] @ enc[j]
+        if similarity &gt; 0.4:
+            print(f" {similarity:5.2f}*", end="")
+        else:
+            print(f" {similarity:5.2f} ", end="")
+    print()
+</pre>
+
+<h2>しきい値</h2>
+
+<p>ここでは0.4より大きければ同一人物とみなして * を付けた。0.4は、InsightFace 2.2付属のGUIや動画処理ツールで使われている既定値である。ただし、どこで線を引くかは目的による。しきい値を上げれば他人を本人と間違えることが減り、本人を見逃すことが増える。下げればその逆である。</p>
+
+<p>先ほどのサンプル画像を加工して、元の画像の同じ人と比べると、類似度は次のようになった：</p>
+
+<table>
+<tr><th>加工</th><th>同じ人（6人の範囲）</th></tr>
+<tr><td style="text-align: left">大きさを1/2に縮小</td><td>0.97～0.99</td></tr>
+<tr><td style="text-align: left">大きさを1/4に縮小</td><td>0.74～0.90</td></tr>
+<tr><td style="text-align: left">左右反転</td><td>0.93～0.97</td></tr>
+<tr><td style="text-align: left">暗くする（明るさ35%）</td><td>0.94～0.96</td></tr>
+</table>
+
+<p>別人どうしでは、元の画像の中で最大0.21であった。ただし、これは同じ写真を加工しただけなので、年齢や撮影条件の違う写真では、同じ人でも類似度はもっと下がるはずである。実際に使う写真に近いもので、同じ人の組と別人の組の類似度を調べてから、しきい値を決めるのがよい。</p>
+
+<h2>精度</h2>
+
+<p>よく使われるLFWというデータセットでの正解率（公表値）は次の通りである：</p>
+
+<table>
+<tr><th>ライブラリ</th><th>LFW</th></tr>
+<tr><td style="text-align: left"><a href="https://github.com/ageitgey/face_recognition">face_recognition</a></td><td>99.38%</td></tr>
+<tr><td style="text-align: left"><a href="https://github.com/timesler/facenet-pytorch">facenet-pytorch</a>（VGGFace2）</td><td>99.65%</td></tr>
+<tr><td style="text-align: left"><a href="https://github.com/deepinsight/insightface/blob/master/model_zoo/README.md">InsightFace</a>（buffalo_l）</td><td>99.83%</td></tr>
+</table>
+
+<p>LFWではどれも100%に近く、差がわかりにくい。InsightFaceは、もっと厳しい<a href="https://github.com/deepinsight/insightface/tree/master/challenges/iccv21-mfr">独自のテスト</a>の結果も公表している。他人を本人と間違える割合を100万分の1以下に抑えたとき、本人を正しく本人と判定できる割合は、<code>buffalo_l</code> では全体で91.25%だが、グループ別では Caucasian 94.70%、South Asian 93.16%、African 90.29%、East Asian 74.96% と差がある。新しいモデルでも、日本人の顔では精度が落ちる可能性があるので、しきい値は手持ちの写真で確かめたい。</p>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>
+<!-- hhmts start -->
+Last modified: <time>2026-12-24 15:11:59 JST</time>
+<!-- hhmts end -->
+</p>
+</footer>
+</body>
+</html>
