@@ -18,39 +18,51 @@
 
 <h1>PyMuPDFでPDFを読む</h1>
 
-<p><a href="https://pymupdf.io">PyMuPDF</a>（<a href="https://x.com/pymupdf_jp/status/1955892955413176326">このツイート</a>によれば読み方は「パイムーピーディーエフ」）は、Ghostscriptをメンテしている<a href="https://artifex.com">Artifex</a>が作っている<a href="https://artifex.com/products/mupdf/">MuPDF</a>のPythonバインディングです。<code>pip install PyMuPDF</code> でインストールできます。GitHubの<a href="https://github.com/pymupdf/PyMuPDF">PyMuPDF</a>や<a href="https://pymupdf.readthedocs.io/en/latest/">詳しいドキュメント</a>もあります。次のように使います。</p>
+<p><a href="https://pymupdf.io">PyMuPDF</a>（<a href="https://x.com/pymupdf_jp/status/1955892955413176326">このツイート</a>によれば読み方は「パイムーピーディーエフ」）は、Ghostscriptをメンテしている<a href="https://artifex.com">Artifex</a>が作っている<a href="https://artifex.com/products/mupdf/">MuPDF</a>のPythonバインディングです。<code>pip install pymupdf</code> でインストールできます。GitHubの<a href="https://github.com/pymupdf/PyMuPDF">PyMuPDF</a>や<a href="https://pymupdf.readthedocs.io/en/latest/">詳しいドキュメント</a>もあります。次のように使います。</p>
 
 <pre class="cell">
 import pymupdf
 
-doc = pymupdf.open("example.pdf")
-for page in doc:
-    text = page.get_text()
-    print(text)
+with pymupdf.open("example.pdf") as doc:
+    for page in doc:
+        print(page.get_text())
 </pre>
 
-<p>コマンド <code>pymupdf</code> もインストールされます。<code>pymupdf gettext example.pdf</code> とすれば <code>example.txt</code> に上書きされます。</p>
+<p>古い解説には <code>import fitz</code> と書かれているものがありますが、これは昔の名前で、今は非推奨です。</p>
 
-<p>PyMuPDFを使ってLLM/RAGで扱いやすいMarkdown形式を出力する <a href="https://pymupdf.readthedocs.io/en/latest/pymupdf4llm/">PyMuPDF4LLM</a> があります。これを使ってコマンドラインで与えたファイル名のPDFをすべてMarkdownにする簡単なプログラム：</p>
+<p>コマンド <code>pymupdf</code> もインストールされます。<code>pymupdf gettext example.pdf</code> とすれば、配置をなるべく保ったテキストが <code>example.txt</code> に上書きされます。</p>
+
+<h2>Markdownにする</h2>
+
+<p>2026年10月に出たバージョン2.0から、LLM/RAGで扱いやすいMarkdown形式を出力する機能（以前の PyMuPDF4LLM）が本体に入りました。<code>pymupdf4llm</code> を別にインストールする必要はもうありません。コマンドラインで与えたファイル名のPDFをすべてMarkdownにする簡単なプログラム：</p>
 
 <pre>
 #! /usr/bin/env python3
 
-import pymupdf4llm
 import pathlib
 import sys
+import pymupdf
 
 for arg in sys.argv[1:]:
-    md_text = pymupdf4llm.to_markdown(arg)
-    if arg.endswith(".pdf"):
-        arg = arg[:-4]
-    pathlib.Path(arg + ".md").write_bytes(md_text.encode())
+    with pymupdf.open(arg) as doc:
+        md_text = doc.to_markdown(use_ocr=False)
+    pathlib.Path(arg).with_suffix(".md").write_text(md_text, encoding="utf-8")
 </pre>
+
+<p>見出しや表を認識してくれます。日本語の2段組の論文でも正しい順序で読めました。<a href="docling.html">Docling</a> よりずっと速く、GPUも要りません。</p>
+
+<p><code>use_ocr=False</code> を付けないと、必要と判断したページで自動的にOCRが働きます。Tesseractに日本語データが入っていない環境では、図の中の日本語がでたらめな文字になって混ざることがあるので、文字情報を持つPDFなら切っておくほうが無難です。</p>
+
+<p>縦書きは苦手で、試したPDFでは <code>to_markdown()</code> の結果は読めるものになりませんでした。<code>get_text()</code> では1文字ごとに改行されますが、順序は正しく取れました。</p>
+
+<h2>ライセンス</h2>
+
+<p>PyMuPDFのライセンスはAGPL 3.0と商用ライセンスのデュアルです。自分で使う分には気にしなくてかまいませんが、これを組み込んだソフトやWebサービスを公開する場合はAGPLの条件に従う（ソースを公開するなど）か、商用ライセンスを買う必要があります。それが困る場合は、ライセンスの緩い <a href="pypdfium2.html">pypdfium2</a> があります。</p>
 
 <hr>
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-08-16 10:46:18 JST</time></p>
+<p>Last modified: <time>2026-12-23 20:00:00 JST</time></p>
 </footer>
 </body>
 </html>

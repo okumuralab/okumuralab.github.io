@@ -21,7 +21,11 @@
 <main>
 <h1>uvを使おう</h1>
 
-<p>今は仮想環境は <a href="venv.html">venv</a> 等ではなく <a href="https://docs.astral.sh/uv/">uv</a> を使うのが普通になった。</p>
+<p><a href="https://docs.astral.sh/uv/">uv</a> は、Python本体のインストール、仮想環境の作成、パッケージの管理を一手に引き受けるツールである。従来の <code>pip</code> や <a href="venv.html">venv</a> の代わりになり、しかもたいへん速い。プロジェクトごとに環境が分かれるので、パッケージのバージョンの食い違いに悩まされにくく、同じ環境を別のパソコンで再現するのも簡単である。</p>
+
+<p>あらかじめPythonをインストールしておく必要はない。uvを使わない従来の方法は <a href="install.html">Python 3 インストール</a> をご覧いただきたい。</p>
+
+<p>以下は uv 0.14 と Python 3.15 で確認した。</p>
 
 <h2>uvのインストール</h2>
 
@@ -31,17 +35,9 @@
 brew install uv
 </pre>
 
-<p>更新は <code>brew upgrade</code></p>
+<p>更新は <code>brew upgrade uv</code></p>
 
-<p>Windows：</p>
-
-<pre>
-winget install --id=astral-sh.uv -e
-</pre>
-
-<p>更新は <code>winget upgrade --all</code></p>
-
-<p>一般のMac/Linux：</p>
+<p>一般のMac/Linux（WSLを含む）：</p>
 
 <pre>
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -49,179 +45,238 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 <p>更新は <code>uv self update</code></p>
 
-<h2>uvによるPythonのインストール（オプション）</h2>
-
-<p>すでにシステムにPythonが入っていればこれは飛ばしてよい。</p>
-
-<p>必要なバージョンを並べる。入るものは公式版と同じバイナリだが、ユーザ権限でインストールされる（<code>sudo</code> は付けない）。</p>
+<p>Windows（PowerShell）：</p>
 
 <pre>
-uv python install 3.13 3.14
+winget install --id=astral-sh.uv -e
 </pre>
 
-<p><code>~/.local/bin</code> をPATHに登録すればこれらが直接使える。コマンド名は <code>python3.13</code> 等。</p>
+<p>更新は <code>winget upgrade --id=astral-sh.uv -e</code></p>
 
-<p>あるいは <code>uv run --python 3.13 python</code> で <code>~/.local/bin/python3.13</code> が起動する。<code>uv run --python 3.13 python --version</code> でバージョン確認。</p>
+<p>ターミナルを開き直して、<code>uv --version</code> でバージョンが表示されれば完了である。以下のコマンドは、特に断らない限り、Mac・Linux・Windowsで共通である。</p>
 
-<p><code>uv run python</code> だけなら最新のものが起動する。<code>uv python pin 3.13</code> と打ち込めばカレントディレクトリに <code>.python-version</code> というものができ、そこに <code>3.13</code> と書き込まれ、そのディレクトリ以下では <code>uv run python</code> で3.13が起動するようになる。</p>
+<h2>プロジェクトを作る</h2>
 
-<p>更新は <code>uv python upgrade 3.13</code></p>
-
-<p>削除は <code>uv python uninstall 3.13</code></p>
-
-<h2>従来プロジェクトでのuvの利用</h2>
+<p>uvでは、プロジェクトごとにディレクトリを作るのが基本である。</p>
 
 <pre>
-cd /path/to/project
-# uv python pin 3.13 (必要なら)
-uv venv
-uv pip install numpy pandas
-# あるいは uv pip install -r requirements.txt
-uv run python ...
-</pre>
-
-<p>これでパッケージは <code>.venv/lib/python3.13/site-packages</code> 以下にインストールされる。</p>
-
-<aside>
-<p>頭に <code>uv</code> を付けたコマンドを使う限り、環境は自動で見つけてくれるが、<code>uv run</code> を省略したいときは <code>source .venv/bin/activate</code> で環境をアクティベートする。<code>deactivate</code> で元に戻る。</p>
-</aside>
-
-<aside>
-<p><code>uv pip install --system numpy</code> などとすればシステムのPythonにパッケージをインストールしようとする。Macでpython.orgからインストールしたPythonなら、<code>/Library/Frameworks/Python.framework/</code> 以下に書き込もうとして失敗する。</p>
-</aside>
-
-<aside>
-<p>パッケージは <code>~/.cache/uv</code> 以下にキャッシュされ、そこから copy-on-write でクローンされる。もし <code>~/.cache</code> と作業ディレクトリが別ファイルシステムにあれば、次のような警告を出力するが、無視すればよい：</p>
-
-<pre>
-warning: Failed to clone files; falling back to full copy. This may lead to degraded performance.
-         If the cache and target directories are on different filesystems, reflinking may not be supported.
-         If this is intentional, set `export UV_LINK_MODE=copy` or use `--link-mode=copy` to suppress this warning.
-</pre>
-
-<p>もし特定のファイルシステムでの作業が多いならば、<code>export UV_CACHE_DIR="/Volumes/SomeDisk/.uv-cache"</code> のようにしてそのファイルシステム上にキャッシュを置くとよい。ついでにツール用ディレクトリも <code>export UV_TOOL_DIR="/Volumes/SomeDisk/.uv-tools"</code> のように同じドライブに設定しておく。</p>
-</aside>
-
-<h2>新規プロジェクトでのuvの利用</h2>
-
-<p>まずは新しいプロジェクト用のディレクトリを作り、その中に移動する。</p>
-
-<pre>
-mkdir myproj
+uv init --no-package -p 3.15 myproj
 cd myproj
 </pre>
 
-<p>ここで次のようにしてプロジェクトを初期化する。</p>
+<p><code>-p 3.15</code> はPythonのバージョンの指定である。そのバージョンのPythonがなければ、必要になった時点で自動的にダウンロードされる。</p>
 
-<pre>
-uv init
-# Pythonのバージョンも指定するなら uv init -p 3.14
-# すでにuv initしたならuv python pin 3.14でPythonバージョンが固定される
-</pre>
+<p><code>myproj</code> の中には次のようなファイルができる。</p>
 
-<p>プロジェクト内には <code>uv.lock</code> というロックファイルができる。これに合わせて仮想環境を同期する。</p>
+<ul>
+<li><code>pyproject.toml</code>：プロジェクトの設定。必要なパッケージもここに記録される</li>
+<li><code>.python-version</code>：使うPythonのバージョン</li>
+<li><code>main.py</code>：サンプルプログラム</li>
+<li><code>README.md</code>、<code>.gitignore</code>、<code>.git</code>（すでにGitリポジトリの中なら <code>.git</code> は作られない）</li>
+</ul>
 
-<pre>
-uv sync
-</pre>
-
-<p>サンプルの <code>main.py</code> を実行してみる。</p>
+<p>サンプルを実行してみよう。</p>
 
 <pre>
 uv run main.py
-# あるいは uv run python main.py
 </pre>
 
+<p>初回は、仮想環境 <code>.venv</code> と、パッケージの正確なバージョンを記録するロックファイル <code>uv.lock</code> が作られてから、<code>Hello from myproj!</code> と表示される。</p>
+
 <aside>
-<p><code>uv run xxx.py</code> は <code>xxx.py</code> をスクリプトとして実行するので、<a href="https://peps.python.org/pep-0723/">PEP 723</a> (Inline script metadata) が効く。一方、<code>uv run python xxx.py</code> は、拡張子が <code>.py</code> でなくても使え、<code>python</code> に <code>-m</code> や <code>-c</code> などのオプションを与えることもできる。</p>
+<p>以前は単に <code>uv init</code> とすれば <code>main.py</code> ができたが、現在の <code>uv init</code> は <code>src/myproj/__init__.py</code> というパッケージの形のひな型を作る（<code>uv run myproj</code> で実行する）。配布するつもりのない普通のプログラムを書くだけなら、上のように <code>--no-package</code> を付けるほうが簡単である。<code>pyproject.toml</code> だけあればよいなら <code>uv init --bare</code> とする。</p>
 </aside>
 
-<p>必要なパッケージをaddする。ここではグラフを描いてみたいので、<code>matplotlib</code> を入れる。</p>
+<h2>パッケージを追加する</h2>
+
+<p>グラフを描くために <code>matplotlib</code> を追加してみよう。</p>
 
 <pre>
 uv add matplotlib
 </pre>
 
-<p><code>pyproject.toml</code>、<code>uv.lock</code> が更新されるので、それに合わせて環境を更新する。</p>
-
-<pre>
-uv sync
-</pre>
-
-<p>何かグラフを描いてみよう。例えば</p>
+<p>これで <code>pyproject.toml</code> と <code>uv.lock</code> が更新され、<code>.venv</code> にパッケージがインストールされる。次のような <code>plot.py</code> を作る。</p>
 
 <pre>
 import matplotlib.pyplot as plt
 
-plt.plot([-1, 1])
-plt.title("グラフ")
+plt.plot([1, 4, 9, 16])
 plt.show()
 </pre>
 
-<p>と書き込んだ <code>plot.py</code> を作り、</p>
+<p>実行する。</p>
 
 <pre>
 uv run plot.py
 </pre>
 
-<p>として実験できる。対話的に実行するには <code>ipython</code> か <code>jupyter</code> を入れるか、あるいは最近流行の <a href="marimo.html">marimo</a> を使う。<code>marimo</code> はプロジェクトに入れてもよいが、別ツールとして管理するほうがいいかもしれない。それには</p>
+<p>グラフのウィンドウが開くはずである。</p>
+
+<p>よく使うコマンドは次の通り。</p>
+
+<ul>
+<li><code>uv add numpy pandas</code>：パッケージの追加</li>
+<li><code>uv remove pandas</code>：パッケージの削除</li>
+<li><code>uv tree</code>：依存関係の表示</li>
+<li><code>uv sync --upgrade</code>：全パッケージの更新（<code>pyproject.toml</code> の制約内で）</li>
+<li><code>uv sync --upgrade-package numpy</code>：特定のパッケージだけ更新</li>
+<li><code>uv audit</code>：既知の脆弱性の検査（まだ実験的な機能である）</li>
+</ul>
+
+<aside>
+<p><code>uv run</code> を付ければ、仮想環境は自動で見つけてくれるので、アクティベートする必要はない。<code>uv run</code> を省略したいときは、Mac/Linuxなら <code>source .venv/bin/activate</code>、WindowsのPowerShellなら <code>.venv\Scripts\activate</code> で仮想環境をアクティベートする。<code>deactivate</code> で元に戻る。</p>
+</aside>
+
+<h2>別のパソコンで環境を再現する</h2>
+
+<p><code>pyproject.toml</code>、<code>uv.lock</code>、<code>.python-version</code> をプログラムといっしょにGitなどで管理しておく。<code>.venv</code> は含めない（<code>uv init</code> が作る <code>.gitignore</code> で除外されている）。別のパソコンでは、プロジェクトのディレクトリで次のようにするだけで、同じバージョンのパッケージが揃う。</p>
 
 <pre>
-uv tool install marimo
-# 更新は uv tool upgrade marimo
+uv sync
 </pre>
 
-<p>のようにして別途入れておく。</p>
+<p>環境がおかしくなったら、<code>.venv</code> を消して <code>uv sync</code> し直せばよい。</p>
 
-<p><code>marimo</code> を使ってグラフを描いてみよう。</p>
+<h2>JupyterLabやmarimoを使う</h2>
+
+<p>プロジェクトの中でJupyterLabを使うには、開発用のパッケージとして追加するのが簡単である。</p>
 
 <pre>
-uv run --with marimo marimo edit notebook.py
+uv add --dev jupyterlab
+uv run jupyter lab
 </pre>
 
-<p><code>notebook.py</code> というファイルが作られる。ブラウザが開き、Jupyter や Google Colaboratory と似た画面が現れる。セルに先ほどと同じプログラムを書き込み、Shift + Enter すると、グラフが現れるはずである。詳しくは <a href="marimo.html">marimo</a> 参照。</p>
-
-<p>プロジェクトで使ったパッケージ群を（<code>pyproject.toml</code> の制約内で）更新するには <code>uv lock --upgrade</code> とする。特定のパッケージだけ更新するには <code>uv lock --upgrade-package matplotlib</code> などとする。</p>
-
-<h2>ちょっとした計算をどうするか？</h2>
-
-<p>uvはプロジェクトを作って運用するのが基本だが、ちょっとした計算を例えばipythonで行いたい場合にどうするか。一番簡単なのが作業用の仮想環境を作ることである。以下ではPython 3.14を使うための <code>~/python314</code> という作業用ディレクトリを作る。</p>
+<p><a href="marimo.html">marimo</a> も同様である。</p>
 
 <pre>
-mkdir ~/python314
-cd ~/python314
-uv python pin 3.14
-uv venv
-uv pip install ipython matplotlib
+uv add --dev marimo
+uv run marimo edit notebook.py
 </pre>
 
-<p>これで計算したいときに、どこからでもいいので</p>
+<h2>1ファイルだけのプログラム</h2>
+
+<p>プロジェクトを作るほどでもないプログラムなら、必要なパッケージをファイル自身に書き込んでおける（<a href="https://peps.python.org/pep-0723/">PEP 723</a>）。例えば <code>test.py</code> で <code>numpy</code> を使うなら、</p>
 
 <pre>
-source ~/python314/.venv/bin/activate
+uv add --script test.py numpy
 </pre>
 
-<p>としてこの仮想環境をactivateしてから普通に <code>ipython</code> と打ち込めばよい（あるいは仮想環境をactivateした状態のシェルで <code>open -a Emacs</code> などとしてEmacsを立ち上げて <code>M-x run-python</code> でipythonを起動する）。パッケージを追加インストールしたいときはipythonの中で</p>
+<p>とすると、<code>test.py</code> の先頭に次のようなコメントが付く。</p>
 
 <pre>
-!uv pip install numpy
+# /// script
+# requires-python = ">=3.15"
+# dependencies = [
+#     "numpy>=2.5.5",
+# ]
+# ///
 </pre>
 
-<p>などとするのが簡単だ。パッケージ群の更新は通常通り</p>
+<p>あとは <code>uv run test.py</code> とするだけで、専用の環境が用意されて実行される。このファイルを人に渡せば、uvの入った環境ならそのまま動く。</p>
+
+<h2>ちょっとした計算をしたいとき</h2>
+
+<p>対話的に少し計算したいだけなら、使い捨ての環境で <code>ipython</code> を起動できる。</p>
 
 <pre>
-uv pip list --outdated
+uv run -p 3.15 --with ipython,numpy,matplotlib ipython
 </pre>
 
-<p>で確認して</p>
+<p>頻繁に使うなら、普段使いの仮想環境を一つ作っておくのも便利である。以下では <code>~/python315</code> に作る。</p>
 
 <pre>
-uv pip install --upgrade numpy
+mkdir ~/python315
+cd ~/python315
+uv venv -p 3.15
+uv pip install ipython numpy matplotlib pandas
 </pre>
 
-<p>などとすればよい。</p>
+<p>計算したいときは、どこからでも（Mac/Linuxの場合）</p>
 
-<p>activateされた仮想環境を解除するには単に <code>deactivate</code> と打ち込む。</p>
+<pre>
+source ~/python315/.venv/bin/activate
+</pre>
+
+<p>としてから <code>ipython</code> と打ち込めばよい。この状態のシェルから <code>open -a Emacs</code> などとしてEmacsを立ち上げれば、Emacsの中でも同じ環境が使える。</p>
+
+<p>パッケージの追加は、アクティベートした状態で <code>uv pip install scipy</code> などとする。IPythonの中からなら <code>!uv pip install scipy</code> でよい。更新は、<code>uv pip list --outdated</code> で確認して、<code>uv pip install --upgrade numpy</code> などとする。</p>
+
+<h2>requirements.txtのある従来のプロジェクト</h2>
+
+<p>人からもらったプログラムに <code>requirements.txt</code> が付いているなら、そのディレクトリで次のようにする。</p>
+
+<pre>
+uv venv -p 3.15
+uv pip install -r requirements.txt
+uv run main.py
+</pre>
+
+<p>古いプログラムの場合は、<code>3.15</code> のところを、そのプログラムが想定しているバージョンに変える。</p>
+
+<p>自分のプロジェクトをuv方式に移行するなら、次のようにする。</p>
+
+<pre>
+uv init --bare -p 3.15
+uv add -r requirements.txt
+</pre>
+
+<h2>コマンドラインツールを使う</h2>
+
+<p>Python製のツールは、<code>uvx</code> を使えば、インストールせずに実行できる。例えばコードの検査をする <code>ruff</code> なら、</p>
+
+<pre>
+uvx ruff check
+</pre>
+
+<p>頻繁に使うなら、インストールしておく。ツールごとに独立した環境に入るので、他のものと干渉しない。</p>
+
+<pre>
+uv tool install ruff
+</pre>
+
+<p>更新は <code>uv tool upgrade --all</code>、一覧は <code>uv tool list</code>、削除は <code>uv tool uninstall ruff</code></p>
+
+<h2>Python本体の管理</h2>
+
+<p>Pythonは必要に応じて自動でダウンロードされるが、明示的にインストールすることもできる。ユーザ権限で入るので、<code>sudo</code> は付けない。</p>
+
+<pre>
+uv python install 3.15
+</pre>
+
+<p>これで <code>python3.15</code> というコマンドも使えるようになる。PATHが通っていないという警告が出たら、<code>uv python update-shell</code> と打ち込んで、ターミナルを開き直す。</p>
+
+<ul>
+<li><code>uv python list</code>：使えるPythonの一覧（uv以外の方法で入れたものも含む）</li>
+<li><code>uv python upgrade 3.15</code>：3.15の最新版への更新</li>
+<li><code>uv python uninstall 3.14</code>：削除</li>
+<li><code>uv python pin 3.15</code>：現在のプロジェクトで使うバージョンの指定（<code>.python-version</code> に書き込まれる）</li>
+</ul>
+
+<aside>
+<p>uvで入るPythonは、python.orgで配布されているものではなく、<a href="https://github.com/astral-sh/python-build-standalone">python-build-standalone</a> というプロジェクトでビルドされたものである。普通に使う分には違いを意識する必要はない。</p>
+<p>uvで入れたPythonに直接パッケージをインストールすることはできない。必ず上のようにプロジェクトや仮想環境を作って使う。</p>
+</aside>
+
+<h2>キャッシュの場所</h2>
+
+<p>ダウンロードしたパッケージはキャッシュされ（Mac/Linuxでは <code>~/.cache/uv</code>。<code>uv cache dir</code> で確認できる）、各プロジェクトの <code>.venv</code> にはそこからクローンまたはリンクされるので、プロジェクトをたくさん作ってもディスクをあまり消費しない。</p>
+
+<p>キャッシュとプロジェクトが別のドライブにあると、“Failed to clone files; falling back to full copy” のような警告が出ることがあるが、コピーになるだけで、害はない。外付けドライブでの作業が多いなら、キャッシュも同じドライブに置くとよい。</p>
+
+<pre>
+export UV_CACHE_DIR="/Volumes/SomeDisk/.uv-cache"
+</pre>
+
+<p>キャッシュが大きくなりすぎたら、<code>uv cache prune</code> で不要なものを削除できる。</p>
+
+<h2>コーディングエージェントに使ってもらう</h2>
+
+<p>Claude CodeやCodexなどのコーディングエージェントもuvをよく知っている。プロジェクトの <code>AGENTS.md</code>（Claude Codeなら <code>CLAUDE.md</code>）に、例えば次のように書いておくとよい。</p>
+
+<pre>
+Pythonの実行には uv run、パッケージの追加には uv add を使うこと。pip は使わないこと。
+</pre>
 
 </main>
 
@@ -229,7 +284,7 @@ uv pip install --upgrade numpy
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-02-15 14:10:41 JST</time></p>
+<p>Last modified: <time>2026-12-23 15:00:00 JST</time></p>
 </footer>
 </body>
 </html>

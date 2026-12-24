@@ -20,11 +20,11 @@
 
 <h2>概要</h2>
 
-<p><a href="https://www.pola.rs">Polars</a>（ポーラーズ）はRust製のデータ操作ライブラリです。pandasより校則で、機能も豊富です。Python用のほか、<a href="https://github.com/pola-rs/r-polars">R用</a>（<a href="https://zenn.dev/eitsupi/articles/r-polars-2025">Polars R パッケージを書き直しました</a>参照）もあります。</p>
+<p><a href="https://www.pola.rs">Polars</a>（ポーラーズ）はRust製のデータ操作ライブラリです。処理によってはpandasよりずっと高速です。Python用のほか、<a href="https://github.com/pola-rs/r-polars">R用</a>（<a href="https://zenn.dev/eitsupi/articles/r-polars-2025">Polars R パッケージを書き直しました</a>参照）もあります。</p>
 
 <p>Polarsのマスコットは白熊（ホッキョクグマ、polar bear）です。パンダより強そうです。</p>
 
-<p>インストールは <code>pip install polars</code> です。</p>
+<p>インストールは <code>pip install polars</code> です。以下はPolars 2.2.0で試しました。</p>
 
 <p>例（フォントによっては表が崩れます）：</p>
 
@@ -60,7 +60,7 @@ shape: (47, 4)
 
 <pre class="cell">
 df = pl.read_csv("https://okumuralab.org/~okumura/stat/data/pop2022.csv",
-                 schema_overrides=[pl.String])
+                 schema_overrides={"番号": pl.String})
 df
 </pre>
 
@@ -85,28 +85,22 @@ shape: (47, 4)
 └──────┴──────────┴─────────┴─────────┘
 </pre>
 
-<p><code>schema_overrides</code> はリスト等で、例えば <code>schema_overrides=[pl.String, pl.String, pl.Int32, pl.Int32]</code> のように列ごとに指定できます。4列全部を文字列にするには <code>dtypes=[pl.String]*4</code> とします。</p>
+<p>このように <code>schema_overrides</code> に辞書を渡すと、指定しなかった列の型はPolarsが推測してくれます。例えば <code>schema_overrides=[pl.String, pl.String, pl.Int32, pl.Int32]</code> のようにリストで指定することもできますが、<a href="https://docs.pola.rs/releases/upgrade/2/#plread_csv-is-now-dispatched-to-plscan_csvcollect">Polars 2.0から</a>は全列分の型が必要です。全部の列を文字列として読み込むには <code>infer_schema=False</code> とします。</p>
 
 <p>型は <code>pl.String</code>（文字列）、<code>pl.Float64</code>、<code>pl.Float32</code>、<code>pl.Int64</code>、<code>pl.Int32</code>、<code>pl.Int16</code>、<code>pl.Int8</code>、<code>pl.UInt64</code>、<code>pl.UInt32</code>、<code>pl.UInt16</code>、<code>pl.UInt8</code> などが使えます。</p>
 
-<p>Pandasと比べて、0から始まる行インデックスが付きません。</p>
+<p>pandasと違って、Polarsには行インデックスがありません。</p>
 
-<p>別の例：</p>
+<p>別の例として、気象庁の<a href="https://www.data.jma.go.jp/cpdinfo/temp/list/an_wld.html">世界の年平均気温偏差</a>を読み込んでみましょう（2026年12月22日取得）：</p>
 
 <pre class="cell">
 URL = "https://www.data.jma.go.jp/cpdinfo/temp/list/csv/an_wld.csv"
 df1 = pl.read_csv(URL, encoding="cp932")
-</pre>
-
-<p>これは悪名高き気象庁のCSVファイルで、ときどき数値の後に <code>*</code> が付いてエラーになります。pandasはエラーになったら面倒ですが、Polarsなら次のように回避できます：</p>
-
-<pre class="cell">
-df1 = pl.read_csv(URL, encoding="cp932", ignore_errors=True)
 df1
 </pre>
 
 <pre>
-shape: (134, 4)
+shape: (135, 4)
 ┌──────┬──────────┬────────┬────────┐
 │ 年   ┆ 世界全体 ┆ 北半球 ┆ 南半球 │
 │ ---  ┆ ---      ┆ ---    ┆ ---    │
@@ -118,12 +112,26 @@ shape: (134, 4)
 │ 1894 ┆ -0.86    ┆ -0.93  ┆ -0.77  │
 │ 1895 ┆ -0.82    ┆ -0.95  ┆ -0.67  │
 │ …    ┆ …        ┆ …      ┆ …      │
-│ 2020 ┆ 0.34     ┆ 0.51   ┆ 0.16   │
 │ 2021 ┆ 0.22     ┆ 0.35   ┆ 0.09   │
 │ 2022 ┆ 0.24     ┆ 0.35   ┆ 0.11   │
 │ 2023 ┆ 0.54     ┆ 0.68   ┆ 0.38   │
-│ 2024 ┆ 0.62     ┆ 0.79   ┆ 0.42   │
+│ 2024 ┆ 0.63     ┆ 0.81   ┆ 0.41   │
+│ 2025 ┆ 0.48     ┆ 0.61   ┆ 0.34   │
 └──────┴──────────┴────────┴────────┘
+</pre>
+
+<p>これは悪名高き気象庁のCSVファイルで、今回はうまく読めましたが、ときどき数値の後に注記の <code>*</code> が付くおかげで、単純に読むとエラーになることがあります。</p>
+
+<p>Polarsはデフォルトでは最初の100行から各列の型を推測します。数値の列と判断した後で <code>*</code> 付きの値に出くわすとエラーになります。<code>ignore_errors=True</code> とすれば読み込めますが、その値は欠損値（<code>null</code>）になってしまいます。</p>
+
+<p>注記の意味を確認した上で数値部分を使いたいなら、いったん全部を文字列として読み込み、「年」以外の列の末尾に <code>*</code> があればそれを取り除いてから数値に変換します。元の文字列は <code>raw</code> に残しておきます。</p>
+
+<pre class="cell">
+raw = pl.read_csv(URL, encoding="cp932", infer_schema=False)
+df1 = raw.with_columns(
+    pl.col("年").cast(pl.Int64),
+    pl.exclude("年").str.strip_suffix("*").cast(pl.Float64),
+)
 </pre>
 
 <p>得られた <code>df</code> の扱い方は、pandasとやや異なります。例：</p>
@@ -133,7 +141,7 @@ df.query("都道府県 == '東京'")          # pandas
 df.filter(pl.col("都道府県") == "東京") # Polars  
 </pre>
 
-<p><code>df.to_pandas()</code> や <code>df.to_numpy()</code> でpandasやnumpyに変換することもできます。</p>
+<p><code>df.to_pandas()</code> や <code>df.to_numpy()</code> でpandasやnumpyに変換することもできます。<code>df.to_pandas()</code> にはPyArrowsも必要です。</p>
 
 <h2>例</h2>
 
@@ -141,7 +149,7 @@ df.filter(pl.col("都道府県") == "東京") # Polars
 
 <pre class="cell">
 df = pl.read_csv("https://okumuralab.org/~okumura/stat/data/pop2022.csv",
-                 schema_overrides=[pl.String])
+                 schema_overrides={"番号": pl.String})
 </pre>
 
 <p>で読み込んだデータです。まずは東京都だけ選びます：</p>
@@ -152,13 +160,13 @@ df.filter(pl.col("都道府県") == "東京")
 
 <pre>
 shape: (1, 4)
-┌──────┬────────────┬─────────┬─────────┐
-│ 番号 ┆ 都道府県   ┆ 男      ┆ 女      │
-│ ---  ┆ ---        ┆ ---     ┆ ---     │
-│ str  ┆ str        ┆ i64     ┆ i64     │
-╞══════╪════════════╪═════════╪═════════╡
-│ 13   ┆ 東京       ┆ 6775557 ┆ 7019376 │
-└──────┴────────────┴─────────┴─────────┘
+┌──────┬──────────┬─────────┬─────────┐
+│ 番号 ┆ 都道府県 ┆ 男      ┆ 女      │
+│ ---  ┆ ---      ┆ ---     ┆ ---     │
+│ str  ┆ str      ┆ i64     ┆ i64     │
+╞══════╪══════════╪═════════╪═════════╡
+│ 13   ┆ 東京     ┆ 6775557 ┆ 7019376 │
+└──────┴──────────┴─────────┴─────────┘
 </pre>
 
 <p>元の <code>df</code> は変わりません。変えたいなら <code>df = df.filter(pl.col("都道府県") == "東京")</code> のように代入し直します（ここでは行いません）。</p>
@@ -180,6 +188,12 @@ shape: (1, 2)
 └─────────┴─────────┘
 </pre>
 
+<p>Polarsでは次のようにも書けます。<code>filter</code> で行を、<code>select</code> で列を選んでいます：</p>
+
+<pre class="cell">
+df.filter(都道府県="東京").select("男", "女")
+</pre>
+
 <p>男女の人口はわかりましたが、合計の人口もほしいですね。「計」という欄を追加しましょう：</p>
 
 <pre class="cell">
@@ -189,21 +203,21 @@ df.head()  # 頭の部分だけ見る
 
 <pre>
 shape: (5, 5)
-┌──────┬────────────┬─────────┬─────────┬─────────┐
-│ 番号 ┆ 都道府県   ┆ 男      ┆ 女      ┆ 計      │
-│ ---  ┆ ---        ┆ ---     ┆ ---     ┆ ---     │
-│ str  ┆ str        ┆ i64     ┆ i64     ┆ i64     │
-╞══════╪════════════╪═════════╪═════════╪═════════╡
-│ 01   ┆ 北海道     ┆ 2450393 ┆ 2733294 ┆ 5183687 │
-│ 02   ┆ 青森       ┆ 589143  ┆ 653938  ┆ 1243081 │
-│ 03   ┆ 岩手       ┆ 581809  ┆ 624670  ┆ 1206479 │
-│ 04   ┆ 宮城       ┆ 1106183 ┆ 1162172 ┆ 2268355 │
-│ 05   ┆ 秋田       ┆ 452370  ┆ 504466  ┆ 956836  │
-└──────┴────────────┴─────────┴─────────┴─────────┘
+┌──────┬──────────┬─────────┬─────────┬─────────┐
+│ 番号 ┆ 都道府県 ┆ 男      ┆ 女      ┆ 計      │
+│ ---  ┆ ---      ┆ ---     ┆ ---     ┆ ---     │
+│ str  ┆ str      ┆ i64     ┆ i64     ┆ i64     │
+╞══════╪══════════╪═════════╪═════════╪═════════╡
+│ 01   ┆ 北海道   ┆ 2450393 ┆ 2733294 ┆ 5183687 │
+│ 02   ┆ 青森     ┆ 589143  ┆ 653938  ┆ 1243081 │
+│ 03   ┆ 岩手     ┆ 581809  ┆ 624670  ┆ 1206479 │
+│ 04   ┆ 宮城     ┆ 1106183 ┆ 1162172 ┆ 2268355 │
+│ 05   ┆ 秋田     ┆ 452370  ┆ 504466  ┆ 956836  │
+└──────┴──────────┴─────────┴─────────┴─────────┘
 </pre>
 
 <div class="note">
-<p><code>df = df.with_columns(pl.Series(name="計", values=df["男"] + df["女"]))</code> でもよさそうです。</p>
+<p><code>df = df.with_columns(計=pl.col("男") + pl.col("女"))</code> と書くこともできます。</p>
 </div>
 
 <p>全国の合計も知りたいですね：</p>
@@ -243,7 +257,7 @@ df.filter(pl.col("男女比") &lt; 0.9)
 df.filter((pl.col("男女比") &lt; 0.9) &amp; (pl.col("計") &gt;= 1000000))
 </pre>
 
-<p>抽出されたものは、元の順番（都道府県コード順）に並んでいます。これを男女比の昇順（小さい順）に並べ替えてみます：</p>
+<p>抽出されたものは、元の順番（都道府県コード順）に並んでいます。今度は人口の条件を外し、男女比が90%未満の5道県を男女比の昇順（小さい順）に並べ替えてみます：</p>
 
 <pre class="cell">
 df.filter(pl.col("男女比") &lt; 0.9).sort("男女比")
@@ -272,7 +286,7 @@ df.sort("計", descending=True).head(3)
 
 <pre class="cell">
 df2 = pl.read_csv("https://okumuralab.org/~okumura/stat/data/area.csv",
-                  schema_overrides=[pl.String])
+                  schema_overrides={"番号": pl.String})
 </pre>
 
 <p><code>df</code> と <code>df2</code> を、共通する「番号」「都道府県」で結合（join）し、<code>df</code> に代入します：</p>
@@ -289,11 +303,61 @@ df = df.with_columns((pl.col("計") / pl.col("面積_km2")).alias("人口密度"
 
 <p>問題：人口密度の大きい順に並べて、上位10件（<code>.head(10)</code>）、下位10件（<code>.tail(10)</code>）を表示してください。</p>
 
+<h2>遅延評価</h2>
+
+<p>東京都の人口を求めるのに、まず全都道府県について男女の人口を足してから、東京都だけ選ぶのは、ちょっと無駄ですね。でも、次のように書けば、Polarsが順序を考えてくれます。</p>
+
+<pre class="cell">
+URL = "https://okumuralab.org/~okumura/stat/data/pop2022.csv"
+pop = pl.scan_csv(URL, schema_overrides={"番号": pl.String})
+
+q = (
+    pop.with_columns(計=pl.col("男") + pl.col("女"))
+    .filter(pl.col("都道府県") == "東京")
+    .select("都道府県", "計")
+)
+</pre>
+
+<p><code>read_csv()</code> の代わりに <code>scan_csv()</code> を使いました。ここでできる <code>q</code> は、計算結果の表（<code>DataFrame</code>）ではなく、どんな計算をするかを記録したもの（<code>LazyFrame</code>）です。結果が必要になったところで <code>collect()</code> を呼び出します。これが遅延評価（lazy evaluation）です。</p>
+
+<pre class="cell">
+q.collect()
+</pre>
+
+<pre>
+shape: (1, 2)
+┌──────────┬──────────┐
+│ 都道府県 ┆ 計       │
+│ ---      ┆ ---      │
+│ str      ┆ i64      │
+╞══════════╪══════════╡
+│ 東京     ┆ 13794933 │
+└──────────┴──────────┘
+</pre>
+
+<p>ほんとうに東京都だけ選んでから足したのでしょうか。<a href="https://docs.pola.rs/user-guide/lazy/query-plan/">実行計画</a>を比べてみましょう。</p>
+
+<pre class="cell">
+print(q.explain(optimized=False))  # 最適化前
+print(q.explain())                 # 最適化後
+</pre>
+
+<p>最適化後の <code>Csv SCAN</code> のところに、次のような行があります：</p>
+
+<pre>
+PROJECT 3/4 COLUMNS
+SELECTION: col("都道府県") == "東京"
+</pre>
+
+<p>4列のうち必要なのは「都道府県」「男」「女」の3列だけです。しかも、CSVを読み込む段階で東京だけ選んでから、男女の人口を足す計画になっています。最後に何がほしいかわかっているので、途中の無駄を省けるわけです。</p>
+
+<p>この例はわずか47行ですので、速さの違いを調べるには向きません。なお、CSVの列名や型を調べるために <code>collect()</code> の前にもファイルにアクセスすることがあります。東京の1行だけをダウンロードしてくれるわけではありません。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-12-02 09:55:39 JST</time></p>
+<p>Last modified: <time>2026-12-23 10:11:31 JST</time></p>
 </footer>
 </body>
 </html>

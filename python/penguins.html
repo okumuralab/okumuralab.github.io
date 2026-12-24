@@ -129,12 +129,12 @@ sns.swarmplot(x="species", y="body_mass_g", data=penguins)
 
 <figure><img src="img/penguins_swarm.svg" alt="パーマーペンギン"></figure>
 
-<p>また、<a href="sinaplot.html">Sinaplot（シーナプロット）</a>のページに挙げたコード <code>sinaplot.py</code> をカレントディレクトリに置いておけば、次のようなシーナプロットが描けます：</p>
+<p>また、<a href="sinaplot.html">Sinaplot（シーナプロット）</a>を使えば、次のようになります：</p>
 
 <pre class="cell">
 from sinaplot import sinaplot
 
-sinaplot(x="species", y="body_mass_g", data=penguins)
+sinaplot(x="species", y="body_mass_g", data=penguins, jitter_method="even")
 </pre>
 
 <figure><img src="img/penguins_sinaplot.svg" alt="パーマーペンギン"></figure>
@@ -165,7 +165,7 @@ plt.boxplot(x, labels=s)
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-07-28 15:33:43 JST</time></p>
+<p>Last modified: <time>2026-12-22 17:32:53 JST</time></p>
 </footer>
 </body>
 </html>

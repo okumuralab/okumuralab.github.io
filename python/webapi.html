@@ -21,11 +21,9 @@ blockquote > p { text-indent:1em }
 
 <h1>Web API</h1>
 
-<p>→ <a href="../stat/webapi.html">R版</a></p>
-
 <h3>はじめに</h3>
 
-<p>2022年度から学年進行で施行される高等学校学習指導要領<a href="https://www.mext.go.jp/a_menu/shotou/new-cs/1407074.htm">解説</a>の「情報編」には，APIの利用について，次のような記述がある：</p>
+<p>2022年度から学年進行で施行された高等学校学習指導要領<a href="https://www.mext.go.jp/a_menu/shotou/new-cs/1407074.htm">解説</a>の「情報編」には，APIの利用について，次のような記述がある：</p>
 
 <blockquote>
 <p>例えば，気象データや自治体が公開しているオープンデータなどを用いて数値の合計，平均，最大値，最小値を計算する単純なアルゴリズムや，探索や整列などの典型的なアルゴリズムを考えたり表現したりする活動を取り上げ，アルゴリズムの表現方法，アルゴリズムを正確に表現することの重要性，アルゴリズムによる効率の違いなどを扱うことが考えられる。その際，アルゴリズムを基に平易にプログラムを記述できるプログラミング言語を使用するとともに，アルゴリズムやプログラムの記述方法の習得が目的にならないよう取扱いに配慮する。</p>
@@ -33,11 +31,11 @@ blockquote > p { text-indent:1em }
 <p>更に問題解決のためのプログラミングを取り上げ，プログラミングでワードプロセッサや表計算ソフトウェアのようなアプリケーションソフトウェアが持つ検索や置換及び並べ替えなどの機能の一部を実現したり，ツールやアプリケーションを開発したり，カメラやセンサ及びアクチュエータを利用したり，画像認識や音声認識及び人工知能などの既存のライブラリを組み込んだり，APIを用いたりすることなどが考えられる。その際，人に優しく使いやすいインタフェース，手順を分かりやすく表現するアルゴリズム，効率的で読みやすいプログラムなどのデザインについて触れる。</p>
 </blockquote>
 
-<p>オープンデータをAPIで取得するプログラムを作れと言っているようにも読める。実際，2019年5月に出た文科省<a href="http://www.mext.go.jp/a_menu/shotou/zyouhou/detail/1416746.htm">高等学校情報科「情報Ⅰ」教員研修用教材</a>には，第3章に郵便番号検索APIをPythonで叩く例が載っている。</p>
+<p>オープンデータをAPIで取得するプログラムを作れと言っているようにも読める。実際，2019年5月に出た文科省<a href="https://www.mext.go.jp/a_menu/shotou/zyouhou/detail/1416756.htm">高等学校情報科「情報Ⅰ」教員研修用教材</a>には，第3章に郵便番号検索APIをPythonで叩く例が載っている。</p>
 
 <p>2020年1月に出た教育用プログラミング言語<a href="https://dolittle.eplang.jp">ドリトル</a>v3.3には，Web APIを扱う機能が付け加えられ，5通りのサンプルプログラムが付いている。</p>
 
-<p>以下では，これらを参考に，無登録で使えるWeb APIをPythonで使う例を紹介する。</p>
+<p>以下では，これらを参考に，無登録で使えるWeb APIをPythonで使う例を紹介する。この種のサービスは，予告なく仕様が変わったり終了したりすることがある。以下の例は2026年12月23日に動作を確認した。</p>
 
 <h3>郵便番号検索API</h3>
 
@@ -58,21 +56,6 @@ address = data["results"][0]
 print(address["address1"], address["address2"], address["address3"])
 </pre>
 
-<aside>
-<p>上では昔からある <code>requests</code> を使いましたが、最近は <code>httpx</code> が人気です：</p>
-<pre class="cell">
-import httpx
-
-url = "https://zipcloud.ibsnet.co.jp/api/search"
-params = {"zipcode": "5140007"}
-data = httpx.get(url, params=params).json()
-
-address = data["results"][0]
-print(address["address1"], address["address2"], address["address3"])
-</pre>
-<p>このようにほぼ <code>requests</code> と同じように使えますが、<code>httpx.get()</code> のほうがオプションがたくさんあるので、パラメータの指定には必ず <code>params=</code> を付けます。以下の例も同じように <code>httpx</code> が使えます。</p>
-</aside>
-
 <p>入力を含むプログラム：</p>
 
 <pre>
@@ -80,21 +63,30 @@ print(address["address1"], address["address2"], address["address3"])
 
 import requests
 
-url = "https://zip-cloud.appspot.com/api/search"
+url = "https://zipcloud.ibsnet.co.jp/api/search"
 while True:
     z = input("7桁の郵便番号を入力してください: ")
     if not z:
         break
-    print(z)
-    params = {"zipcode": z}
-    data = requests.get(url, params).json()
-    address = data["results"][0]
-    print(address["address1"], address["address2"], address["address3"])
+    r = requests.get(url, {"zipcode": z}, timeout=10)
+    r.raise_for_status()
+    data = r.json()
+    if data["status"] != 200:       # 桁数の間違いなど
+        print(data["message"])
+    elif data["results"] is None:   # 該当なし
+        print("見つかりません")
+    else:
+        for a in data["results"]:   # 複数の町域が該当することもある
+            print(a["address1"], a["address2"], a["address3"])
 </pre>
+
+<p>人が入力する値は間違っていることがあるので，エラーや「該当なし」の場合の処理を入れた。<code>timeout=10</code> は，サーバから10秒間応答がなければあきらめるという指定である（<code>requests</code> は，指定しなければいつまでも待つ）。<code>raise_for_status()</code> は，404や503などのHTTPエラーのときに例外を発生させる。以下の例では簡単のため省略するが，実用的なプログラムでは付けておくのがよい。</p>
+
+<p>2025年5月26日には，日本郵便が公式の<a href="https://www.post.japanpost.jp/notification/pressrelease/2025/00_honsha/0526_02_01.pdf">郵便番号・デジタルアドレスAPI</a>（PDF）の提供を始めた。無料だが，<a href="https://www.post.japanpost.jp/question/772.html">利用には登録が必要</a>である。</p>
 
 <h3>気象庁API</h3>
 
-<p>2021-02-24 13:00:00 のリニューアルによってさまざまなAPI（とは気象庁は言っていない）が使えるようになったようだ。例：</p>
+<p>2021-02-24 13:00:00 のリニューアルによって，さまざまなAPI（とは気象庁は言っていない）が使えるようになった。気象庁のWebページが内部で使っているJSONファイルなので，予告なく変わる可能性があるが，今のところ同じURLで使えている。例：</p>
 
 <pre class="cell">
 url = "https://www.jma.go.jp/bosai/forecast/data/overview_forecast/240000.json"
@@ -103,29 +95,42 @@ print(data['headlineText'])
 print(data['text'])
 </pre>
 
+<p><code>headlineText</code> は，特に伝えることがなければ空文字列になる。</p>
+
+<p>気象庁ホームページのコンテンツは，権利表記のない限り「公共データ利用規約（第1.0版）」に準拠した条件で利用できる。利用の際には出典を記載する（<a href="https://www.jma.go.jp/jma/kishou/info/coment.html">利用規約</a>）。</p>
+
 <p>別の例：<a href="amedas.html">気象庁のアメダスのデータ</a></p>
 
 <p>（参考）アシアル岡本さんの<a href="https://anko.education/apps/weather_api">気象庁の天気予報JSONファイルをWebAPI的に利用したサンプルアプリ</a>，加納靖之先生の<a href="https://note.com/ykano/n/n93ec73290e25">気象庁の新しい地震情報をみてみた</a></p>
 
-<!--
-<h3>Weather Hacks</h3>
+<h3>Open-Meteo</h3>
 
-<p><em>なくなってしまった;_;</em></p>
+<p><a href="https://open-meteo.com/">Open-Meteo</a>は，緯度・経度を指定すると，世界各地の天気予報や過去の気象データを返す。数値が配列で得られるので，学習指導要領解説にある「気象データ〔中略〕を用いて数値の合計，平均，最大値，最小値を計算する」例として使いやすい。</p>
 
-<p><a href="http://www.livedoor.com">livedoor</a>（LINE Corporation）の提供する<a href="http://weather.livedoor.com/weather_hacks/">Weather Hacks</a>は，場所を指定すると天気予報が取得できる。詳細は<a href="http://weather.livedoor.com/weather_hacks/webservice">Webサービス仕様</a>参照。</p>
+<p>例：三重県津市の2025年8月の日最高気温</p>
 
-<pre>
-url = "http://weather.livedoor.com/forecast/webservice/json/v1"
-params = {"city": "240010"} # 三重県津市
+<pre class="cell">
+url = "https://archive-api.open-meteo.com/v1/archive"
+params = {"latitude": 34.73, "longitude": 136.51,
+          "start_date": "2025-08-01", "end_date": "2025-08-31",
+          "daily": "temperature_2m_max", "timezone": "Asia/Tokyo"}
 data = requests.get(url, params).json()
-for x in data["forecasts"]:
-    print(f'{x["dateLabel"]}の天気: {x["telop"]}')
+t = data["daily"]["temperature_2m_max"]
+print("平均:", sum(t) / len(t))
+print("最高:", max(t))
+print("最低:", min(t))
+print("猛暑日の日数:", len([x for x in t if x >= 35]))
 </pre>
--->
+
+<p>値はその地点付近の推計値なので，気象庁の観測値とは必ずしも一致しない。天気予報を取得するには，URLを <code>https://api.open-meteo.com/v1/forecast</code> に変え，<code>start_date</code> と <code>end_date</code> を省く。</p>
+
+<p>無料で使えるのは非営利目的の場合で，教育コンテンツでの利用も含まれる。1日10,000回，毎時5,000回，毎分600回の制限がある。データのライセンスはCC BY 4.0である（<a href="https://open-meteo.com/en/terms">利用規約</a>）。</p>
 
 <h3>openBD</h3>
 
 <p><a href="https://calil.jp">カーリル</a>・<a href="https://www.hanmoto.com">版元ドットコム</a>の<a href="https://openbd.jp">openBD</a>は書誌情報・書影を提供する。</p>
+
+<p>ただし，出版情報登録センター（JPRO）からのデータ配信が2023年6月に止まったため，openBDは<a href="https://openbd.jp/news/20230725.html">「バージョン1」の提供終了を発表</a>し，同年8月から<a href="https://openbd.jp/news/20230829.html">国立国会図書館の書誌情報に切り替えられた</a>。代替APIは少なくとも60か月以上提供するとのことで，URLも仕様も従来通りであるが，書影は大幅に減り，データの内容も変わった。</p>
 
 <pre class="cell">
 url = "https://api.openbd.jp/v1/get"
@@ -137,9 +142,32 @@ print("出版社名:", data[0]["summary"]["publisher"])
 print("出版年月:", data[0]["summary"]["pubdate"])
 </pre>
 
+<p>この例でも，著者名が「奥村,晴彦,1951-」のような図書館の目録の形式になり，書影（<code>cover</code>）は空になっている。なお，openBDのデータの利用は，本の販促・紹介目的に限られる。</p>
+
+<h3>国立国会図書館サーチ</h3>
+
+<p><a href="https://ndlsearch.ndl.go.jp">国立国会図書館サーチ</a>の<a href="https://ndlsearch.ndl.go.jp/help/api">API</a>を直接使うこともできる。非営利目的なら申請は不要だが，このAPIを使っていることを明記する必要がある。営利目的の場合や，継続的にアクセスする場合については，リンク先を参照されたい。</p>
+
+<p>結果はJSONではなくXMLで返るので，標準ライブラリの <code>xml.etree.ElementTree</code> で読む：</p>
+
+<pre class="cell">
+import xml.etree.ElementTree as ET
+
+url = "https://ndlsearch.ndl.go.jp/api/opensearch"
+params = {"isbn": "978-4-7741-9690-9"}
+root = ET.fromstring(requests.get(url, params).content)
+ns = {"dc": "http://purl.org/dc/elements/1.1/",
+      "dcterms": "http://purl.org/dc/terms/"}
+for item in root.iter("item"):
+    print("著者名:", item.findtext("author"))
+    print("書名:", item.findtext("title"))
+    print("出版社名:", item.findtext("dc:publisher", namespaces=ns))
+    print("出版年月:", item.findtext("dcterms:issued", namespaces=ns))
+</pre>
+
 <h3>HeartRails Express</h3>
 
-<p><a href="https://www.heartrails.com">ハートレイルズ</a>の<a href="https://express.heartrails.com">HeartRails Express</a>は路線／駅名データ等の地理情報を提供する。</p>
+<p><a href="https://www.heartrails.com">ハートレイルズ</a>の<a href="https://express.heartrails.com">HeartRails Express</a>は路線／駅名データ等の地理情報を提供する。商用・非商用を問わず無料で使えるが，アプリケーション内に「HeartRails Express」のクレジットを記載する必要がある。</p>
 
 <pre class="cell">
 url = "https://express.heartrails.com/api/json"
@@ -170,24 +198,46 @@ for i in data["item"]:
     print(i["name"], i["maker"])
 </pre>
 
+<h3>Holidays JP API</h3>
+
+<p><a href="https://holidays-jp.github.io/">Holidays JP API</a>は，日本の祝日の一覧を返す。日付をキー，祝日名を値とする単純な形なので，辞書（連想配列）の練習に向いている。内閣府の公式データではなく，Googleカレンダーの情報から自動生成されたものである。</p>
+
+<p>例：次の祝日まであと何日か</p>
+
+<pre class="cell">
+from datetime import date
+
+url = "https://holidays-jp.github.io/api/v1/date.json"  # 去年・今年・来年の祝日
+data = requests.get(url).json()
+today = date.today()
+for d, name in sorted(data.items()):
+    n = (date.fromisoformat(d) - today).days
+    if n >= 0:
+        print(f"{name}（{d}）まであと{n}日")
+        break
+</pre>
+
 <h3>Google Calendar API</h3>
 
-<p><a href="https://developers.google.com/calendar/quickstart/python">ここ</a>に書かれている通りにすれば，Pythonの簡単なプログラムからGoogle Calendarの予定を取り出すことができる。</p>
+<p><a href="https://developers.google.com/workspace/calendar/api/quickstart/python">ここ</a>に書かれている通りにすれば，Pythonの簡単なプログラムからGoogle Calendarの予定を取り出すことができる。ただし，これは無登録では使えず，Google Cloudのプロジェクトと認証の設定が必要である。</p>
 
 <h3>Geolonia 住所データ</h3>
 
-<p><a href="https://geolonia.com">Geolonia</a> の <a href="https://github.com/geolonia/japanese-addresses">住所データ</a> は全国の町丁目レベル（189,540件）の住所を収録したもの。CSVでダウンロードできるほか，APIとしても提供されている。</p>
+<p><a href="https://www.geolonia.com">Geolonia</a> の住所データは，全国の町丁目レベルの住所と緯度・経度を収録したもので，APIとしても提供されている。以前ここで紹介した<a href="https://github.com/geolonia/japanese-addresses">旧版</a>（<code>geolonia.github.io</code>）は，まだアクセスできるが，データの更新は終了した。現在は，デジタル庁の<a href="https://www.digital.go.jp/policies/base_registry_address">アドレス・ベース・レジストリ</a>を元にした<a href="https://github.com/geolonia/japanese-addresses-v2">v2</a>に移行している。URLもJSONの構造も旧版とは異なる。</p>
 
 <p>例：三重県の全自治体名を出力</p>
 
 <pre class="cell">
 import requests
 
-url = "https://geolonia.github.io/japanese-addresses/api/ja.json"
-data = requests.get(url).json()
-for i, x in enumerate(data['三重県']):
-    print(i + 1, x)
+url = "https://japanese-addresses-v2.geoloniamaps.com/api/ja.json"
+data = requests.get(url).json()["data"]
+mie = next(p for p in data if p["pref"] == "三重県")
+for i, x in enumerate(mie["cities"]):
+    print(i + 1, x.get("county", "") + x["city"] + x.get("ward", ""))
 </pre>
+
+<p><code>county</code>（郡）や <code>ward</code>（政令指定都市の区）は，ある場合とない場合があるので，<code>x["county"]</code> ではなく <code>x.get("county", "")</code> とした。</p>
 
 <p>例：三重県津市の全町名を出力</p>
 
@@ -197,24 +247,41 @@ import urllib.parse
 
 query = "三重県/津市"
 
-url = "https://geolonia.github.io/japanese-addresses/api/ja/"
-data = requests.get(url + urllib.parse.quote(query) + ".json").json()
+url = "https://japanese-addresses-v2.geoloniamaps.com/api/ja/"
+data = requests.get(url + urllib.parse.quote(query) + ".json").json()["data"]
 for i, x in enumerate(data):
-    print(i + 1, x)
+    print(i + 1, x.get("oaza_cho", "") + x.get("chome", "") + x.get("koaza", ""))
 </pre>
+
+<p>データの作成日時は <code>meta</code> の <code>updated</code> にUNIX時刻で入っている。2026年12月23日に調べたところ，<code>ja.json</code> も津市のデータも2024年12月25日のものであった。最新の住所が必要な場合は注意されたい。また，このAPIは無料・無制限で公開されているが，停止や変更の可能性があり，商用では自分でデータを作成してホスティングすることが勧められている。</p>
+
+<h3>国土地理院の標高API</h3>
+
+<p>国土地理院の<a href="https://maps.gsi.go.jp/development/elevation_s.html">標高API</a>は，緯度・経度を指定すると標高を返す。結果のJSONがごく短いので，最初の例としても使いやすい。学校や自宅の標高を調べれば，防災の話題にもつながる。</p>
+
+<p>例：富士山頂付近の標高</p>
+
+<pre class="cell">
+url = "https://cyberjapandata2.gsi.go.jp/general/dem/scripts/getelevation.php"
+params = {"lon": 138.7274, "lat": 35.3606, "outtype": "JSON"}
+data = requests.get(url, params).json()
+print(data["elevation"], "m")
+</pre>
+
+<p>サーバに過度の負担を与えると遮断される場合がある。また，予告なく内容の変更や提供の停止がありうるとのことである。</p>
 
 <h3>その他の登録不要のAPI（お教えいただいたもの）</h3>
 
 <ul>
-  <li><a href="https://api.nasa.gov">NASA APIs</a> は <code>api_key</code> として <code>DEMO_KEY</code> を指定することによって登録なしで使える（IPアドレスあたり毎時30回，1日50回の制限あり）。</li>
-  <li>ビットコイン取引をリアルタイムで見る <a href="https://chainflyer.bitflyer.com">chainFlyer</a> の <a href="https://chainflyer.bitflyer.com/API/">API</a></li>
-  <li><a href="https://developer.github.com/">GitHub API</a> のREST版（v3）はキーなくても使えるとのこと。</li>
-  <li><a href="https://api.gnavi.co.jp/api/">ぐるなびAPI</a>「2021年6月30日に無料APIサービスの提供を終了する事となりました」</li>
+  <li><a href="https://api.nasa.gov">NASA APIs</a> は <code>api_key</code> として <code>DEMO_KEY</code> を指定することによって登録なしで使える（IPアドレスあたり毎時30回，1日50回の制限があると書かれているが，実際の制限は応答ヘッダの <code>X-RateLimit-Limit</code> で確認できる）。有名なAPOD（今日の天文写真）は，従来のAPIが2026年12月1日で終了とされ，<a href="https://science.nasa.gov/wp-json/wp/v2/apod-basic">新しいAPI</a>に移行した。火星探査車の写真のAPIも終了した。地球に接近する小惑星のAPI（NeoWs）などは引き続き使える。</li>
+  <li><a href="https://docs.github.com/ja/rest">GitHub API</a> のREST版は，公開データの取得だけならキーなしで使える（IPアドレスあたり毎時60回の制限あり）。</li>
+  <li>ビットコイン取引をリアルタイムで見る <a href="https://chainflyer.bitflyer.com">chainFlyer</a> の <a href="https://chainflyer.bitflyer.com/API/">API</a> は，説明のページはブラウザで見られるが，2026年12月23日に試したところ，Pythonの <code>requests</code> からのアクセスは403エラーで拒否された。</li>
+  <li>ぐるなびAPIは，2021年6月30日に無料での提供を終了した。</li>
 </ul>
 
 <h3>取り過ぎに注意</h3>
 
-<p>あまり頻繁に同じデータにアクセスすると遮断されることがありうる。対策として，Google ColabやJupyter Notebookなら，データ取得部分は試行錯誤が必要な部分とセルを分ける。例：</p>
+<p>あまり頻繁に同じデータにアクセスすると遮断されることがありうる。上のNASAやGitHubのように，回数の上限が決まっているものもある。対策として，Google ColabやJupyter Notebookなら，データ取得部分は試行錯誤が必要な部分とセルを分ける。例：</p>
 
 <pre class="cell">
 # このセルは最初に1回だけ実行
@@ -224,84 +291,38 @@ URL = "https://www.jma.go.jp/bosai/quake/data/list.json"
 df = pd.read_json(URL)
 </pre>
 
-<p>一般の場合は，いろいろ手がありそうだが，例えば次のようにすれば，まずはカレントディレクトリにすでにファイルがあればそのタイムスタンプから600秒（10分）経っていなければそのファイルを読むだけにする。そうでなければ <code>wget -N</code> によりファイルをダウンロードするが，カレントディレクトリにすでにファイルがあればそのタイムスタンプより新しいものが提供されていない限りダウンロードしない。</p>
+<p>一般の場合は，取得したデータをファイルに保存しておけばよい。次の例では，カレントディレクトリにすでにファイルがあり，取得から600秒（10分）経っていなければ，そのファイルを読むだけにする。10分以上経っていれば，前回の取得時刻を <code>If-Modified-Since</code> ヘッダで伝える。サーバは，それ以降にデータが更新されていなければ，データ本体を送らずに304（Not Modified）というステータスコードだけを返す。</p>
 
-<pre>
-#! /usr/bin/env python3
-
-import os
+<pre class="cell">
 import time
-import pandas as pd
-
-URL = "https://www.jma.go.jp/bosai/quake/data/list.json"
-
-try:
-    t = os.stat("list.json").st_mtime
-except:
-    t = 0
-if time.time() - t > 600:  # 初回か10分より古ければ再取得
-    os.system("wget -N " + URL)
-df = pd.read_json("list.json")
-...
-</pre>
-
-<p>今は <code>os.system()</code> より <code>subprocess.run()</code> が推奨されている。こちらを使えば例えば次のようにできる。</p>
-
-<pre>
-import subprocess
-
-r = subprocess.run(["wget", "-N", URL],
-                   capture_output=True, text=True,
-                   env={"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin",
-                        "LANG": "en"})
-
-if not " saved " in r.stderr:
-    print("Not saved.")  # 304 Not Modified
-    exit()
-
-df = pd.read_json(...)
-</pre>
-
-<!--
-<div class="note">
-<p>（この部分についてはよく理解できていないがとりあえず残しておく：）<code>CacheControl</code> を使えば次のようにできる（<code>lockfile</code> もインストールしておく）。</p>
-
-<pre>
+from email.utils import formatdate
+from pathlib import Path
 import pandas as pd
 import requests
-from cachecontrol import CacheControl
-from cachecontrol.caches.file_cache import FileCache
 
 URL = "https://www.jma.go.jp/bosai/quake/data/list.json"
+path = Path("list.json")
 
-cache = FileCache('.web_cache', forever=True)
-sess = CacheControl(requests.Session(), cache)
-r = sess.get(URL)
+t = path.stat().st_mtime if path.exists() else 0
+if time.time() - t > 600:  # 初回か10分より古ければ問い合わせる
+    headers = {"If-Modified-Since": formatdate(t, usegmt=True)}
+    r = requests.get(URL, headers=headers, timeout=10)
+    r.raise_for_status()
+    if r.status_code == 304:  # 更新されていない
+        path.touch()          # 確認した時刻だけ記録
+    else:
+        path.write_bytes(r.content)
 
-df = pd.read_json(r.text)
+df = pd.read_json(path)
 </pre>
 
-<p>カレントディレクトリに .web_cache というディレクトリができて，その中にキャッシュが入る。<code>forever=True</code> にしておくとキャッシュが永続するが，いずれにしても元データに変更があったかどうかを調べるアクセスはする。キャッシュから読んだか直接読んだかは <code>r.from_cache</code> が True か False かで確認できる。</p>
-
-<p>例えば1日は元データにアクセスせずキャッシュだけから取るには次を追加する：</p>
-
-<pre>
-from cachecontrol.heuristics import ExpiresAfter
-from cachecontrol import CacheControlAdapter
-
-adapter = CacheControlAdapter(heuristic=ExpiresAfter(days=1))
-sess.mount("https://", adapter)
-</pre>
-</div>
--->
-
-<p>NATしている大学のPC教室だと，全員が同じIPアドレスになるので，演習で一斉に同じデータにアクセスしたら，DOS攻撃と間違えられて遮断される危険があるかもしれない。</p>
+<p>NATしている大学のPC教室だと，全員が同じIPアドレスになるので，演習で一斉に同じデータにアクセスしたら，DoS攻撃と間違えられて遮断される危険があるかもしれない。IPアドレスごとに回数が制限されているAPIでは，上限もすぐに使い切ってしまう。教員があらかじめ取得したファイルを配布するのが安全である。</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2024-06-10 09:11:03 JST</time></p>
+<p>Last modified: <time>2026-12-23 13:18:55 JST</time></p>
 </footer>
 </body>
 </html>

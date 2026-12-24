@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/okf.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Knowledge Format（OKF）</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<header>
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+</header>
+
+<main>
+<h1>Open Knowledge Format（OKF）</h1>
+
+<p><a href="https://github.com/open-knowledge-format/open-knowledge-format">Open Knowledge Format</a>（OKF）は、データやシステムについての知識を、人間にもAIエージェントにも読める形で書いておくためのフォーマットです。Google Cloudのチームが2026年6月に<a href="https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing">発表</a>しました（<a href="https://cloud.google.com/blog/ja/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing/">日本語版</a>）。</p>
+
+<p>フォーマットといっても、中身はYAMLのヘッダ（フロントマター）を付けたMarkdownファイルをディレクトリに並べただけのものです。専用のソフトもSDKも要りません。<a href="https://github.com/open-knowledge-format/open-knowledge-format/blob/main/SPEC.md">仕様書</a>には “If you can <code>cat</code> a file, you can read OKF.” とあります。</p>
+
+<p>以下は2026年12月現在のバージョン0.3に基づきます。</p>
+
+<h2>何のためのものか</h2>
+
+<p>AIエージェントにデータの分析を頼むとき、データそのもののほかに、この列は何を意味するのか、この指標はどう計算するのか、どの表とどの表がどの列で結合できるのかといった知識が必要になります。こうした知識は、社内Wikiやプログラムのコメント、詳しい人の頭の中などに散らばっているのが普通です。</p>
+
+<p>そこで、知識をMarkdownで書きためておき、エージェントに読ませたり、更新もエージェントに任せたりすることが広く行われるようになりました。Andrej Karpathyさんの言う<a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">LLM Wiki</a>がその例です。ただ、ファイル名の付け方やヘッダに書く項目は人によってまちまちです。OKFは、そこに最小限の約束事を決めて、別の人や別のツールが作ったものでも同じように読めるようにしようというものです。</p>
+
+<h2>書いてみる</h2>
+
+<p>例として、このサイトに置いてある都道府県別人口のデータ <a href="https://okumuralab.org/~okumura/stat/data/pop2022.csv">pop2022.csv</a> の説明をOKFで書いてみましょう。</p>
+
+<pre>
+---
+type: CSV File
+title: 都道府県別人口（2022年）
+description: 2022年の都道府県別・男女別人口
+resource: https://okumuralab.org/~okumura/stat/data/pop2022.csv
+tags: [人口, 都道府県]
+---
+
+# Schema
+
+| 列       | 型     | 説明                       |
+|----------|--------|----------------------------|
+| 番号     | 文字列 | 都道府県番号（01〜47）     |
+| 都道府県 | 文字列 | 「東京」のように都府県を略 |
+| 男       | 整数   | 男の人口                   |
+| 女       | 整数   | 女の人口                   |
+
+番号は先頭の0が落ちないように文字列として読むこと。
+[面積](area.md)とは「番号」「都道府県」で結合できる。
+</pre>
+
+<p>2つの <code>---</code> で挟まれた部分がYAMLのフロントマター、その後がMarkdownの本文です。このようなファイル一つを「コンセプト」（concept）と呼びます。</p>
+
+<p>フロントマターで必須なのは <code>type</code> だけです。どんな値にするかは決まっておらず、書く人が自由に付けられます。ほかの項目は省略できます。</p>
+
+<ul>
+<li><code>type</code>：種類（<code>BigQuery Table</code>、<code>Metric</code>、<code>Playbook</code> など）</li>
+<li><code>title</code>：表示用の名前</li>
+<li><code>description</code>：1文の説明</li>
+<li><code>resource</code>：説明の対象となるもののURI</li>
+<li><code>tags</code>：タグのリスト</li>
+</ul>
+
+<p>これ以外の項目を独自に追加してもかまいません。読む側は、知らない項目があっても拒否してはいけないことになっています。</p>
+
+<p>本文にも必須のものはありませんが、列の説明は <code># Schema</code>、使用例は <code># Examples</code> という見出しにする慣習です。</p>
+
+<h2>ディレクトリにまとめる</h2>
+
+<p>コンセプトを集めたディレクトリを「バンドル」（bundle）と呼びます。例えば次のような構成です。</p>
+
+<pre>
+mybundle/
+├── index.md
+├── tables/
+│   ├── pop2022.md
+│   └── area.md
+└── metrics/
+    └── density.md
+</pre>
+
+<p>ディレクトリの分け方は自由です。Gitリポジトリにしておけば、変更の履歴も残ります。</p>
+
+<p>特別な意味を持つファイル名は二つだけです。どちらも、なくてもかまいません。</p>
+
+<ul>
+<li><code>index.md</code>：目次。エージェントはまずこれを読んで、必要なファイルだけを開くことができます</li>
+<li><code>log.md</code>：更新履歴。日付の新しい順に書きます</li>
+</ul>
+
+<p>一番上の <code>index.md</code> にだけは、フロントマターを付けてOKFのバージョンなどを書いておけます。</p>
+
+<pre>
+---
+okf_version: "0.3"
+title: 都道府県データ
+description: 都道府県別の人口・面積と、それらから求める指標。
+---
+
+# データ
+
+* [人口](tables/pop2022.md) - 2022年の都道府県別・男女別人口
+* [面積](tables/area.md) - 都道府県別の面積
+
+# 指標
+
+* [人口密度](metrics/density.md) - 1平方キロメートルあたりの人口
+</pre>
+
+<p>コンセプトどうしは通常のMarkdownのリンクでつなぎます。<code>/tables/area.md</code> のように <code>/</code> で始めると、バンドルの一番上からのパスになります。Obsidianなどで使う <code>[[area]]</code> の形は、OKFではリンクとみなされません。</p>
+
+<p>リンク先のファイルがなくてもエラーではありません。まだ書かれていない知識かもしれないからです。</p>
+
+<h2>どこまで信用できるか</h2>
+
+<p>エージェントが知識を書いたり更新したりするようになると、書いてあることをどこまで信用していいのかが問題になります。そこで、2026年7月に発表された<a href="https://cloud.google.com/blog/products/data-analytics/okf-v0-2-adds-trust-signals">バージョン0.2</a>で、そのための項目が追加されました。例えば次のように書きます。</p>
+
+<pre>
+---
+type: Metric
+title: 人口密度
+description: 1平方キロメートルあたりの人口
+generated: { by: my_agent/1.0, at: "2026-12-20T10:00:00+09:00" }
+verified:
+  - { by: "human:taro", at: "2026-12-21T09:00:00+09:00" }
+status: stable
+stale_after: "2027-12-31T00:00:00+09:00"
+sources:
+  - id: pop
+    resource: https://okumuralab.org/~okumura/stat/data/pop2022.csv
+    title: 都道府県別人口（2022年）
+---
+
+[人口](../tables/pop2022.md)の男女の合計を[面積](../tables/area.md)で割ったもの。[^pop]
+
+[^pop]: 都道府県別人口（2022年）
+</pre>
+
+<ul>
+<li><code>generated</code>：誰が（何が）いつ書いたか</li>
+<li><code>verified</code>：誰が（何が）いつ確認したか</li>
+<li><code>status</code>：<code>draft</code>（下書き）、<code>stable</code>（安定版）、<code>deprecated</code>（廃止）のどれか。省略すれば <code>stable</code> とみなされます</li>
+<li><code>stale_after</code>：この日時を過ぎたら内容を確認し直すこと</li>
+<li><code>sources</code>：何に基づいて書いたか。本文の脚注の名前を <code>id</code> に合わせておけば、どの記述がどの出典によるものかがわかります</li>
+</ul>
+
+<p>人間が書いたり確認したりした場合は <code>human:</code> を付けます。読む側は <code>verified</code> を見て、未確認（unverified）、機械が確認（machine-confirmed）、人間が確認（human-reviewed）の3段階に分けます。</p>
+
+<p>バージョン0.3では、<code>generated</code> の日時より前の確認は数えないことになりました。人間が確認した後にエージェントが書き直したなら、人間が改めて確認するまで「人間が確認」には戻りません。</p>
+
+<aside>
+<p>これらはあくまで自己申告です。<code>human:taro</code> と書いてあっても、本当に太郎さんが確認したという保証はありません。電子署名のような仕組みは仕様にありませんので、出所のわからないバンドルをこの項目だけで信用するのは危険です。</p>
+</aside>
+
+<h2>決めた通りに計算したか</h2>
+
+<p>もう一つ、バージョン0.2で <code>Attested Computation</code> という特別な <code>type</code> が追加されました。例えば「売上高」を求めるのに、エージェントがその都度SQLを考えて書いたのでは、返品を除くかどうかなどの違いで、答えが変わってしまうかもしれません。</p>
+
+<p>そこで、正式な計算方法をコンセプトとして書いておき、エージェントには「年度」のような引数の値だけを決めさせます。実行したら、実際に使われたSQLなどの記録（receipt）を残し、それが正式なものと一致するかどうかを、LLMではない普通のプログラム（attester）で調べます。</p>
+
+<p>OKFが決めているのは書き方だけで、実行や検査は、読む側のツールの仕事です。公式リポジトリの <a href="https://github.com/open-knowledge-format/open-knowledge-format/tree/main/bundles/acme_retail">acme_retail</a> という架空の小売業者のバンドルに、SQLと検査プログラムの例があります。</p>
+
+<h2>コーディングエージェントに使ってもらう</h2>
+
+<p>公式リポジトリには、OKFを書くための <code>okf-generate</code> と、読んで質問に答えるための <code>okf-consume</code> という二つの<a href="https://agentskills.io">スキル</a>が入っています。Claude Codeでは次のように打ち込めばインストールできます。</p>
+
+<pre>
+/plugin marketplace add open-knowledge-format/open-knowledge-format
+/plugin install okf@open-knowledge-format
+</pre>
+
+<p>Codexの場合は、ターミナルに次のように打ち込みます。</p>
+
+<pre>
+codex plugin marketplace add open-knowledge-format/open-knowledge-format
+codex plugin add okf@open-knowledge-format
+</pre>
+
+<p>書いたバンドルが仕様に合っているかどうかは、<code>okf-generate</code> に付属する <code>validate.py</code> で調べられます。<a href="https://docs.astral.sh/uv/">uv</a> があれば次のようにするのが簡単です。</p>
+
+<pre>
+git clone https://github.com/open-knowledge-format/open-knowledge-format.git
+uv run --no-project --with pyyaml open-knowledge-format/skills/okf-generate/scripts/validate.py mybundle
+</pre>
+
+<p>上の例では次のように表示されました。</p>
+
+<pre>
+4 files checked: 0 errors, 0 warnings, 0 info. The bundle is conformant.
+</pre>
+
+<p>調べるのは形式だけで、書いてあることが正しいかどうかはわかりません。</p>
+
+<h2>使うべきか</h2>
+
+<p>すでにMarkdownで資料を書いているなら、<code>type</code> を付けるだけでOKFのコンセプトになります。OKFをやめることになっても、普通のMarkdownファイルが残るだけです。試してみて損をすることはあまりなさそうです。</p>
+
+<p>一方、一つのプロジェクトの中でエージェントに指示を与えるだけなら、<code>AGENTS.md</code> や <code>CLAUDE.md</code> で足りるでしょう。OKFが役立ちそうなのは、説明すべきデータや指標がたくさんあって、それを複数の人やツールで共有する場合です。</p>
+
+<p>まだバージョン1.0になっていないので、今後、互換性のない変更があるかもしれません。実際、0.1から0.2、0.2から0.3のどちらでも、互換性のない変更がありました。</p>
+
+<aside>
+<p>リポジトリは2回引っ越しています。最初は <a href="https://github.com/GoogleCloudPlatform/knowledge-catalog">GoogleCloudPlatform/knowledge-catalog</a> の中にあり、次に <a href="https://github.com/GoogleCloudPlatform/open-knowledge-format">GoogleCloudPlatform/open-knowledge-format</a> に移り、現在は <a href="https://github.com/open-knowledge-format/open-knowledge-format">open-knowledge-format/open-knowledge-format</a> です。古いほうには0.2の仕様書が残っていますので、ご注意ください。ライセンスはApache License 2.0です。</p>
+</aside>
+
+</main>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-23 16:07:11 JST</time></p>
+</footer>
+</body>
+</html>

@@ -18,15 +18,16 @@
 
 <h1>DoclingでPDFを読む</h1>
 
-<p><a href="https://github.com/docling-project/docling">Docling</a> はPDF等を解釈してMarkdown/JSONにするツールです。IBMが開発しました。arXivの <a href="https://arxiv.org/abs/2408.09869">Docling Technical Report</a> に解説されています。Pythonから使えるほか、コマンド <code>docling</code> で使うこともできます。</p>
+<p><a href="https://github.com/docling-project/docling">Docling</a> はPDF等を解釈してMarkdown/JSONにするツールです。IBMが開発しました。arXivの <a href="https://arxiv.org/abs/2408.09869">Docling Technical Report</a> に解説されています。PDFのほか、Word、PowerPoint、Excel、HTML、画像なども扱えます。Pythonから使えるほか、コマンド <code>docling</code> で使うこともできます。</p>
 
 <p>Pythonで使うなら <code>pip install docling</code> あるいは <code>uv add docling</code> でインストールできますが、コマンドとして使うなら</p>
 
 <pre>
-uv tool install docling
+uv tool install 'docling[ocrmac]'    # Mac
+uv tool install 'docling[rapidocr]'  # Windows、Linux
 </pre>
 
-<p>とするのが便利です。この場合 <code>~/.local/bin</code> にインストールされます（実体は UV_TOOL_DIR、デフォルトは <code>~/.local/share/uv/tools</code> に入ります）。更新は</p>
+<p>とするのが便利です。<code>[...]</code> はOCRエンジンの指定です（後述）。この場合 <code>~/.local/bin</code> にインストールされます（実体は UV_TOOL_DIR、デフォルトは <code>~/.local/share/uv/tools</code> に入ります）。更新は</p>
 
 <pre>
 uv tool upgrade docling
@@ -34,26 +35,62 @@ uv tool upgrade docling
 
 <p>です。</p>
 
-<p><code>docling convert --help</code> で使い方が表示されます。詳しい説明は<a href="https://docling-project.github.io/docling/">ドキュメント</a>をご覧ください。<code>docling convert example.pdf</code> で <code>example.md</code> が生成されます。ローカルのPDFファイルの代わりにURLを与えることもできます。初回実行時にHugging Faceからモデルがダウンロードされ、<code>~/.cache/huggingface/hub</code> 以下に入ります。</p>
-
-<p>実行はかなり遅いので、最初は小さいファイルで試してみるのがよさそうです。</p>
-
-<p>図はデフォルトでは <code>![Image](data:image/png;base64,...)</code> のようにbase64でMarkdownに埋め込んでくれます。図をPNGにして参照する形にするにはオプション <code>--image-export-mode=referenced</code> を付けます。</p>
-
-<p>日本語については</p>
+<p><code>docling convert --help</code> で使い方が表示されます。詳しい説明は<a href="https://docling-project.github.io/docling/">ドキュメント</a>をご覧ください。文字情報を持つPDFなら、次のようにOCRを切って使うのがよさそうです。</p>
 
 <pre>
-docling convert --image-export-mode=referenced --pdf-backend=pypdfium2 example.pdf
+docling convert --no-ocr --image-export-mode=referenced example.pdf
 </pre>
 
-<p>のようにしてPDFバックエンドを <a href="pypdfium2.html">pypdfium2</a> に変える方が良さそうです。バックエンドのデフォルトは <code>docling_parse</code> で、これら以外に <code>threaded_docling_parse</code>、<code>dlparse_v1</code>、<code>dlparse_v2</code>、<code>dlparse_v4</code> が使えるようです。</p>
+<p>これで <code>example.md</code> が生成されます。ローカルのPDFファイルの代わりにURLを与えることもできます。初回実行時にHugging Faceからモデルがダウンロードされ、<code>~/.cache/huggingface/hub</code> 以下に入ります。モデルを使うので <a href="pymupdf.html">PyMuPDF</a> などより遅く、最初は <code>--page-range 1-3</code> のようにページを限って試すのがよさそうです。</p>
+
+<p><code>--image-export-mode=referenced</code> は、図をPNGファイルにして参照する形にするオプションです。これを付けないと、図は <code>![Image](data:image/png;base64,...)</code> のようにbase64でMarkdownに埋め込まれます。</p>
+
+<p>Pythonでは次のようにします。</p>
+
+<pre class="cell">
+from docling.datamodel.base_models import InputFormat
+from docling.datamodel.pipeline_options import PdfPipelineOptions
+from docling.document_converter import DocumentConverter, PdfFormatOption
+
+options = PdfPipelineOptions(do_ocr=False)
+converter = DocumentConverter(
+    format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options)}
+)
+result = converter.convert("example.pdf")
+print(result.document.export_to_markdown())
+</pre>
+
+<h2>日本語のOCR</h2>
+
+<p>デフォルトではOCRが有効で、PDFの中の画像部分に働きます。スキャンしたPDFでは必要ですが、日本語では言語を指定しないとでたらめな文字になりました。Macなら</p>
+
+<pre>
+docling convert --ocr-engine=ocrmac --ocr-lang=ja-JP example.pdf
+</pre>
+
+<p>ほかのOSなら</p>
+
+<pre>
+docling convert --ocr-engine=rapidocr --ocr-lang=iso:ja example.pdf
+</pre>
+
+<p>とします。横書きは表も含めてよく読めましたが、縦書きのOCRは <code>ocrmac</code> ではできませんでした。縦書きには <a href="https://github.com/ndl-lab/ndlocr-lite">NDLOCR-Lite</a> が向いています（<a href="pypdfium2.html">pypdfium2</a> のページ参照）。</p>
+
+<div class="note">
+<p>2.159.1を <code>[...]</code> なしの <code>docling</code> だけでインストールすると、手元のMacではOCRの段階で <code>UnpicklingError</code> になり、変換に失敗したり、一部しか変換されなかったりしました。<code>--no-ocr</code> を付けるか、上のようにOCRエンジンを指定してインストールすれば大丈夫です。</p>
+</div>
+
+<h2>PDFバックエンド</h2>
+
+<p>以前は、日本語については <code>--pdf-backend=pypdfium2</code> を付けてPDFバックエンドを <a href="pypdfium2.html">pypdfium2</a> に変えるほうが良さそうだと書きましたが、2.159.1で日本語の論文を試したところ、デフォルトの <code>docling_parse</code> でも、空白の入り方を除いて同じ結果になりました。文字が化ける場合に試すとよいでしょう。現在ヘルプに載っている選択肢はこの二つだけです。</p>
 
 <p>ちなみに、MarkdownはMacでは <code>qlmanage -p example.md</code> でプレビューできます。VS Codeで開いてMarkdownプレビューモードにする方が読みやすいかもしれません。</p>
 
 <hr>
+
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-07-14 10:11:07 JST</time></p>
+<p>Last modified: <time>2026-12-24 08:20:53 JST</time></p>
 </footer>
 </body>
 </html>

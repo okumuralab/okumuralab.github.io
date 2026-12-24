@@ -21,58 +21,152 @@
 <main>
 <h1>venvによる仮想環境</h1>
 
-<p>自分でプログラミングするなら、最新のPythonをインストールして、最新のパッケージと組み合わせて使えばいいので、簡単です。でも、特定の作業をするためには、Pythonのバージョンやパッケージのバージョンを指定しなければならないことがよくあります。あるいは、あまり有名でないパッケージを試したいけれど普段使いの環境にインストールするのは怖いと思うことがあります。このようなときに、Python標準のモジュール <a href="https://docs.python.org/3/library/venv.html">venv</a> による仮想環境が役に立ちます。</p>
+<p>自分でプログラミングするなら、最新のPythonをインストールして、最新のパッケージと組み合わせて使えばいいので、簡単です。でも、特定の作業をするためには、Pythonのバージョンやパッケージのバージョンを指定しなければならないことがよくあります。あるいは、あまり有名でないパッケージを試したいけれど、普段使いの環境にインストールするのは避けたいこともあります。このようなときに、パッケージを入れる場所を用途ごとに分ける「仮想環境」が役に立ちます。</p>
 
-<p>あるディレクトリの中で特定の作業をするとしましょう。まずはこのディレクトリの中でターミナルに次のように打ち込みます：</p>
+<p>ここでは、Python標準のモジュール <a href="https://docs.python.org/3/library/venv.html">venv</a> と <code>pip</code> を使う方法を、Python 3.15 で説明します。Pythonさえ入っていれば、ほかに何もインストールせずに使えます。Python本体のインストールについては <a href="install.html">Python 3 インストール</a> をご覧ください。</p>
+
+<aside>
+<p>これから本格的に開発を始めるなら、仮想環境の作成からパッケージのバージョンの記録まで自動でしてくれる <a href="uv.html">uv</a> がお薦めです。</p>
+<p>仮想環境はパッケージを分けるだけのもので、悪意のあるプログラムからパソコンを守ってくれるわけではありません。怪しいパッケージは仮想環境にも入れないようにしましょう。</p>
+</aside>
+
+<h2>仮想環境を作る</h2>
+
+<p>作業用のディレクトリを作り、その中で、Mac や Linux ならターミナルに次のように打ち込みます。</p>
 
 <pre>
 python3 -m venv .venv
 </pre>
 
-<p>別バージョンのPythonを使いたいなら、絶対パスで指定します。例：</p>
+<p>Windows なら PowerShell に次のように打ち込みます。</p>
 
 <pre>
-/Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m venv .venv
+python -m venv .venv
 </pre>
 
-<p>すると、このディレクトリの中に <code>.venv</code> というサブディレクトリができます。この名前は <code>.venv</code> でなくても何でもよく、場所も別のディレクトリに作ってもいいのですが、自分で流儀を決めておくとわかりやすくなります。</p>
+<p>すると、このディレクトリの中に <code>.venv</code> というサブディレクトリができます。別の名前や場所でもかまいませんが、<code>.venv</code> とするのが一般的で、VS Code などのツールも自動で見つけてくれます。</p>
 
-<p>さて、<code>.venv</code> というディレクトリには <code>bin</code> というサブディレクトリができ、その中に <code>activate</code> というbash/zshシェルスクリプト（およびcsh等のシェルのための同様のシェルスクリプト）ができます。bashやzshを使っているなら、</p>
+<p>複数のバージョンのPythonが入っている場合は、使いたいバージョンを指定します。Mac や Linux なら</p>
+
+<pre>
+python3.15 -m venv .venv
+</pre>
+
+<p>Windows なら</p>
+
+<pre>
+py -V:3.15 -m venv .venv
+</pre>
+
+<p>とします。仮想環境のPythonのバージョンは、作るときに使ったPythonで決まります。</p>
+
+<aside>
+<p>Ubuntu などで “ensurepip is not available” というエラーになったら、<code>sudo apt install python3-venv</code> としてからやり直します。</p>
+</aside>
+
+<h2>仮想環境に入る・出る</h2>
+
+<p>Mac や Linux（bash や zsh）では、次のように打ち込みます（アクティベート）。</p>
 
 <pre>
 source .venv/bin/activate
 </pre>
 
-<p>と打ち込みます。するとシェルのプロンプトの先頭に <code>(.venv)</code> という名前が付くようになります。この状態で <code>python</code> あるいは <code>python3</code> と打つと、<code>.venv</code> を作る際に起動したPythonが実行されます（念のためシェルに <code>hash -r</code> と打ち込むと実行ファイルのパスのキャッシュがリフレッシュされます）。また、サードパーティのパッケージはまったくインストールされていない状態になります。</p>
-
-<p>このまっさらな環境で、まずは <code>pip install ...</code> で必要なパッケージをインストールします。パッケージは <code>.venv/lib/python3.xx/site-packages</code> 以下にインストールされます。</p>
-
-<p>GitHubなどで公開されたものには、どういうパッケージが必要かを書き込んだテキストファイル <code>requirements.txt</code> が入っていることがよくあります。その場合は</p>
+<p>Windows の PowerShell では、次のように打ち込みます。</p>
 
 <pre>
-pip install -r requirements.txt
+.venv\Scripts\Activate.ps1
 </pre>
 
-<p>と打ち込むだけでパッケージがインストールされます。このファイルには、例えば <code>numpy==2.2.1</code> のようにパッケージ名とバージョンが行ごとに書き込まれています。</p>
-
-<p>逆に、</p>
+<p>するとプロンプトの先頭に <code>(.venv)</code> と付くようになります。この状態では、Mac でも Windows でも、<code>python</code> や <code>pip</code> と打ち込むだけで仮想環境のものが使われます。確かめてみましょう。</p>
 
 <pre>
-pip freeze > requirements.txt
+python --version
+pip list
 </pre>
 
-<p>と打ち込めば、現在インストールされているパッケージ名とバージョンが並んだ <code>requirements.txt</code> ファイルが生成されますので、これを含めて公開すれば、パッケージのバージョン違いでうまく動かないといったことが避けられます。</p>
+<p>作ったばかりの環境には <code>pip</code> しか入っていません。</p>
 
-<p>最後に、activate された仮想環境を抜けるには、<code>deactivate</code> と打ち込みます。</p>
+<p>仮想環境から出るには次のように打ち込みます。</p>
 
-<p>仮想環境をもう使わないなら <code>rm -rf .venv</code> でディレクトリごと消します。</p>
+<pre>
+deactivate
+</pre>
+
+<p>アクティベートは、そのターミナルの中だけで有効です。ターミナルを開き直したら、もう一度アクティベートします。</p>
+
+<aside>
+<p>Windows の PowerShell で「このシステムではスクリプトの実行が無効になっているため…」というエラーになる場合は、次のように打ち込んで、自分のユーザについてスクリプトの実行を許可します（<a href="https://docs.python.org/3/library/venv.html">venv の公式ドキュメント</a>にある方法です）。</p>
+<pre>
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+</pre>
+<p>この設定を変えたくなければ、次のようにアクティベートせずに使います。</p>
+</aside>
+
+<aside>
+<p>アクティベートは必須ではありません。仮想環境の中のPythonを直接指定しても同じです。自動実行するスクリプトなどではこのほうが確実です。</p>
+<pre>
+.venv/bin/python main.py
+</pre>
+<p>Windows では <code>.venv\Scripts\python main.py</code> とします。</p>
+</aside>
+
+<h2>パッケージをインストールする</h2>
+
+<p>アクティベートした状態で、必要なパッケージをインストールします。例：</p>
+
+<pre>
+python -m pip install --upgrade pip
+python -m pip install numpy matplotlib
+</pre>
+
+<p>パッケージは <code>.venv</code> の中（Mac や Linux では <code>.venv/lib/python3.15/site-packages</code>）に入り、ほかの環境には影響しません。</p>
+
+<h2>requirements.txt</h2>
+
+<p>GitHubなどで公開されたものには、どういうパッケージが必要かを書いた <code>requirements.txt</code> というテキストファイルが付いていることがよくあります。その場合は、仮想環境を作ってアクティベートしてから、次のように打ち込みます。</p>
+
+<pre>
+python -m pip install -r requirements.txt
+</pre>
+
+<p>逆に、現在の環境に入っているパッケージとそのバージョンの一覧を <code>requirements.txt</code> に書き出すには、次のようにします。</p>
+
+<pre>
+python -m pip freeze &gt; requirements.txt
+</pre>
+
+<p>中身は <code>numpy==2.5.5</code> のような行が並んだものになります。これをプログラムといっしょに公開すれば、バージョン違いでうまく動かないといったことが起こりにくくなります。</p>
+
+<aside>
+<p>古い <code>requirements.txt</code> で指定されたバージョンのパッケージは、Python 3.15 に対応していないことがあります。インストールに失敗したら、そのプログラムが作られたころのバージョンのPythonで仮想環境を作り直してみてください。</p>
+</aside>
+
+<h2>仮想環境を消す・作り直す</h2>
+
+<p>仮想環境は使い捨てにするものです。要らなくなったら、<code>.venv</code> というディレクトリごと消します。Mac や Linux なら次のようにします。</p>
+
+<pre>
+rm -rf .venv
+</pre>
+
+<p>次のような場合も、修復しようとせず、消して作り直して、<code>requirements.txt</code> からパッケージを入れ直すのが簡単です。</p>
+
+<ul>
+<li>Pythonを 3.14 から 3.15 のように新しいバージョンに切り替えるとき</li>
+<li>プロジェクトのディレクトリを移動したり、名前を変えたり、別のパソコンにコピーしたりしたとき（<code>.venv</code> の中には元の場所が書き込まれています）</li>
+<li>環境がおかしくなったとき</li>
+</ul>
+
+<p>自分で書いたプログラムは <code>.venv</code> の中に置かないようにしましょう。Gitで管理する際にも <code>.venv</code> は含めません。Python 3.13 以降では、<code>.venv</code> の中に <code>.gitignore</code> が作られ、自動的に除外されます。</p>
+
 </main>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-01-05 10:06:43 JST</time></p>
+<p>Last modified: <time>2026-12-23 15:00:00 JST</time></p>
 </footer>
 </body>
 </html>

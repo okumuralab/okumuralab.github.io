@@ -21,25 +21,38 @@
 <main>
 <h1>Python 3 インストール</h1>
 
-<p>ここでは Python 入門のため、あるいは AI コーディングエージェント（<a href="https://code.claude.com/docs/ja/overview">Claude Code</a> や、<a href="https://chatgpt.com/ja-JP/download/">ChatGPTデスクトップ版</a> の Codex）に Python で開発してもらうために、自分のパソコンに Python をインストールする方法を解説しています。</p>
+<p>ここでは Python 入門のため、あるいは AI コーディングエージェント（<a href="https://code.claude.com/docs/ja/overview">Claude Code</a> や、<a href="https://chatgpt.com/ja-JP/download/">ChatGPTデスクトップ版</a> の Codex）に Python で開発してもらうために、自分のパソコンに Python 3.15 をインストールする方法を解説しています。</p>
+
+<p>方法は大きく分けて二つあります。</p>
+
+<ul>
+<li>公式の Python をインストールし、<code>pip</code> でパッケージを追加する方法。昔ながらの方法で、入門書などの説明もたいていこれです。このページではこちらを説明します。</li>
+<li><a href="https://docs.astral.sh/uv/">uv</a> というツールで Python もパッケージもまとめて管理する方法。プロジェクトごとに環境を分ける現代的な方法で、本格的に開発するならこちらがお薦めです。<a href="uv.html">uvを使おう</a> をご覧ください。</li>
+</ul>
+
+<p>両方を入れても問題ありません。</p>
 
 <aside>
-<p>Python 入門したいけれども自分のパソコンにインストールするのが面倒な方には <a href="colab.html">Google Colaboratory</a> をお勧めします。</p>
+<p>自分のパソコンにインストールするのが面倒な方には <a href="colab.html">Google Colaboratory</a> をお勧めします。</p>
+</aside>
 
+<aside>
 <p>コマンドの打ち込み間違いを狙ってマルウェアをインストールさせる手口がよくあります。ターミナルにコマンドを打ち込む際には、信頼できるサイトの例をコピペしましょう。</p>
-
-<p>古いライブラリの脆弱性に注意しましょう。<code>pip-audit</code> ライブラリをインストール（<code>pip3 install pip-audit</code>）して、ときどき <code>pip-audit</code> を実行してみましょう。</p>
 </aside>
 
 <aside>
-<p><a href="https://www.python.org/dev/peps/pep-0373/">Python 2.7 は2020年1月1日をもってサポート終了</a>しました（ただし2020年4月に最後のバージョン2.7.18が出ました）。<a href="https://www.python.org/dev/peps/pep-0404/">Python 2.8 は出ません</a>。以下では Python 3 について解説します。なお、<a href="https://devguide.python.org/versions/">Status of Python versions</a> にあるように、現在 Python 3.10 以上のバージョンがサポートされています。</p>
+<p>Python は毎年10月に新しいバージョンが出て、それぞれ約5年間サポートされます。Python 3.15 は2026年10月に出ました。現在サポートされているのは Python 3.11 以上です（<a href="https://devguide.python.org/versions/">Status of Python versions</a>）。NumPy、pandas、Matplotlib、SciPy、scikit-learn、PyTorch など主なパッケージはすでに 3.15 に対応していますが、もし使いたいパッケージが未対応なら、以下の 3.15 を 3.14 に読み替えてください。複数のバージョンを同時に入れておくこともできます。</p>
 </aside>
 
-<h2>公式サイト Python.org からのインストール（Mac）</h2>
+<h2>Mac へのインストール</h2>
 
-<p><a href="https://www.python.org/download/">Download Python</a> から Python 3.14 最新安定版のインストーラをダウンロードし、インストールします。Universal バイナリですので、Intel でも Apple Silicon でも使えます。</p>
+<h3>Python 本体</h3>
 
-<p>インストールが完了したら、ターミナルを開きます（すでに開いていたらいったん閉じて開き直します）。ターミナルを開く簡単な方法は、「command + スペース」で「🔍 Spotlight」というツールを出して、そこに terminal と打ち込みます。ターミナルが現れたら、</p>
+<p>公式サイトの <a href="https://www.python.org/downloads/">Download Python</a> から Python 3.15 の最新安定版のインストーラ（<code>python-3.15.<i>x</i>-macos11.pkg</code>）をダウンロードし、ダブルクリックしてインストールします。Intel でも Apple Silicon でも使えます。</p>
+
+<p>インストールが終わると、「アプリケーション」の中の「Python 3.15」というフォルダが開きます。その中の <code>Install Certificates.command</code> をダブルクリックしておきます。これは Python から Web にアクセスする際に使う SSL/TLS ルート証明書をインストールするものです。</p>
+
+<p>次に、ターミナルを開きます（すでに開いていたらいったん閉じて開き直します）。ターミナルを開く簡単な方法は、「command + スペース」で Spotlight を出して、そこに terminal と打ち込みます。ターミナルが現れたら、</p>
 
 <pre>
 which python3
@@ -48,106 +61,83 @@ which python3
 <p>と打ち込んで、次のように表示されれば、インストールは完了です。</p>
 
 <pre>
-/Library/Frameworks/Python.framework/Versions/3.14/bin/python3
+/Library/Frameworks/Python.framework/Versions/3.15/bin/python3
 </pre>
 
-<p>次に、必要なパッケージの更新・インストールを行います。まずは、パッケージをインストールするための <code>pip</code> というツールの更新をチェックし、もし更新があれば適用します。先ほどのターミナルに次のように打ち込みます。</p>
+<h3>パッケージ</h3>
+
+<p>まず、パッケージをインストールするための <code>pip</code> というツールを更新します。</p>
 
 <pre>
-pip3 install --upgrade pip
+python3 -m pip install --upgrade pip
 </pre>
 
 <p>次に、必要なパッケージ群をインストールします。例：</p>
 
 <pre>
-pip3 install numpy matplotlib pandas scipy jupyterlab
+python3 -m pip install numpy matplotlib pandas scipy jupyterlab
 </pre>
 
-<p>これだけで、依存関係にあるパッケージ群がたくさんインストールされます。</p>
+<p>これだけで、依存関係にあるパッケージ群もまとめてインストールされます。</p>
 
-<p>これで Python については完了です。</p>
+<aside>
+<p><code>python3 -m pip</code> の代わりに <code>pip3</code> と書いてもかまいませんが、<code>python3 -m pip</code> なら、いま <code>python3</code> で起動する Python に確実にインストールされます。複数の Python が入っているときは <code>python3.15 -m pip</code> のようにバージョンを付けるとさらに確実です。</p>
+</aside>
 
-<p>なお、Claude Code や Codex に仕事をしてもらうには、Python 以外の開発ツールも必要になるかもしれません。そのために、Mac 用の Git コマンドや C/C++ コンパイラなど基本的な開発ツールをインストールしておくことをお勧めします。次のようにターミナルに打ち込めばインストールが始まります：</p>
+<h3>あると便利なもの</h3>
+
+<p>Claude Code や Codex に仕事をしてもらうには、Python 以外の開発ツールも必要になるかもしれません。Git コマンドや C/C++ コンパイラなど基本的な開発ツールは、ターミナルに次のように打ち込めばインストールが始まります。</p>
 
 <pre>
 xcode-select --install
 </pre>
 
-<p>できればテキストエディタも入れておきましょう。<a href="https://code.visualstudio.com/">VS Code</a> がお薦めです。</p>
+<p>テキストエディタは <a href="https://code.visualstudio.com/">VS Code</a> がお薦めです。さらに本格的に開発をするには <a href="https://brew.sh">Homebrew</a> をインストールしておくのが便利です。</p>
 
-<p>さらに本格的に開発をするには <a href="https://brew.sh">Homebrew</a> をインストールしておくのが便利です：</p>
-
-<pre>
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-</pre>
+<h3>補足（必要に応じてお読みください）</h3>
 
 <aside>
-<p>あとは必要に応じてお読みください。</p>
-<p>まず、インストールによって、<code>/Library/Frameworks/Python.framework/Versions/3.14/bin</code> に <code>python3</code> などのバイナリが入ります。また、<code>/usr/local/bin</code> に
-<code>2to3</code>,
-<code>2to3-3.14</code>,
-<code>idle3</code>,
-<code>idle3.14</code>,
-<code>pip3</code>,
-<code>pip3.14</code>,
-<code>pydoc3</code>,
-<code>pydoc3.14</code>,
-<code>python3</code>,
-<code>python3-config</code>,
-<code>python3-intel64</code>,
-<code>python3.14</code>,
-<code>python3.14-config</code>,
-<code>python3.14-intel64</code>
-というシンボリックリンクができます。</p>
-<p>インストールすると、Mac では（bash を使っていれば）<code>~/.bash_profile</code> または（zsh を使っていれば）<code>~/.zprofile</code> の最後にパスが付け加えられます（以下では、ホームディレクトリ（例えば私なら <code>/Users/okumura</code>）を <code>~</code> と略記しています）：</p>
+<p><strong>“Defaulting to user installation because normal site-packages is not writeable” と出る場合</strong></p>
+<p>管理者でないユーザで使っていると、パッケージは全ユーザ共通の場所ではなく <code>~/<wbr>Library/<wbr>Python/<wbr>3.15/<wbr>lib/<wbr>python/<wbr>site-packages</code> にインストールされます（<code>~</code> は自分のホームディレクトリです）。異常ではありませんが、<code>jupyter</code> などのコマンドは <code>~/Library/Python/3.15/bin</code> に入りますので、ここにもパスを通しておきます。Python のインストーラは <code>~/.zprofile</code>（bash なら <code>~/.bash_profile</code>）の最後に PATH の設定を追加していますので、それを</p>
 <pre>
-# Setting PATH for Python 3.14
-# The original version is saved in .zprofile.pysave
-PATH="/Library/Frameworks/Python.framework/Versions/3.14/bin:${PATH}"
-export PATH
-</pre>
-<p>ターミナルを立ち上げ直すか、あるいはターミナルに（bash なら）<code>. ~/.bash_profile</code>、（zsh なら）<code>source ~/.zprofile</code> と打ち込みます。</p>
-</aside>
-
-<aside>
-<p>パッケージをインストールするとき、“Defaulting to user installation because normal site-packages is not writeable” というメッセージが出ますが、これはシステムの <code>site-packages</code> ディレクトリは管理者権限がないと書き込めないので <code>~/Library/Python/3.14/lib/python/site-packages</code> にインストールしたということを意味します。また、実行ファイルが <code>~/Library/Python/3.14/bin</code> にインストールされますので、こちらにもパスを通しておきます。具体的には <code>~/.bash_profile</code> または <code>~/.zprofile</code> にさきほど追加されたものを</p>
-<pre>
-PATH="/Library/Frameworks/Python.framework/Versions/3.14/bin:${PATH}"
-PATH="${HOME}/Library/Python/3.14/bin:${PATH}"
+PATH="/Library/Frameworks/Python.framework/Versions/3.15/bin:${PATH}"
+PATH="${HOME}/Library/Python/3.15/bin:${PATH}"
 export PATH
 </pre>
 <p>のように書き直して、ターミナルを開き直します。</p>
 </aside>
 
 <aside>
-<p>パッケージはときどき更新されます。古くなったパッケージを見つけるには</p>
+<p><strong><code>Install Certificates.command</code> が権限のエラーになる場合</strong></p>
+<p>管理者権限で実行します。</p>
 <pre>
-pip3 list --outdated
-</pre>
-<p>というコマンドを打ち込みます。ただ、<code>pip</code> そのもの、あるいは自分が <code>pip3 install 〜</code> で入れたものを除き、下手に更新すると依存関係を崩すので、特に必要がなければ更新しないでかまいません。もし依存関係が崩れたら、必要なパッケージを再更新すれば直ります。例えば <code>numpy</code> を更新しすぎために <code>numba</code> に不具合が生じたならば、<code>pip3 install --upgrade numba</code> とすれば、<code>numba</code> が動くように <code>numpy</code> をダウングレードしてくれるはずです。</p>
-</aside>
-
-<aside>
-<p>Python 3.14.<i>x</i> をインストールすると、システムの「アプリケーション」に Python 3.14 というフォルダ（<code>/Applications/Python 3.14</code>）が作られます。この中に <code>Install Certificates.command</code> というシェルスクリプトがあります。これはPythonからWebをアクセスする際のSSL/TLSルート証明書をインストールするためのものです。必要に応じて、管理者権限でこれを実行しておきましょう：</p>
-<pre>
-cd /Applications/Python\ 3.14
-sudo ./Install\ Certificates.command  
+sudo "/Applications/Python 3.15/Install Certificates.command"
 </pre>
 </aside>
 
 <aside>
-<p>一般的なパッケージは簡単にインストールできるはずですが、ソースコードでしか提供されていないパッケージもたまにあります。そういったものをインストールするには、あらかじめターミナルに <code>xcode-select --install</code> と打ち込んでコマンドラインツールをインストールしておく必要があります。中には、ビルドに gfortran が必要なものもあります。Homebrew なら <code>brew install gcc</code> で入ります（巨大ですし、初心者は入れないほうがいいでしょう）。</p>
+<p><strong>以前のバージョンからの乗り換え</strong></p>
+<p>Python 3.14 などが入っていても、3.15 は別の場所に入りますので、共存できます。古いほうは <code>python3.14</code> のようにバージョンを付ければ使えます。パッケージはバージョンごとに別ですので、3.15 のために改めてインストールする必要があります。3.15.1 から 3.15.2 のような更新では、パッケージはそのまま使えます。</p>
 </aside>
 
 <aside>
-<p>Python をアンインストールするには <code>/Library/Frameworks/Python.framework</code> および <code>~/Library/Python</code> を消します。<code>/usr/local/bin</code> にできたシンボリックリンクも消します。<code>~/.bash_profile</code> の類に追加した PATH も消します。</p>
+<p><strong>アンインストール</strong></p>
+<p>Python 3.15 だけを消すには、<code>/Library/<wbr>Frameworks/<wbr>Python.framework/<wbr>Versions/<wbr>3.15</code>、<code>/Applications/<wbr>Python 3.15</code>、<code>~/Library/Python/3.15</code> を消します。<code>/usr/local/bin</code> にできた <code>python3.15</code> などのシンボリックリンクと、<code>~/.zprofile</code> などに追加された PATH も消します。3.15 ではフリースレッド版（<code>python3.15t</code>）も標準で入りますので、<code>/Library/<wbr>Frameworks/<wbr>PythonT.framework/<wbr>Versions/<wbr>3.15</code> があればそれも消します。</p>
 </aside>
 
-<h2>Python Install Managerを使ったインストール（Windows）</h2>
+<h3>Mac のその他の Python</h3>
 
-<p>ここでは、公式ドキュメント <a href="https://docs.python.org/3/using/windows.html">Using Python on Windows</a> に従って説明します。</p>
+<p><code>xcode-select --install</code> でコマンドラインツールを入れると <code>/usr/bin/python3</code> も入りますが、これは Apple の開発ツールのためのもので、バージョンも古く（私のところではサポート切れの 3.9.6）、自分のプログラミングには使わないほうがいいでしょう。消してはいけません。</p>
 
-<p>まず、初心者のかたで、今までどこかで Python をインストールしたけれどうまく設定できていないという場合は、［スタートボタン］→［⚙設定］→［アプリ］で、それっぽいものをアンインストールしてから始めるほうがいいかもしれません。</p>
+<p>Homebrew でも <code>brew install python3</code> で Python 3.15 が入ります。ただ、こちらに <code>pip</code> で直接パッケージを入れようとすると “externally-managed-environment” というエラーになります。<a href="venv.html">venv</a> か <a href="uv.html">uv</a> で仮想環境を作って使います（<a href="https://docs.brew.sh/Homebrew-and-Python">Homebrew and Python</a> 参照）。</p>
+
+<h2>Windows へのインストール</h2>
+
+<h3>Python 本体</h3>
+
+<p>現在の公式の方法は Python Install Manager を使うものです（<a href="https://docs.python.org/3/using/windows.html">Using Python on Windows</a>）。</p>
+
+<p>今までに Python をインストールしたけれどうまく設定できていないという場合は、［スタートボタン］→［⚙設定］→［アプリ］→［インストールされているアプリ］で、古い Python や「Python Launcher」をアンインストールしてから始めるほうがいいでしょう。</p>
 
 <p>まず、Microsoft Store から <a href="https://apps.microsoft.com/detail/9NQ7512CXL7T">Python Install Manager</a> をインストールします。</p>
 
@@ -156,208 +146,120 @@ sudo ./Install\ Certificates.command
 <pre>
 winget install 9NQ7512CXL7T -e --accept-package-agreements --disable-interactivity
 </pre>
-<p>完了したら、PowerShell をいったん閉じて、開き直します。</p>
 </aside>
 
-<p>次に、PowerShell を開きます（すでに開いていたら開き直します）。Windows 11 で PowerShell を開くには、スタートボタンを右クリックして「ターミナル」を選ぶのが簡単です。ターミナルが開いたら、次のように打ち込みます。</p>
+<p>次に、PowerShell を開きます（すでに開いていたら開き直します）。Windows 11 では、スタートボタンを右クリックして「ターミナル」を選ぶのが簡単です。ターミナルが開いたら、次のように打ち込みます。</p>
 
 <pre>
-py install 3.14
+py install 3.15
 </pre>
 
-<p>これで Python 3.14 の最新安定版がインストールされるはずです。</p>
+<p>途中で PATH への追加などについて質問されたら、よくわからなければ y と答えておけばいいでしょう。終わったらターミナルを開き直して、次のように打ち込みます。</p>
 
-<p>あとは必要なパッケージをインストール・更新します。</p>
+<pre>
+python --version
+</pre>
+
+<p><code>Python 3.15.<i>x</i></code> と表示されれば完了です。</p>
+
+<h3>パッケージ</h3>
+
+<p>必要なパッケージをインストールします。例：</p>
 
 <pre>
 python -m pip install --upgrade pip
 python -m pip install numpy matplotlib pandas scipy jupyterlab
 </pre>
 
-<p>できればテキストエディタも入れておきましょう。<a href="https://code.visualstudio.com/">VS Code</a> がお薦めです。</p>
+<p>JupyterLab は次のようにして起動できます。</p>
 
-<p>コーディングエージェントを使うには Git も入れておきましょう：</p>
+<pre>
+python -m jupyterlab
+</pre>
+
+<h3>あると便利なもの</h3>
+
+<p>テキストエディタは <a href="https://code.visualstudio.com/">VS Code</a> がお薦めです。コーディングエージェントを使うには Git も入れておきましょう。</p>
 
 <pre>
 winget install --id Git.Git -e
 </pre>
 
-<h2>uv で Python をインストール</h2>
+<h3>補足（必要に応じてお読みください）</h3>
 
-<p>近ごろは <a href="https://docs.astral.sh/uv/">uv</a> というツールを使って Python とそのパッケージ群をインストールするのが流行りです。</p>
+<aside>
+<p>よく使うコマンド：</p>
+<ul>
+<li><code>py list</code>：インストールされている Python の一覧</li>
+<li><code>py install --update</code>：インストールされている Python の更新</li>
+<li><code>py -V:3.14</code>：バージョンを指定して起動</li>
+<li><code>py uninstall 3.14</code>：指定したバージョンのアンインストール</li>
+</ul>
+</aside>
 
-<p>uv をインストールするには、Mac や Linux ならターミナルに</p>
+<aside>
+<p><code>python</code> と打ち込んでも Microsoft Store が開くだけだったり、コマンドが見つからなかったりする場合は、スタートメニューで「アプリ実行エイリアスの管理」を検索して開き、Python 関係のものがオンになっているか確認します。オンになっていたら、いったんオフにしてからオンにしてみます。</p>
+<p>パッケージで追加された <code>jupyter</code> などのコマンドが見つからない場合は、<code>py install --refresh</code> と打ち込みます。</p>
+</aside>
 
-<pre>
-curl -LsSf https://astral.sh/uv/install.sh | sh
-</pre>
+<h2>Linux（WSL を含む）の場合</h2>
 
-<p>Windows なら PowerShell に</p>
+<p>たいていの Linux には、システムが使うための Python が入っています。例えば Ubuntu 26.04 LTS では Python 3.14、24.04 LTS では Python 3.12 です。これは OS の一部ですので、削除したり別バージョンに置き換えたりしてはいけません。<code>pip</code> で直接パッケージを入れようとしても “externally-managed-environment” というエラーになります。</p>
 
-<pre>
-winget install --id=astral-sh.uv -e
-</pre>
-
-<p>と打ち込みます。</p>
-
-<p>uv さえ入れば、Python のインストールは、ターミナルまたは PowerShell に次のように打ち込むだけです。</p>
-
-<pre>
-uv python install 3.14
-</pre>
-
-<p>詳しくは <a href="uv.html">uvを使おう</a> も参照してください。いろいろややこしいところはコーディングエージェントに任せましょう。</p>
-
-<h2>macOS に最初から入っている Python</h2>
-
-<p>macOS では、ターミナルに <code>xcode-select --install</code> と打ち込んでコマンドラインツールをインストールすると、universal binary の /usr/bin/python3 が入ります（現時点ではすでにサポート切れの Python 3.9.6）。</p>
-
-<h2>Homebrew によるインストール（Mac）</h2>
-
-<p><a href="https://brew.sh">Homebrew</a>（ホームブルー）というパッケージマネージャを使っているなら、ターミナルに <code>brew install python3</code> と打ち込めば、簡単に最新の Python が入ります。入るものは Python.org からインストールするものとほぼ同等ですが、まったく同じではありません（詳しくは <a href="https://docs.brew.sh/Homebrew-and-Python">Python — Homebrew Documentation</a> 参照）。</p>
-
-<h2>Google Colab を使う</h2>
-
-<p><a href="colab.html">こちら</a> をご覧ください。</p>
-
-<h2>Web ブラウザで Python を使う</h2>
-
-<p><a href="https://pyodide.org">Pyodide</a> は WebAssembly にポートされた Python インタープリタです。教育用には、これで十分です。<a href="https://pyodide.org/en/stable/console.html">こちら</a> でコンソール実行（REPL）できます。</p>
-
-<hr>
-
-<p>これ以降はあまり見直していないので古くなっているかもしれません。</p>
-
-<h2>AlmaLinux 9 でのインストール</h2>
+<p>Python 3.15 を使いたいなら <a href="uv.html">uv</a> を使うのが簡単です。システムの Python のままでよければ、<a href="venv.html">venv</a> で仮想環境を作って、その中にパッケージを入れます。Ubuntu の場合：</p>
 
 <pre>
-$ python3 --version
-Python 3.9.xx
+sudo apt install python3-venv
+python3 -m venv ~/myenv
+source ~/myenv/bin/activate
+pip install numpy matplotlib pandas scipy jupyterlab
 </pre>
 
-<p>サポート切れの Python 3.9.xx が入っています（もし入っていなければ <code>sudo dnf install python3</code>）。追加で pip を <code>sudo dnf install python3-pip</code> として入れます。あとは pip で必要なパッケージを入れます。</p>
+<p>Windows の中で Linux を使う WSL2 については、<a href="https://learn.microsoft.com/ja-jp/windows/wsl/install">Microsoft の説明</a> や <a href="../misc/221004.html">WindowsのWSL2でVS Codeを使って開発</a> をご覧ください。</p>
 
-<h2>（Windows）WSL2のUbuntuのPython</h2>
+<h2>パッケージの更新と安全</h2>
 
-<p>WSL2のUbuntuの入れ方については、<a href="../misc/221004.html">WindowsのWSL2でVS Codeを使って開発</a>をご覧ください。ちなみに、私はWindows側をほとんど使いませんので、マシンのメモリ16Gのうち12GをUbuntuで使いたいと思いました（デフォルトは半分の8Gになります）。そのため、Windows側のホームディレクトリ（C:\Users\ユーザ名）に <code>.wslconfig</code> というファイルを作り、次のように書き込んでおきました：</p>
+<p>以下、Windows では <code>python3</code> を <code>python</code> と読み替えてください。古くなったパッケージを見つけるには次のようにします。</p>
 
 <pre>
-[wsl2]
-memory=12GB
+python3 -m pip list --outdated
 </pre>
 
-<p>GPUのあるマシンなら、WindowsとWSL2で使える<a href="https://developer.nvidia.com/cuda/wsl">NVIDIAドライバ</a>を、Windows側でインストールしておきます。</p>
-
-<p>WSL2 の Ubuntu 20.04 には <code>python3</code> がすでに入っています。念のためアップグレード：</p>
+<p>自分で入れたものを更新するには、例えば次のようにします。</p>
 
 <pre>
-sudo apt update
-sudo apt upgrade
+python3 -m pip install --upgrade pandas
 </pre>
 
-<p><code>python3 --version</code> と打ち込むと Python 3.8.10 と表示されます。pip がないのでインストールします：</p>
+<p>自分で入れた覚えのないものは、他のパッケージが必要とするので入ったものです。これらを個別に更新すると依存関係を崩すことがありますので、特に必要がなければそのままにしておきます。依存関係が崩れていないかは <code>python3 -m pip check</code> で調べられます。</p>
+
+<p>古いパッケージの脆弱性にも注意しましょう。<code>pip-audit</code> というツールで、既知の脆弱性がないか調べられます。</p>
 
 <pre>
-sudo apt install python3-pip
-pip install --upgrade pip
-pip install matplotlib pandas jupyterlab
+python3 -m pip install pip-audit
+python3 -m pip_audit
 </pre>
 
-<p>これで <code>python3</code> や <code>ipython</code> が使えます。</p>
+<p>いろいろな用途のパッケージを一つの環境に入れていくと、必要なバージョンが食い違って困ることがあります。そうなったら、<a href="uv.html">uv</a> や <a href="venv.html">venv</a> で用途ごとに環境を分けましょう。</p>
 
-<p>Jupyter Lab を使う際には、あらかじめ使いたいブラウザを環境変数で設定しておきます。例：</p>
+<h2>インストールせずに使う</h2>
 
-<pre>
-export BROWSER="/mnt/c/Program Files/Google/Chrome/Application/chrome.exe"
-</pre>
+<ul>
+<li><a href="colab.html">Google Colaboratory</a>：Google のサーバで動く Jupyter Notebook 環境です。</li>
+<li><a href="https://jupyter.org/try-jupyter/lab/">JupyterLite</a>：Web ブラウザの中だけで動く JupyterLab です。</li>
+<li><a href="https://pyodide.org">Pyodide</a>：WebAssembly に移植された Python です。<a href="https://pyodide.org/en/stable/console.html">コンソール</a> ですぐに試せます。</li>
+<li><a href="https://bitarrow.eplang.jp">ビットアロー（Bit Arrow）</a>：学習用のオンラインプログラミング環境です。Python のほか、JavaScript、ドリトル、DNCL などが使えます。</li>
+</ul>
 
-<p>また、</p>
+<p>iPhone や iPad では、<a href="https://apps.apple.com/jp/app/carnets-jupyter/id1450994949">Carnets - Jupyter</a>（無料）や <a href="https://apps.apple.com/jp/app/pythonista-3/id1085978097">Pythonista 3</a>（有料）といったアプリがあります。</p>
 
-<pre>
-jupyter lab --generate-config
-</pre>
-
-<p>と打ち込むと、<code>~/.jupyter/jupyter_lab_config.py</code> という設定ファイルができますので、その中の</p>
-
-<pre>
-# c.ServerApp.use_redirect_file = True
-</pre>
-
-<p>というところを</p>
-
-<pre>
-c.ServerApp.use_redirect_file = False
-</pre>
-
-<p>と書き直します。これで、Ubuntu のシェルで <code>jupyter lab</code> と打ち込めば、Windows 側のブラウザが開いて Jupyter Lab が使えるはずです。</p>
-
-<h2>Kaggle の notebook (kernel) を使う</h2>
-
-<p>Jupyter Notebook が使えます。</p>
-
-<h2>Google Colab のようなサーバを立ち上げる</h2>
-
-<p>サーバ側に Python をインストールし、jupyter 等を入れておきます。サーバ側で <code>jupyter notebook --generate-config</code> を実行し、生成された <code>~/.jupyter/jupyter_notebook_config.py</code> を編集してリモートからの接続を許可します。</p>
-
-<pre>
-c.NotebookApp.allow_remote_access = True
-c.NotebookApp.ip = '*'
-c.NotebookApp.open_browser = False
-c.NotebookApp.port = 8888
-</pre>
-
-<p>パスワードを設定するには、Python で <code>from notebook.auth import passwd; passwd()</code> を実行し、パスワードを打ち込み、表示されるパスワードのハッシュを <code>~/.jupyter/jupyter_notebook_config.py</code> に記入します：</p>
-
-<pre>
-c.NotebookApp.password = 'sha1:0eced8e273ef:1ef78265e258e76cc0d01e60afcc8df50ea58f8d'
-</pre>
-
-<p>これで、サーバ側で、重要なものの入っていないディレクトリの中で <code>nohup jupyter notebook &amp;</code> を実行し、リモートのブラウザで <code>http://ホスト名:8888</code> をアクセスします。</p>
-
-<p>パスワードを設定しない場合は、jupyter 起動時に出るトークンを含んだ URL にアクセスします。</p>
-
-<p>このままではローカルユーザの権限ですべてのファイルにアクセスできてしまいますので、不特定多数の人に使ってもらう際には要注意です。</p>
-
-<p>もっと本格的にやるには <a href="https://jupyterhub.readthedocs.io/">JupyterHub</a> を立ち上げましょう。</p>
-
-<h2>Brython</h2>
-
-<p><a href="https://github.com/brython-dev/brython">Brython</a>（Browser Python）はWebブラウザの中で動くPython（つまりJavaScriptで実装したPython）です。自分のWebページ内で動かすことができます。<a href="https://github.com/brython-dev/brython">こちら</a>で試せます。</p>
-
-<p>東京書籍の <a href="https://tosho.high.proguru.jp">EduTown プログラミング</a> で使っているのも brython です。</p>
-
-<h2>その他の学習用環境</h2>
-
-<p><a href="https://jupyter.org">Jupyter</a> のサイトで Try it in your browser のボタンをクリックすることでも Jupyter Notebook が試せます。ほかにも、オンラインで種々の言語の実行環境を提供するサービスがいくつかあるようです。<a href="https://cocalc.com">CoCalc</a> とか <a href="https://repl.it">repl.it</a> とか <a href="http://codepad.org">codepad</a> とか <a href="https://ideone.com">ideone</a> とか。</p>
-
-<p>初心者の学習用に作られた<a href="https://bitarrow.eplang.jp">オンラインプログラミング環境　ビットアロー（Bit Arrow）</a>では、ブラウザ上で JavaScript、ドリトル、簡易C、DNCL、Python が使えます。Python はブラウザの JavaScript で実行することも、サーバ側の Python 3 を実行することもできます。後者の場合は <code>matplotlib</code> の最小限の機能も使えます。日本語 Python <a href="https://watayan.net/prog/PyPEN/">PyPEN</a> も実験中。</p>
-
-<p><a href="http://pypy.org">PyPy</a> という JavaScript の JIT コンパイラがあり、ブラウザ上で実行できます（お試しサイト <a href="https://pypyjs.org">pypyjs.org</a>）。グラフィックスはできないようです。</p>
-
-<p>QGIS（オープンソースのGISソフトウェア）にもPythonが含まれています。</p>
-
-<h2>スマホや電卓でPython</h2>
-
-<p>iOS/iPadOS に <a href="https://ish.app">iSH</a> という無料のアプリ（中身は Alpine Linux）を入れて</p>
-
-<pre>
-apk add python3 py3-pip
-</pre>
-
-<p>と入力すると python3 コマンドや pip コマンドが使えるようになります。最初はOSが許可を求めてきますので許可を与えます。その間に apk コマンドのほうはタイムアウトしてしまうことが多いため、エラーになったら上記コマンドを再度投入します（矢印キーを上にスワイプすると一つ前のコマンドに戻ります）。うまくいったら python3 と打ち込むと Python が起動します。たいへん便利です。残念ながら日本語は表示できません。</p>
-
-<p>ほかに、iOS用の <a href="https://apps.apple.com/jp/app/pythonista-3/id1085978097">Pythonista 3</a> というアプリ（有料）でPythonが使えます。</p>
-
-<p><a href="https://apps.apple.com/jp/app/carnets-jupyter/id1450994949">Carnets - Jupyter</a> というアプリ（無料）は iOS・iPadOS で動く Jupyter notebook 環境です。Python インタープリタも入っており、Numpy、Sympy、Matplotlib、Pandas などが含まれ、なんと <a href="https://twitter.com/hirax/status/1472530251712704524">OpenCV も使える</a> そうです。</p>
-
-<p>カシオの電卓 <a href="https://web.casio.jp/dentaku/fxcg50/">fx-CG50</a> などで MicroPython という Python のサブセットが使えるようです。</p>
 </main>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-08-24 13:49:06 JST</time></p>
+<p>Last modified: <time>2026-12-23 15:18:10 JST</time></p>
 </footer>
 </body>
 </html>

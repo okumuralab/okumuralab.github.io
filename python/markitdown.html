@@ -4,7 +4,7 @@
 <link rel="canonical" href="https://okumuralab.org/~okumura/python/markitdown.html">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MarkItDownで何でもMarkdownに変換</title>
+<title>MarkItDownでOffice文書などをMarkdownに変換</title>
 <link rel="stylesheet" href="style.css">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <script src="../js/copypre.js"></script>
@@ -16,31 +16,44 @@
 <a href="./">Python</a> &gt;
 </nav>
 
-<h1>MarkItDownで何でもMarkdownに変換</h1>
+<h1>MarkItDownでOffice文書などをMarkdownに変換</h1>
 
-<p><a href="https://github.com/microsoft/markitdown">MarkItDown</a> は2024年末に出たばかりのMicrosoft謹製のMarkdown変換ツールです。PDFやOffice文書だけでなく、画像、音声、HTML、CSV、JSON、XMLといったものをMarkdownに変換できるとのことです。</p>
+<p><a href="https://github.com/microsoft/markitdown">MarkItDown</a> はMicrosoft製のMarkdown変換ツールです。Word、PowerPoint、Excel、HTML、CSV、JSON、XML、EPUBなどをMarkdownに変換できます。PDFも扱えますが、後述のように日本語のPDFにはお勧めしません。</p>
 
-<p><code>pip install markitdown</code> で入ります。同時に、<code>beautifulsoup4</code>、<code>mammoth</code>、<code>markdownify</code>、<code>numpy</code>、<code>openpyxl</code>、<code>pandas</code>、<code>pathvalidate</code>、<code>pdfminer-six</code>、<code>puremagic</code>、<code>pydub</code>、<code>python-pptx</code>、<code>requests</code>、<code>speechrecognition</code>、<code>youtube-transcript-api</code> が（入っていなければ）インストールされます。</p>
+<p>コマンドとして使うなら <code>uv tool install 'markitdown[all]'</code>、Pythonから使うなら <code>pip install 'markitdown[all]'</code> で入ります。以前と違って、<code>[all]</code> を付けないと、PDFやOffice文書などの変換に必要なライブラリが入りません。必要なものだけ <code>'markitdown[docx,pptx,xlsx]'</code> のように指定することもできます。</p>
 
-<p>CLIツール <code>markitdown</code> がインストールされますので、通常は <code>markitdown ファイル名</code> と打ち込むだけで標準出力にMarkdown形式で出力されます（ファイル名を与えなければ標準入力からの入力になります）。ファイルに出力するには <code>markitdown ファイル名 > output.md</code> のようにリダイレクトします。</p>
+<p>通常は</p>
+
+<pre>
+markitdown test.docx -o test.md
+</pre>
+
+<p>のように使います。<code>-o</code> を付けなければ標準出力に出力されます。ファイル名を与えなければ標準入力からの入力になります。</p>
 
 <p>Pythonからの使い方は</p>
 
 <pre class="cell">
 from markitdown import MarkItDown
 
-markitdown = MarkItDown()
-result = markitdown.convert("test.xlsx")
-print(result.text_content)
+md = MarkItDown()
+result = md.convert("test.xlsx")
+print(result.markdown)
 </pre>
 
-<p>です。</p>
+<p>です。Excelの場合は、シートごとに見出しの付いた表になります。</p>
+
+<h2>PDFには使わないほうがよい</h2>
+
+<p>MarkItDown 0.1.10で日本語の2段組の論文を変換したところ、左右の段が一つの表の別々の列になってしまい、文章として読めませんでした。罫線のある簡単な表も、表として認識されませんでした。PDFには <a href="pymupdf.html">PyMuPDF</a> や <a href="docling.html">Docling</a> を使うほうがよいでしょう。</p>
+
+<h2>注意</h2>
+
+<p>画像の説明や音声の文字起こしには外部のサービスが使われます。機密のファイルを扱う際は注意してください。また、<code>convert()</code> はファイル名だけでなくURLも受け付けます。Webサービスなどで他人から受け取った文字列をそのまま渡すのは危険なので、ローカルファイルだけを扱うなら <code>convert_local()</code> を使います。</p>
 
 <hr>
-
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2024-12-15 11:15:17 JST</time></p>
+<p>Last modified: <time>2026-12-23 20:00:00 JST</time></p>
 </footer>
 </body>
 </html>

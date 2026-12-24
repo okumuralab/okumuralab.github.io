@@ -18,20 +18,51 @@
 
 <h1>pypdfium2でPDFを読む</h1>
 
-<p><a href="https://github.com/pypdfium2-team/pypdfium2">pypdfium2</a> は比較的新しいPDFライブラリです。<code>pip install pypdfium2</code> で入ります。</p>
+<p><a href="https://github.com/pypdfium2-team/pypdfium2">pypdfium2</a> は、Google Chromeでも使われているPDFライブラリ <a href="https://pdfium.googlesource.com/pdfium/">PDFium</a> のPythonバインディングです。<code>pip install pypdfium2</code> で入ります。ほかに何もインストールする必要がなく、高速で、ライセンスも緩い（Apache-2.0/BSD-3-Clause）ので、PDFからテキストを取り出すだけなら最初に試すとよいと思います。</p>
 
-<p>Pythonライブラリですが、コマンド <code>pypdfium2</code> も入ります。</p>
+<pre class="cell">
+import pypdfium2 as pdfium
+
+with pdfium.PdfDocument("example.pdf") as pdf:
+    for page in pdf:
+        text = page.get_textpage().get_text_range()
+        print(text.replace("\r\n", "\n"))
+</pre>
+
+<p>PDFiumは改行をCRLFで返すので、LFに直しています。</p>
+
+<p>日本語の2段組の論文も正しい順序で読めました。upLaTeX + dvipdfmx で作ったPDFのように <a href="pypdf.html">pypdf</a> では文字化けするものも読めます。縦書きは、うまく読めるものと、行の順序が乱れるものがありました。見出しや表の構造は得られないので、必要なら <a href="pymupdf.html">PyMuPDF</a> や <a href="docling.html">Docling</a> でMarkdownにします。</p>
+
+<p>ページを画像にすることもできます。こちらは <code>pip install pillow</code> も必要です。300dpiのPNGにする例：</p>
+
+<pre class="cell">
+import pypdfium2 as pdfium
+
+with pdfium.PdfDocument("example.pdf") as pdf:
+    for i, page in enumerate(pdf, start=1):
+        page.render(scale=300/72).to_pil().save(f"page-{i:03}.png")
+</pre>
+
+<p>コマンド <code>pypdfium2</code> も入ります。</p>
 
 <pre>
 pypdfium2 extract-text example.pdf >example.txt
 </pre>
 
-<p>とすればPDFからテキストが抽出できます。</p>
+<p>とすればPDFからテキストが抽出できます（ページの区切りに <code># Page 1</code> のような行が入ります）。ただし、このコマンドは主にテスト用で、仕様が変わることがあるとのことです。</p>
+
+<h2>文字情報のないPDF</h2>
+
+<p>スキャンしただけのPDFからは、このページの方法では文字が取れません。日本語なら、国立国会図書館の <a href="https://github.com/ndl-lab/ndlocr-lite">NDLOCR-Lite</a> が、GPUなしで動き、縦書きも読めて便利です。<code>uv tool install ndlocr-lite</code> で入ります（初回実行時に約157MBのモデルがダウンロードされます）。入力は画像なので、上の方法でPNGにしてから、それらを入れたフォルダを指定します。</p>
+
+<pre>
+ndlocr-lite --sourcedir images --output result
+</pre>
 
 <hr>
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2024-11-11 17:21:28 JST</time></p>
+<p>Last modified: <time>2026-12-23 20:00:00 JST</time></p>
 </footer>
 </body>
 </html>

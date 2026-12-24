@@ -18,43 +18,64 @@
 
 <h1>PopplerでPDFを読む</h1>
 
-<p><a href="https://poppler.freedesktop.org">Poppler</a> はPDF操作のためのライブラリで、これをPythonから使えるようにしたのが <a href="https://pypi.org/project/python-poppler/">python-poppler</a> ライブラリである。<code>pip install python-poppler</code> で入る。</p>
+<p><a href="https://poppler.freedesktop.org">Poppler</a> はPDFを表示・操作するためのライブラリである。付属のコマンド <code>pdftotext</code> を使えば、PDFからテキストを取り出せる。Macなら <code>brew install poppler</code>、Ubuntuなら <code>sudo apt install poppler-utils</code> で入る。</p>
 
-<div class="note">
-<p>conda の場合は <code>brew install poppler cmake</code>、<code>conda install poppler</code>、<code>pip install --no-deps python-poppler</code> で入った。</p>
-</div>
-
-<p>ローカルのPDFファイルを読んでテキスト化する：</p>
-
-<pre class="cell">
-import poppler
-
-pdf = poppler.load_from_file("test.pdf")
-for i in range(pdf.pages):
-    p = pdf.create_page(i)
-    print(p.text())
+<pre>
+pdftotext example.pdf
 </pre>
 
-<p>URLで指定されたPDFファイルを読んでテキスト化する：</p>
+<p>とすれば <code>example.txt</code> ができる。出力ファイル名を <code>-</code> にすると標準出力に出る。表のように位置関係を保ちたいときは <code>-layout</code> を付ける。ページを限るには <code>-f 3 -l 5</code>（3〜5ページ）のようにする。</p>
+
+<p>Pythonからは、このコマンドを呼び出すのが簡単である：</p>
 
 <pre class="cell">
+import subprocess
+
+def pdftotext(path, *options):
+    r = subprocess.run(["pdftotext", *options, path, "-"],
+                       capture_output=True, encoding="utf-8", check=True)
+    return r.stdout
+
+text = pdftotext("test.pdf", "-layout")
+pages = text.removesuffix("\f").split("\f")  # ページごとに分ける
+print(pages[0])
+</pre>
+
+<p>URLで指定されたPDFファイルを、ファイルに保存せずに読むこともできる：</p>
+
+<pre class="cell">
+import subprocess
 import requests
-import poppler
 
 r = requests.get("https://example.org/test.pdf")
-pdf = poppler.load_from_data(r.content)
-for i in range(pdf.pages):
-    p = pdf.create_page(i)
-    print(p.text())
+r.raise_for_status()
+p = subprocess.run(["pdftotext", "-", "-"], input=r.content,
+                   capture_output=True, check=True)
+print(p.stdout.decode("utf-8"))
 </pre>
 
-<p>PDFスクレイピングにはほかに <a href="https://github.com/pdfminer/pdfminer.six">pdfminer.six</a> や <a href="https://github.com/jsvine/pdfplumber">pdfplumber</a> などさまざまなツールがある。<a href="https://qiita.com/barobaro">@barobaro</a> さんの記事、<a href="https://imabari.hateblo.jp">IMABARI ZINE</a> さんの記事、<a href="https://acro-engineer.hatenablog.com/entry/2024/09/11/120000">PythonでPDFからテキスト/表情報の抽出精度を比較してみた</a>など参照。</p>
+<p>Popplerにはほかに、PDFの情報を表示する <code>pdfinfo</code>、フォントを調べる <code>pdffonts</code>、ページを画像にする <code>pdftoppm</code>、埋め込まれた画像を取り出す <code>pdfimages</code> などのコマンドがある。</p>
+
+<div class="note">
+<p>以前ここで紹介していた <a href="https://pypi.org/project/python-poppler/">python-poppler</a> は、2023年4月の0.4.1を最後に更新されておらず、2026年12月現在、Python 3.13とPoppler 26.12.0（Homebrew）の組合せではビルドに失敗した。コマンドを呼び出さずにライブラリとして使いたいなら、<a href="https://pypi.org/project/pdftotext/">pdftotext</a>（<code>pip install pdftotext</code>、要Poppler）や <a href="pypdfium2.html">pypdfium2</a> がある。</p>
+</div>
+
+<p>表を取り出したいときは <a href="https://github.com/jsvine/pdfplumber">pdfplumber</a> が便利である（<code>pip install pdfplumber</code>）：</p>
+
+<pre class="cell">
+import pdfplumber
+
+with pdfplumber.open("test.pdf") as pdf:
+    for page in pdf.pages:
+        for table in page.extract_tables():
+            for row in table:
+                print(row)
+</pre>
 
 <hr>
-
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2024-09-15 17:40:30 JST</time></p>
+<p>Last modified: <time>2026-12-23 20:00:00 JST</time></p>
 </footer>
 </body>
 </html>

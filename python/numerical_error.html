@@ -171,7 +171,7 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
   <li>2026-12-14に報告: <a href="https://github.com/scipy/scipy/issues/27180">BUG: stats.multiscale_graphcorr: p-value is biased low when the data have ties, even as reps grows</a></li>
   <li>2026-12-14に報告: <a href="https://github.com/neurodata/hyppo/issues/461">perm_test: p-value is biased low when the data have ties, because tied null statistics are not counted</a></li>
   <li>2026-12-15に報告: <a href="https://github.com/scipy/scipy/issues/27200">BUG: stats.permutation_test, monte_carlo_test: p-value is 0 when the observed statistic is infinite</a></li>
-  <li>2026-12-15に報告: <a href="https://github.com/scipy/scipy/issues/27201">BUG: stats.fisher_exact: p-value for R x C tables is biased low because tied tables are not counted</a></li>
+  <li>2026-12-15に報告: <a href="https://github.com/scipy/scipy/issues/27201">BUG: stats.fisher_exact: p-value for R x C tables is biased low because tied tables are not counted</a> これに対して <a href="https://github.com/scipy/scipy/pull/27209">susmita9878さんのPR</a> で議論が続いています。</li>
 </ul>
 
 <p>この問題とは少し違いますが、次のようなバグも見つかりました。</p>
@@ -202,7 +202,7 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
 <p>Rについても：</p>
 
 <ul>
-  <li>2026-12-17にRのEMTについてメールで報告: <code>pObs + epsilon</code> は <code>pObs * (1 + epsilon)</code> とするべき --- 同日Menzelさんから返事あり</li>
+  <li>2026-12-17にRのEMTについてメールで報告: <code>pObs + epsilon</code> は <code>pObs * (1 + epsilon)</code> とするべき --- 同日Menzelさんから返事あり。23日のメールによればEMT 1.3.3で対応したとのこと。</li>
   <li>2026-12-17に報告: <a href="https://github.com/kerguler/Barnard/issues/2">Numerical error in barnard.test()</a></li>
   <li>2026-12-17に報告: <a href="https://github.com/mariarizzo/energy/issues/11">Incorrect p-values in dcov.test and dcor.test due to rounding errors</a></li>
   <li>2026-12-17にRのExactMultinomについてメールで報告</li>
@@ -212,7 +212,7 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-19 07:59:24 JST</time></p>
+<p>Last modified: <time>2026-12-24 06:47:10 JST</time></p>
 </footer>
 </body>
 </html>

@@ -18,9 +18,13 @@
 
 <h1>Apache Parquet（データ形式）</h1>
 
-<p>Apache（アパッチ）の <a href="https://parquet.apache.org">Parquet</a>（パルケ）は効率の良いデータ格納形式です。フランス語 <span lang="fr">parquet [paʀ-kε]</span> は床の<a href="https://ja.wikipedia.org/wiki/%E5%AF%84%E6%9C%A8%E5%BC%B5%E3%82%8A">寄せ木張り</a>のことです。Parquetのマークがそれを表しています。英語（フランス語）でしゃべるなら「パルケ」より「ぱぁケー」と発音すれば通じやすいと思います。</p>
+<h2>Parquetとは</h2>
 
-<p>Parquetファイルはバイナリで、CSVと違って各列のデータ型も保存されます。必要な列だけ読むこともできます。圧縮によりファイルサイズが小さくなります。Pythonや <a href="../stat/parquet.html">R</a> を含むさまざまな環境で読み書きできます。</p>
+<p>Apache（アパッチ）の <a href="https://parquet.apache.org">Parquet</a>（パルケ）は効率の良いデータ格納形式です。フランス語 <span style="font-family: 'Times New Roman', Times, 'Liberation Serif', 'DejaVu Serif', serif">parquet [paʀ-kε]</span> は床の<a href="https://ja.wikipedia.org/wiki/%E5%AF%84%E6%9C%A8%E5%BC%B5%E3%82%8A">寄せ木張り</a>のことです。Parquetのマークがそれを表しています。英語（フランス語）でしゃべるなら「パルケ」より「ぱぁケー」と発音すれば通じやすいと思います。</p>
+
+<p>Parquetファイルはバイナリで、CSVと違って各列のデータ型も保存されます。浮動小数点数も精度を落とすことなく保存できます。必要な列だけ読むこともできます。圧縮によりファイルサイズが小さくなります。Pythonや <a href="../stat/parquet.html">R</a> を含むさまざまな環境で読み書きできます。</p>
+
+<h2>pandasでの読み書き</h2>
 
 <p>pandasではParquetファイルの読み書きに <a href="https://arrow.apache.org/docs/python/">PyArrow</a> を使いますので、pandas以外にPyArrowもインストールが必要です（<code>pip install pyarrow</code>）。</p>
 
@@ -55,9 +59,9 @@ df.to_parquet("filename.parquet", index=False,
               compression="zstd", compression_level=5)
 </pre>
 
-<aside>
 <p>デフォルトの圧縮方式 <a href="https://github.com/google/snappy">snappy</a> は、あまり聞かない名前ですが、LZ77型のデータ圧縮で、後段のエントロピー符号化がないものです。高速ですが圧縮率は高くありません。<code>zstd</code> がお薦めです。</p>
-</aside>
+
+<h2>Polarsでの読み書き</h2>
 
 <p><a href="polars.html">Polars</a> で読むには <a href="https://docs.pola.rs/api/python/stable/reference/api/polars.read_parquet.html">read_parquet</a> を使います。</p>
 
@@ -78,13 +82,114 @@ df.write_parquet("filename.parquet")
 
 <p>こちらもオプション <code>use_pyarrow=True</code> でC++のPyArrowを使います。圧縮は <code>compression="zstd"</code> がデフォルトですが、<code>snappy</code>、<code>gzip</code>、<code>brotli</code>、<code>lz4</code>、<code>uncompressed</code> が使えます。<code>compression_level=整数</code> で圧縮レベルを指定できます。gzipは0〜9（デフォルト6）、brotliは0〜11（デフォルト1）、zstdは1〜22（デフォルト3）です。</p>
 
+<h2>行グループ</h2>
+
+<p>Parquetでは、必要な列だけ読めるだけでなく、大量のデータの必要な行だけ読むこともできます。</p>
+
+<p><a href="query.html">pandasによるクエリ</a> や <a href="polars.html">Polars</a> で、全国の都道府県別人口のCSVファイルから東京都の人口を求めました。CSVでは、最後の行にも「東京」と書いてあるかもしれませんので、最後まで調べる必要があります。</p>
+
+<p>実は、Parquetは表全体を列ごとに並べるのではなく、まず何行かずつの<a href="https://parquet.apache.org/docs/file-format/">行グループ</a>（row group）に分け、各行グループの中で列ごとにデータを並べています。行グループごとに各列の最小値・最大値なども記録できます。</p>
+
+<p>この人口データはわずか47行ですので、そのままでは一つの行グループになってしまいます。実験のため、わざと10行ずつに分けて書き出します。pandasなら次のようにします。</p>
+
+<pre class="cell">
+import pandas as pd
+
+URL = "https://okumuralab.org/~okumura/stat/data/pop2022.csv"
+df = pd.read_csv(URL, dtype={"番号": str})
+df.to_parquet("pop2022.parquet", index=False, row_group_size=10)
+</pre>
+
+<p>Polarsなら次のようにします。どちらか一方で書き出せば、どちらでも読めます。</p>
+
+<pre class="cell">
+import polars as pl
+
+URL = "https://okumuralab.org/~okumura/stat/data/pop2022.csv"
+df = pl.read_csv(URL, schema_overrides={"番号": pl.String})
+df.write_parquet("pop2022.parquet", row_group_size=10)
+</pre>
+
+<p>どんな具合に分かれたか、PyArrowでファイルのメタデータを調べてみましょう。最初の2列は「番号」と「都道府県」です。</p>
+
+<pre class="cell">
+import pyarrow.parquet as pq
+
+m = pq.read_metadata("pop2022.parquet")
+for i in range(m.num_row_groups):
+    g = m.row_group(i)
+    a = g.column(0).statistics
+    b = g.column(1).statistics
+    print(g.num_rows, a.min, a.max, b.min, b.max)
+</pre>
+
+<pre>
+10 01 10 北海道 青森
+10 11 20 千葉 長野
+10 21 30 三重 静岡
+10 31 40 山口 鳥取
+7 41 47 佐賀 鹿児島
+</pre>
+
+<p>左から、行数、「番号」の最小値・最大値、「都道府県」の最小値・最大値です。東京都の番号は <code>"13"</code> ですから、上から2番目の行グループ（11〜20）だけ調べればよいことがわかります。残りの37行は調べる必要がありません。</p>
+
+<p>pandas（PyArrow）では、<a href="https://pandas.pydata.org/docs/reference/api/pandas.read_parquet.html">read_parquet</a> の <code>filters</code> で条件を指定します。「番号」は条件に使いますが、結果には「男」「女」の2列だけあれば十分です。</p>
+
+<pre class="cell">
+import pandas as pd
+
+tokyo = pd.read_parquet("pop2022.parquet", columns=["男", "女"],
+                        filters=[("番号", "==", "13")])
+print((tokyo["男"] + tokyo["女"]).item())  # 13794933
+</pre>
+
+<p>Polarsでは、<code>read_parquet()</code> で全部読んでから <code>filter()</code> するのではなく、<a href="https://docs.pola.rs/api/python/stable/reference/api/polars.scan_parquet.html">scan_parquet</a> を使って遅延評価します。</p>
+
+<pre class="cell">
+import polars as pl
+
+q = (
+    pl.scan_parquet("pop2022.parquet")
+    .filter(pl.col("番号") == "13")
+    .select(計=pl.col("男") + pl.col("女"))
+)
+print(q.collect().item())  # 13794933
+</pre>
+
+<p>ほんとうに一つの行グループしか読まなかったのでしょうか。次のようにしてもう一度実行してみます。</p>
+
+<pre class="cell">
+with pl.Config(verbose=True):
+    tokyo = q.collect()
+</pre>
+
+<p>たくさん出てくるメッセージの中に、次のような行が見つかります（Polars 2.2.0）。</p>
+
+<pre>
+[ParquetFileReader]: Predicate pushdown: reading 1 / 5 row groups
+</pre>
+
+<p>では、番号でなく名前で探すとどうなるでしょうか。pandasなら <code>filters=[("都道府県", "==", "東京")]</code> とします。Polarsなら上の <code>.filter(pl.col("番号") == "13")</code> を <code>.filter(pl.col("都道府県") == "東京")</code> に変えて、もう一度試してみてください。</p>
+
+<pre>
+[ParquetFileReader]: Predicate pushdown: reading 5 / 5 row groups
+</pre>
+
+<p>答えは同じですが、今度は全部の行グループが読み込みの対象になりました。先ほどの最小値・最大値を見てください。文字コード順で比べると、「東京」は「北海道」と「青森」の間にも、「千葉」と「長野」の間にも入ります。残りの三つも同様です。これではどの行グループも読み飛ばせません。</p>
+
+<p>つまり、最小値・最大値を使って「東京がある」ところを探すというより、「東京がない」とわかるところを飛ばすわけです。</p>
+
+<p>このファイルはもともと番号順に並んでいたので、番号で探すとうまくいったわけです。例えば何年分もの観測データから特定の期間だけ取り出すことが多いなら、書き出す前に日付順に並べておくとよさそうです（pandasなら <code>df = df.sort_values("日付")</code>、Polarsなら <code>df = df.sort("日付")</code>）。</p>
+
+<p>行グループを小さくすれば、もっと細かく読み飛ばせますが、その分、管理する情報が増えます。<code>row_group_size</code> を省略すると、<a href="https://arrow.apache.org/docs/python/generated/pyarrow.parquet.write_table.html">PyArrow</a> を使うpandasでは1グループ最大1048576行（2の20乗）、Polars 2.2.0の標準の書き出しでは<a href="https://github.com/pola-rs/polars/blob/08b2814ce6386c0efe0fea512912353f42a8b7b6/crates/polars-stream/src/nodes/io_sinks/writers/parquet/mod.rs#L102-L125">122880行を目安</a>に分けられます。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-12-20 20:20:57 JST</time>
+Last modified: <time>2026-12-23 10:49:14 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

@@ -61,7 +61,7 @@ type(df)
 </pre>
 
 <pre>
-pandas.core.frame.DataFrame
+pandas.DataFrame
 </pre>
 
 <p>最大表示行数・列数を調べたり変えたりしたいときは <code>pd.options.display.max_rows</code>、<code>pd.options.display.max_columns</code> を見たり代入したりします。</p>
@@ -89,13 +89,13 @@ pandas.core.frame.DataFrame
 <p>これ以外の欠測値用文字列が必要なときは <code>na_values</code> と <code>keep_default_na</code>（デフォルトは <code>True</code>）で指定できます。空欄だけを欠測値としたい場合は次のようにします：</p>
 
 <pre>
-df = pd.read_csv("finename.csv", na_values="", keep_default_na=False)
+df = pd.read_csv("filename.csv", na_values="", keep_default_na=False)
 </pre>
 
 <p>文字データの際には <code>keep_default_na=False</code> とするのが安全のようです（→ <a href="https://zenn.dev/mierune/articles/014c283ecd2be6">Pandasで「野根（None）」という地名が欠損値（NaN）になってしまった話</a>）。</p>
 
 <div class="note">
-<p>以下の記述について、いま確認したら、結果は <code>0.0</code> つまり誤差は出ませんでした。改善されたのでしょう。念のため残しておきます：</p>
+<p>以下は古い版の pandas の話です。今は結果は <code>0.0</code> つまり誤差は出ません。<code>float_precision</code> オプションは、どれを指定しても同じ変換処理になり、pandas 3.1 で非推奨になりました（指定すると警告が出ます）。念のため残しておきます：</p>
 <blockquote>  
 <p>10進で切りの良い値なのに微妙な誤差が入ることがあります。例：</p>
 <pre>
@@ -111,15 +111,15 @@ df.A[0] - 1258.477    # -2.2737367544323206e-13
 
 <h3>Excel ファイルの読み込み</h3>
 
-<p>pandas の <a href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.read_excel.html">read_excel()</a> を使うのが簡単です<del>が、<a href="201212.html">xlrd パッケージが xlsx 非対応になった</a>ため、注意が必要です</del>。あらかじめ xlrd と openpyxl パッケージを <code>pip install xlrd openpyxl</code> などとしてインストールしておきます。</p>
+<p>pandas の <a href="https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.read_excel.html">read_excel()</a> を使うのが簡単です。読み込みのエンジンはいくつかありますが、xlsx も xls も ods も読める calamine が便利です。あらかじめ <code>pip install python-calamine</code> などとしてインストールしておきます。</p>
 
 <pre>
-df = pd.read_excel("filename.xlsx") # xlsも読める
+df = pd.read_excel("filename.xlsx", engine="calamine") # xlsも読める
 </pre>
 
-<p>pandas によるファイル読み込みの全般については <a href="https://pandas.pydata.org/pandas-docs/stable/user_guide/io.html">pandas の IO Tools</a> のページをご覧ください。</p>
+<p><code>engine</code> を指定しなければ、xlsx には openpyxl、xls には xlrd が使われます（それぞれインストールが必要です）。ただし、pandas 3.1 で xlrd エンジンは非推奨になり、xlsx のデフォルトも将来 calamine に変わる予定です。なお、xlrd は<a href="201212.html">2020年12月に xlsx 非対応になりました</a>。</p>
 
-<p>xlsx の読み込みは、ほかに <a href="https://github.com/PydPiper/pylightxl">pylightxl</a> という軽量なライブラリがあります。</p>
+<p>pandas によるファイル読み込みの全般については <a href="https://pandas.pydata.org/pandas-docs/stable/user_guide/io.html">pandas の IO Tools</a> のページをご覧ください。</p>
 
 <h2>DataFrame の操作</h2>
 
@@ -134,10 +134,10 @@ df.columns  # 各列の名前
 df.dtypes   # 各列の名前とデータ型を表示
 df.index    # 行の名前（デフォルトでは 0 から始まる行番号）
 df.describe() # 記述統計量を表示
-df.to_latex() # LaTeXのtabular形式に変換
+df.to_latex() # LaTeXのtabular形式に変換（jinja2が必要）
 df1 = df.dropna() # 欠測値のある行を外す
 df1 = df.fillna(0) # 欠測値を0で置き換える
-df1 = df.fillna(method="ffill") # 欠測値を直前の行で置き換える
+df1 = df.ffill() # 欠測値を直前の行で置き換える（fillna(method="ffill") は廃止）
 df["A"] = df["A"].apply(float)  # 列の各要素に関数（ここでは <code>float()</code>）を適用
 </pre>
 
@@ -153,14 +153,12 @@ pd.crosstab(df['列名1'], df['列名2']) # クロス集計
 </pre>
 
 <div class="note">
-<p>場合によっては <code>df.groupby("...").sum()</code> のようなコードは <code>df.groupby("...").sum(numeric_only=True)</code> にしないと警告が出るようになりました。</p>
+<p>数値以外の列がある場合は、<code>df.groupby("...").mean(numeric_only=True)</code> のように <code>numeric_only=True</code> を付けます。付けないと、文字列の列は <code>mean()</code> ではエラーになり、<code>sum()</code> では文字列が連結されてしまいます。</p>
 </div>
 
 <h2>データ型の指定</h2>
 
-<p>この節については、いしおさんのブログ<a href="https://ishitonton.hatenablog.com/entry/2019/01/04/190748">DataFrameのメモリサイズを節約する</a>が参考になります。</p>
-
-<p>例えば <a href="../stat/data/shinjuku.csv">shinjuku.csv</a> というCSVファイルを読み込むとしましょう。</p>
+<p>例えば <a href="../stat/data/shinjuku.csv">shinjuku.csv</a> というCSVファイルを読み込むとしましょう（以下のサイズは pandas 3.1.2 での値です。文字列の扱いが変わったため、pandas 2 以前ではもっと大きくなります）。</p>
 
 <pre>
 import matplotlib.pyplot as plt
@@ -170,7 +168,7 @@ import sys
 url = "<span class="dirurl">https://okumuralab.org/~okumura/</span>stat/data/shinjuku.csv"
 df1 = pd.read_csv(url)
 df1.shape           # (25705, 4)
-sys.getsizeof(df1)  # 2493489
+sys.getsizeof(df1)  # 1234004
 </pre>
 
 <p><code>df1.head()</code> の結果は次のようになります：</p>
@@ -189,7 +187,7 @@ sys.getsizeof(df1)  # 2493489
 <pre>
 df2 = pd.read_csv(url, index_col='datetime')
 df2.shape           # (25705, 3)
-sys.getsizeof(df2)  # 2493409
+sys.getsizeof(df2)  # 1233872
 </pre>
 
 <p>サイズの節約にはなりませんでした。<code>df2.head()</code> は次のようになります：</p>
@@ -204,12 +202,12 @@ datetime
 2011/03/01 04:00  0.0363  0.0321  0.0342
 </pre>
 
-<p>日付が文字列で読み込まれてしまうのがサイズを大きくする原因です。日時データは <code>parse_dates</code> に指定して、pandasの64ビットの「Timestamp」型にします。この型は1970年元旦を起点としたナノ秒単位の整数で、1677年から2262年まで使えます（<code>pd.Timestamp.min</code>、<code>pd.Timestamp.max</code>）。残りの列は特に何もする必要はないのですが、ここではメモリが逼迫していると仮定して、32ビットの浮動小数点型にしてみます：</p>
+<p>日付が文字列で読み込まれてしまうのがサイズを大きくする原因です。日時データは <code>parse_dates</code> に指定して、pandasの64ビットの「Timestamp」型にします。この型は1970年元旦を起点とした整数です。以前はナノ秒単位で、1677年から2262年までしか使えませんでしたが（<code>pd.Timestamp.min</code>、<code>pd.Timestamp.max</code>）、pandas 3 では文字列から読み込むとマイクロ秒単位（<code>datetime64[us]</code>）になり、西暦1年や3000年なども扱えます。残りの列は特に何もする必要はないのですが、ここではメモリが逼迫していると仮定して、32ビットの浮動小数点型にしてみます：</p>
 
 <pre>
 df3 = pd.read_csv(url, index_col='datetime', parse_dates=['datetime'],
                   dtype={'max':'float32', 'min':'float32', 'avg':'float32'})
-sys.getsizeof(df3)  # 514124
+sys.getsizeof(df3)  # 514132
 </pre>
 
 <p>列指定は番号でもかまいません：</p>
@@ -217,17 +215,17 @@ sys.getsizeof(df3)  # 514124
 <pre>
 df4 = pd.read_csv(url, index_col=0, parse_dates=[0],
                   dtype={1:'float32', 2:'float32', 3:'float32'})
-sys.getsizeof(df4)  # 514124
+sys.getsizeof(df4)  # 514132
 </pre>
 
 <p>インデックス以外の列指定が同じなら、次のようにしてもかまいません：</p>
 
 <pre>
 df5 = pd.read_csv(url, index_col=0, parse_dates=[0], dtype='float32')
-sys.getsizeof(df5)  # 514124
+sys.getsizeof(df5)  # 514132
 </pre>
 
-<p>データ型としては、符号付き整数 <code>'int8'</code>、<code>'int16'</code>、<code>'int32'</code>、<code>'int64'</code>、符号なし整数 <code>'uint8'</code>、<code>'uint16'</code>、<code>'uint32'</code>、<code>'uint64'</code>、浮動小数点型 <code>'float16'</code>、<code>'float32'</code>、<code>'float64'</code>、<code>'float128'</code>、論理型 <code>'bool'</code>（<code>True</code> または <code>False</code>）などが使えるはずです。次のような簡単なプログラムで確認できます：</p>
+<p>データ型としては、符号付き整数 <code>'int8'</code>、<code>'int16'</code>、<code>'int32'</code>、<code>'int64'</code>、符号なし整数 <code>'uint8'</code>、<code>'uint16'</code>、<code>'uint32'</code>、<code>'uint64'</code>、浮動小数点型 <code>'float16'</code>、<code>'float32'</code>、<code>'float64'</code>、<code>'float128'</code>（環境によっては使えません）、論理型 <code>'bool'</code>（<code>True</code> または <code>False</code>）などが使えるはずです。次のような簡単なプログラムで確認できます：</p>
 
 <pre>
 from io import StringIO
@@ -255,7 +253,7 @@ df.to_csv("filename.csv", index=False, encoding="utf_8_sig", lineterminator="\r\
 
 <p>データが10進で切りの良い値でも、微妙な誤差が入ることがあります。例えばオプション <code>float_format="%.14g"</code> を付けて、わざと精度を落として書き込むといった対策がありそうです。</p>
 
-<p>Excel形式での書き出しは <code>pandas.DataFrame.to_excel()</code> です。エンジンは openpyxl または xlsxwriter が指定できます。前者のほうが多機能のようです。あらかじめ <code>pip install openpyxl</code> などと打ち込んでインストールしておきます。</p>
+<p>Excel形式での書き出しは <code>pandas.DataFrame.to_excel()</code> です。エンジンは openpyxl または xlsxwriter が指定できます。前者は既存のファイルの読み書きもできます。後者は書き出し専用ですが、書式やグラフの機能が豊富です。あらかじめ <code>pip install openpyxl</code> などと打ち込んでインストールしておきます。</p>
 
 <pre>
 df.to_excel("filename.xlsx")
@@ -269,7 +267,7 @@ df.to_json()  #==&gt; '{"A":{"0":1,"1":2},"B":{"0":1.5,"1":2.5}}'
 df.to_json(orient="records")
 #==&gt; '[{"A":1,"B":1.5},{"A":2,"B":2.5}]'
 df.to_json(orient="records", lines=True)
-#==&gt; '{"A":1,"B":1.5}\n{"A":2,"B":2.5}'
+#==&gt; '{"A":1,"B":1.5}\n{"A":2,"B":2.5}\n'
 df.to_json('hoge.jsonl', orient="records", lines=True) # ファイルに出力
 </pre>
 
@@ -279,7 +277,7 @@ df.to_json('hoge.jsonl', orient="records", lines=True) # ファイルに出力
 df = pd.read_json('hoge.jsonl', orient='records', lines=True)
 </pre>
 
-<p>ちなみに、JSONファイルの操作には <a href="https://stedolan.github.io/jq/">jq</a> が便利です（MacならHomebrewで入れられます）。</p>
+<p>ちなみに、JSONファイルの操作には <a href="https://jqlang.org/">jq</a> が便利です（MacならHomebrewで入れられます）。</p>
 
 <p>DataFrame を dict 形式にするには：</p>
 
@@ -295,6 +293,8 @@ json.dumps(df.to_dict(orient="list"), separators=(',', ':'))
 <p>いったん dict 形式になれば、JSON ファイルへの書き出し・読み込みは次のようにできます：</p>
 
 <pre>
+hoge = df.to_dict(orient="list")
+
 with open('hoge.json', 'w', encoding='utf-8') as f:
     json.dump(hoge, f)
 
@@ -302,7 +302,7 @@ with open('hoge.json', encoding='utf-8') as f:
     hoge = json.load(f)
 </pre>
 
-<p>この <a href="https://docs.python.org/3/library/functions.html#open"><code>open()</code></a> はPython標準の関数で、文字コード <code>encoding</code> はシステム依存です（Python 3.11以降では <a href="https://docs.python.org/3/library/locale.html#locale.getencoding"><code>locale.getencoding()</code></a> で調べられます。Windows日本語環境では <code>'cp932'</code>、それ以外ではだいたい <code>'UTF-8'</code> です）。</p>
+<p>この <a href="https://docs.python.org/3/library/functions.html#open"><code>open()</code></a> はPython標準の関数で、文字コード <code>encoding</code> のデフォルトは、Python 3.15 以降では UTF-8 です（<a href="https://peps.python.org/pep-0686/">PEP 686</a>）。Python 3.14 以前ではシステム依存で（Python 3.11以降では <a href="https://docs.python.org/3/library/locale.html#locale.getencoding"><code>locale.getencoding()</code></a> で調べられます）、Windows日本語環境では <code>'cp932'</code>、それ以外ではだいたい <code>'UTF-8'</code> です。古い版でも動くように、<code>encoding='utf-8'</code> を明示しておくのが安全です。</p>
 
 <h2>全部メモリに入れないで処理する</h2>
 
@@ -311,7 +311,7 @@ with open('hoge.json', encoding='utf-8') as f:
 <pre>
 import csv
 
-with open('file.csv', encoding='utf-8') as f:
+with open('file.csv', encoding='utf-8', newline='') as f:
     reader = csv.reader(f)
     for row in reader:
         print(row)
@@ -326,15 +326,12 @@ for chunk in df:
     print(chunk.head())
 </pre>
 
-<h2>並列処理</h2>
-
-<p><a href="https://modin.readthedocs.io">Modin</a> を使えば、<code>import pandas as pd</code> を <code>import modin.pandas as pd</code> と書き換えるだけで pandas が高速になります。</p>
-
 <h2>キャッシュ</h2>
 
-<p>他サイトから何度も読むデータについては、キャッシュすることが推奨されます。カレントディレクトリに <code>.web_cache</code> というディレクトリができ、その中にキャッシュが保存されます。サイトへのアクセスは毎回しますが、前回から変わってない（ステータスコードが200ではなく304）場合はキャッシュから読みます。</p>
+<p>他サイトから何度も読むデータについては、キャッシュすることが推奨されます。あらかじめ <code>pip install "cachecontrol[filecache]"</code> などとしてインストールしておきます。次のようにすると、カレントディレクトリに <code>.web_cache</code> というディレクトリができ、その中にキャッシュが保存されます。2回目以降は、サイトに問い合わせて、前回から変わっていない（ステータスコードが200ではなく304）場合はキャッシュから読みます。サイトが <code>Cache-Control: max-age=600</code> のように有効期間を指定している場合は、その間は問い合わせもせずにキャッシュから読みます。</p>
 
-<pre><code>import pandas as pd
+<pre>
+import pandas as pd
 from io import StringIO
 import requests
 from cachecontrol import CacheControl
@@ -355,7 +352,7 @@ df = pd.read_csv(StringIO(r.text))
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2025-10-31 15:31:33 JST</time>
+Last modified: <time>2026-12-24 08:05:36 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>

@@ -4,7 +4,7 @@
 <link rel="canonical" href="https://okumuralab.org/~okumura/python/pypdf.html">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>pypdfでPDFを読む</title>
+<title>pypdfでPDFを操作する</title>
 <link rel="stylesheet" href="style.css">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <script src="../js/copypre.js"></script>
@@ -16,11 +16,41 @@
 <a href="./">Python</a> &gt;
 </nav>
 
-<h1>pypdfでPDFを読む</h1>
+<h1>pypdfでPDFを操作する</h1>
 
-<p><a href="https://pypi.org/project/pypdf/">pypdf</a> は Python で書かれたPDFライブラリである。<code>pip install pypdf</code> で入る。pypdf を使ったコマンドラインツール <a href="https://github.com/py-pdf/pdfly">pdfly</a> もある。こちらは <code>pip install pdfly</code> で入る。</p>
+<p><a href="https://pypi.org/project/pypdf/">pypdf</a> は Python だけで書かれたPDFライブラリである。<code>pip install pypdf</code> で入る。PDFの結合・分割・回転・暗号化などに向いている。昔の PyPDF2 は pypdf に統合されたので、今は pypdf を使う。</p>
 
-<p>pypdf でローカルのPDFファイルを読んでテキストを標準出力に出力する：</p>
+<p>複数のPDFを結合する：</p>
+
+<pre class="cell">
+from pypdf import PdfWriter
+
+writer = PdfWriter()
+for name in ["a.pdf", "b.pdf"]:
+    writer.append(name)
+writer.write("merged.pdf")
+</pre>
+
+<p>最初の3ページだけを取り出す：</p>
+
+<pre class="cell">
+from pypdf import PdfWriter
+
+writer = PdfWriter()
+writer.append("a.pdf", pages=(0, 3))
+writer.write("first3.pdf")
+</pre>
+
+<p>コマンドで済ませたいなら、pypdf を使った <a href="https://github.com/py-pdf/pdfly">pdfly</a> がある。<code>uv tool install pdfly</code> または <code>pip install pdfly</code> で入る。</p>
+
+<pre>
+pdfly cat a.pdf b.pdf -o merged.pdf
+pdfly cat a.pdf 0:3 -o first3.pdf
+</pre>
+
+<h2>テキストの取り出し</h2>
+
+<p>テキストを取り出すこともできる：</p>
 
 <pre>
 #! /usr/bin/env python3
@@ -29,24 +59,16 @@ import sys
 from pypdf import PdfReader
 
 for arg in sys.argv[1:]:
-    reader = PdfReader(arg)
-    number_of_pages = len(reader.pages)
-    for i in range(number_of_pages):
-        page = reader.pages[i]
-        text = page.extract_text()
-        print(text)
+    for page in PdfReader(arg).pages:
+        print(page.extract_text())
 </pre>
 
-<hr>
+<p>ただし、日本語のPDFでは文字化けすることがある。upLaTeX + dvipdfmx で作ったPDFで試すと、かなも漢字もまったく別の文字に化けた（pypdf 7.4.2）。フォントに ToUnicode という対応表が付いておらず、文字がAdobe-Japan1のCID（文字番号）だけで表されているPDFで起こるようである。Popplerの <code>pdffonts</code> で調べると、該当するフォントは <code>uni</code> の欄が <code>no</code> になっている。同じPDFを <a href="pypdfium2.html">pypdfium2</a>、<a href="pymupdf.html">PyMuPDF</a>、<a href="poppler.html">Poppler</a> は正しく読めたので、日本語のテキストを取り出すにはこれらを使うほうがよい。</p>
 
+<hr>
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-
-<p>
-<!-- hhmts start -->
-Last modified: <time>2023-11-03 20:19:26 JST</time>
-<!-- hhmts end -->
-</p>
+<p>Last modified: <time>2026-12-23 20:00:00 JST</time></p>
 </footer>
 </body>
 </html>
