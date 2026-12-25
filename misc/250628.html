@@ -18,9 +18,11 @@
 
 <h1>WebPを使おう</h1>
 
-<p>Webで使う画像は、可逆圧縮ならPNG、非可逆圧縮ならJPEG、アニメーションならGIFなどといわれてきた。しかし、現在は、すべてに対応するWebP（ウェッピー）という形式がある。性能はPNGやJPEGより良く、GIFのように256色に限定されない。主要ブラウザはすべてWebPに対応している。og:image や twitter:image も<a href="https://developer.x.com/en/docs/x-for-websites/cards/overview/markup">WebPが使える</a>。</p>
+<p>Webで使う画像は、可逆圧縮ならPNG、非可逆圧縮ならJPEG、アニメーションならGIFなどといわれてきた。しかし、現在は、すべてに対応するWebP（ウェッピー）という形式がある。性能はPNGやJPEGより良く、GIFのように256色に限定されない。<a href="https://caniuse.com/webp">主要ブラウザはすべてWebPに対応している</a>。og:image や twitter:image も<a href="https://joost.blog/use-avif-webp-share-images/">WebPが使える</a>。</p>
 
-<p>従来形式からの変換は <a href="https://imagemagick.org/script/webp.php">ImageMagick</a>（<code>magick</code> コマンド）が便利である。Homebrewの入ったMacなら <code>brew install imagemagick</code> で入る。</p>
+<p>[2026-12-25追記] さらに新しいAVIFという形式も、今では<a href="https://caniuse.com/avif">主要ブラウザで使える</a>。ただし、og:image では対応していないサービスが多い。PNG・JPEG・WebP・AVIFのファイルサイズの比較は<a href="../python/pillow.html#formats">Pillowによる画像処理</a>のページに書いた。</p>
+
+<p>従来形式からの変換は <a href="https://imagemagick.org/webp/">ImageMagick</a>（<code>magick</code> コマンド）が便利である。Homebrewの入ったMacなら <code>brew install imagemagick</code> で入る。</p>
 
 <p>PythonのMatplotlibでロスレスWebPを出力する方法は<a href="../python/plot.html">プロット</a>のページに書き加えた。<a href="../python/images.html">画像テストページ</a>にもロスレスWebPの例を追加した。</p>
 
@@ -30,7 +32,7 @@
 magick foo.jpg foo.webp
 </pre>
 
-<p>デフォルトでは元JPEGの品質が保たれるようだ。</p>
+<p>デフォルトでは、元のJPEGの品質（quality）の数値が、そのままWebPの品質の数値として使われるようだ。非可逆圧縮をやり直すので、画質は少し落ちる。</p>
 
 <p>bash/zshでカレントディレクトリの全 *.jpg ファイルに適用するなら</p>
 
@@ -54,7 +56,7 @@ for f in *.png; do magick "$f" -define webp:lossless=true -define webp:method=6 
 
 <p>圧縮法を指定する数字は0〜6で、6が最高（ファイルサイズ最小）、デフォルトは4である。</p>
 
-<p><a href="https://imagemagick.org/script/compare.php">画質が劣化していないことを確認</a>するには <code>magick compare -metric AE foo.png foo.webp null:</code> と打ち込む。すべてのピクセルが一致していれば <code>0 (0)</code> と出力される（括弧内はピクセルあたりの差らしい）。</p>
+<p><a href="https://imagemagick.org/compare/">画質が劣化していないことを確認</a>するには <code>magick compare -metric AE foo.png foo.webp null:</code> と打ち込む。すべてのピクセルが一致していれば <code>0 (0)</code> と出力される（括弧内はピクセルあたりの値）。</p>
 
 <h3>PNGから非可逆WebPへの移行</h3>
 
@@ -62,22 +64,24 @@ for f in *.png; do magick "$f" -define webp:lossless=true -define webp:method=6 
 magick foo.png -quality 85 foo.webp
 </pre>
 
-<p>品質のデフォルトは75のようだ。</p>
+<p>品質のデフォルトは75である。</p>
 
 <h3>PythonのPillowでの保存</h3>
 
 <p>Pillow (PIL) は拡張子で形式を判断してくれる。</p>
 
 <pre>
-image.save("foo.webp", quality=85)      # デフォルト品質80
-image.save("foo.webp", lossless=True, method=6) # ロスレス
+image.save("foo.webp", quality=85)               # デフォルト品質80
+image.save("foo.webp", lossless=True, method=6)  # ロスレス
 </pre>
+
+<p>ImageMagickと違って、色の解釈を表すICCプロファイルは、<code>icc_profile=image.info.get("icc_profile")</code> というオプションを付けないと引き継がれない。詳しくは<a href="../python/pillow.html#metadata">Pillowによる画像処理</a>のページに書いた。</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-08-27 15:26:46 JST</time></p>
+<p>Last modified: <time>2026-12-25 15:59:31 JST</time></p>
 </footer>
 </body>
 </html>

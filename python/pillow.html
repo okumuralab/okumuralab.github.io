@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/pillow.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pillowによる画像処理</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<h1>Pillowによる画像処理</h1>
+
+<h2>はじめに</h2>
+
+<p><a href="https://pillow.readthedocs.io/">Pillow</a> は画像の読み書きや簡単な加工のためのライブラリである。縮小、切り抜き、文字入れ、形式の変換くらいなら、<a href="opencv.html">OpenCV</a> より手軽である。輪郭の抽出や顔の検出などの本格的な画像処理には OpenCV が向いている。</p>
+
+<p>インストールは <code>pip install pillow</code> でできるが、Matplotlib と一緒にインストールされるので、すでに入っていることが多い。開発の止まった PIL（Python Imaging Library）を引き継いだものなので、インポートするパッケージ名は今も <code>PIL</code> である。</p>
+
+<p>以下は Pillow 13.0.0 で確認した。例に使う画像 <a href="https://github.com/scikit-image/scikit-image/blob/v0.25.2/skimage/data/chelsea.png">chelsea.png</a> は、scikit-image に付属する猫（Chelsea）の写真（撮影：Stefan van der Walt、CC0）である。</p>
+
+<h2>画像の読み書き表示</h2>
+
+<pre>
+from PIL import Image
+
+img = Image.open("chelsea.png")
+img.size    # (451, 300)  横、縦の順
+img.mode    # 'RGB'
+img.show()  # 画像ビューアで表示
+</pre>
+
+<p>Jupyter Notebook なら、セルの最後に <code>img</code> と書くだけで表示される。色は RGB の順なので、Matplotlib の <code>plt.imshow(img)</code> でもそのまま正しい色で表示できる（OpenCV は BGR の順なので変換が必要）。</p>
+
+<p>保存するには次のようにする。形式は拡張子で判断される：</p>
+
+<pre>
+img.save("chelsea.webp")
+</pre>
+
+<p>JPEG は透明度（アルファチャンネル）を扱えないので、<code>img.mode</code> が <code>'RGBA'</code> の画像を JPEG で保存しようとするとエラーになる。単に <code>img.convert("RGB")</code> とすると透明な部分に何色が出るかわからないので、白い背景に重ねるのが安全である：</p>
+
+<pre>
+img = img.convert("RGBA")
+white = Image.new("RGBA", img.size, "white")
+img = Image.alpha_composite(white, img).convert("RGB")
+</pre>
+
+<p>NumPy の配列との変換は次のようにする。<code>img.size</code> は (横, 縦) だが、配列の <code>shape</code> は (縦, 横, チャンネル数) になる：</p>
+
+<pre>
+import numpy as np
+
+a = np.array(img)          # 画像 → 配列
+a.shape                    # (300, 451, 3)
+img2 = Image.fromarray(a)  # 配列 → 画像
+</pre>
+
+<h2>縮小・切り抜き・回転</h2>
+
+<pre>
+img2 = img.resize((225, 150))           # 指定した大きさに（縦横比は保たれない）
+img2 = img.crop((100, 0, 400, 300))     # 切り抜き（左、上、右、下）
+img2 = img.rotate(90, expand=True)      # 反時計回りに90度回転
+
+img2 = img.copy()
+img2.thumbnail((200, 200))              # 縦横比を保って200×200に収まるように縮小
+</pre>
+
+<p>このうち <code>thumbnail()</code> だけは元の画像を書き換えるので、上ではコピーしてから使っている。元より大きくなることはない。</p>
+
+<p>スマホで撮った写真は、画素を回転する代わりに、Exif に「回転して表示せよ」と書き込んであることがある。Pillow は開いただけでは回転しないので、加工の前に次のようにしておくとよい：</p>
+
+<pre>
+from PIL import Image, ImageOps
+
+img = Image.open("写真のファイル名")
+img = ImageOps.exif_transpose(img)
+</pre>
+
+<h2>図形や文字を描く</h2>
+
+<pre>
+from PIL import Image, ImageDraw, ImageFont
+
+img = Image.open("chelsea.png")
+draw = ImageDraw.Draw(img)
+font = ImageFont.load_default(size=36)
+draw.rectangle((125, 45, 325, 230), outline="red", width=3)
+draw.text((440, 290), "Chelsea", font=font, fill="white", anchor="rs",
+          stroke_width=2, stroke_fill="black")
+img.save("pillow1.webp", lossless=True)
+</pre>
+
+<figure><img src="img/pillow1.webp" width="451" height="300" alt="目と鼻のあたりを赤い四角形で囲み、右下にChelseaと書き込んだ猫の写真"></figure>
+
+<p><code>anchor="rs"</code> は、指定した座標を文字列の右端（r）・ベースライン（s）とする指定である。</p>
+
+<p><code>load_default()</code> のフォントには日本語の文字がない。日本語を書くには、フォントファイルを指定する。Mac のヒラギノ角ゴシックなら次のようにする：</p>
+
+<pre>
+font = ImageFont.truetype("/System/Library/Fonts/ヒラギノ角ゴシック W6.ttc", 36)
+</pre>
+
+<h2>ぼかしと線画化</h2>
+
+<p>ぼかすには次のようにする。数値を大きくするほどぼける：</p>
+
+<pre>
+from PIL import Image, ImageFilter
+
+img = Image.open("chelsea.png")
+img2 = img.filter(ImageFilter.GaussianBlur(3))
+</pre>
+
+<p><a href="opencv.html">OpenCVによる画像処理</a>のページにある線画化も、ほぼ同じことが Pillow だけでできる。グレースケールにして、白い部分を膨張させ、元との差をとり、白黒反転して2値化する：</p>
+
+<pre>
+from PIL import Image, ImageChops, ImageFilter, ImageOps
+
+def makecontour(path, threshold=240):
+    img = Image.open(path).convert("RGBA")
+    # 透明な部分を白にする
+    white = Image.new("RGBA", img.size, "white")
+    gray = Image.alpha_composite(white, img).convert("L")
+    # 白い部分を膨張させる
+    dilated = gray.filter(ImageFilter.MaxFilter(5))
+    # 差をとり、白黒反転する
+    diff = ImageOps.invert(ImageChops.difference(dilated, gray))
+    # 2値化
+    return diff.point(lambda x: 255 if x &gt; threshold else 0)
+
+makecontour("chelsea.png", threshold=215).save("pillow2.webp", lossless=True)
+</pre>
+
+<figure><img src="img/pillow2.webp" width="451" height="300" alt="線画化した猫の写真"></figure>
+
+<p>イラストなら <code>threshold</code> はデフォルトの 240 くらいでよいが、写真では細かい模様を拾いすぎるので、ここでは小さくした。OpenCV の <code>adaptiveThreshold()</code> のように場所ごとにしきい値を変える2値化は、Pillow にはない。</p>
+
+<h2 id="formats">PNG・JPEGかWebP・AVIFか</h2>
+
+<p>従来、図やスクリーンショットには可逆圧縮（ロスレス）の PNG、写真には非可逆圧縮の JPEG を使うのが定番であった。今は、可逆・非可逆の両方ができる WebP（ウェッピー）や AVIF が主要ブラウザで使え、どちらも Pillow で読み書きできる（AVIF は 11.3.0 以降なら、ほとんどの環境で追加インストールなしに使える）。</p>
+
+<table>
+<tr><th>形式</th><th>可逆</th><th>非可逆</th><th>透明度</th><th>アニメーション</th></tr>
+<tr><th>PNG</th><td>○</td><td>×</td><td>○</td><td>○</td></tr>
+<tr><th>JPEG</th><td>×</td><td>○</td><td>×</td><td>×</td></tr>
+<tr><th>WebP</th><td>○</td><td>○</td><td>○</td><td>○</td></tr>
+<tr><th>AVIF</th><td>○*</td><td>○</td><td>○</td><td>○</td></tr>
+</table>
+
+<p>* 形式としては可逆圧縮もできるが、Pillow では <code>quality=100</code> としても完全には元に戻らなかった。</p>
+
+<p>上の猫の写真（451×300）と、<a href="images.html">画像テストページ</a>にある Matplotlib のグラフ filename.png（566×435）を、いろいろな形式で保存して、ファイルサイズ（バイト）を比べた：</p>
+
+<table>
+<tr><th>保存方法</th><th>写真</th><th>グラフ</th></tr>
+<tr><td style="text-align: left">PNG（可逆）</td><td>223403</td><td>24526</td></tr>
+<tr><td style="text-align: left">WebP（可逆、<code>lossless=True</code>）</td><td>153732</td><td>6868</td></tr>
+<tr><td style="text-align: left">JPEG（<code>quality=85</code>）</td><td>27833</td><td>20411</td></tr>
+<tr><td style="text-align: left">WebP（<code>quality=80</code>、デフォルト）</td><td>16974</td><td>7700</td></tr>
+<tr><td style="text-align: left">AVIF（<code>quality=75</code>、デフォルト）</td><td>23649</td><td>4852</td></tr>
+</table>
+
+<p>可逆圧縮どうしなら、画質はまったく同じなので、純粋にサイズを比べられる。ここでは WebP は PNG に比べて写真で約3割、グラフで約7割小さくなった。非可逆圧縮の <code>quality</code> は形式ごとに意味が違い、同じ数値でも同じ画質ではないので、サイズだけで優劣は決められない。グラフのように色数の少ない図では、非可逆の JPEG よりも可逆の WebP のほうがずっと小さく、しかも文字のまわりににじみが出ない。</p>
+
+<p>WebP で保存するときの主なオプションは次の通り：</p>
+
+<pre>
+img.save("foo.webp")                           # 非可逆、quality=80
+img.save("foo.webp", quality=90)               # 非可逆、画質を上げる
+img.save("foo.webp", lossless=True)            # 可逆
+img.save("foo.webp", lossless=True, method=6)  # 可逆、時間をかけて小さく
+</pre>
+
+<p>デフォルトは非可逆なので、図やスクリーンショットでは <code>lossless=True</code> を忘れないようにする。<code>method</code> は 0（速い）から 6（遅いが小さい）までで、デフォルトは 4 である。可逆の場合、<code>quality</code> は画質ではなく圧縮にかける手間を表し、100 にするとわずかに小さくなるが、ずっと遅くなる。</p>
+
+<p>どれを使うかは、次のように考えればよさそうである：</p>
+
+<ul>
+<li>Webページに載せるなら、図は可逆の WebP、写真は非可逆の WebP か AVIF。</li>
+<li>リンクを共有したときに表示される画像（<code>og:image</code>）は、AVIF に対応していないサービスが多いので、WebP か、従来の PNG や JPEG。</li>
+<li>Webページ以外で人に渡すなら、WebP や AVIF を受け付けないソフトやサービスもあるので、PNG や JPEG が無難。</li>
+</ul>
+
+<p>WebP の弱点として、縦横とも16383ピクセルまでしか扱えないことと、非可逆の場合に色の解像度が縦横半分になる（4:2:0）ので、赤い細い線や文字などがにじみやすいことがある。</p>
+
+<p>ImageMagick での変換方法は<a href="../misc/250628.html">WebPを使おう</a>に書いた。</p>
+
+<div class="note">
+<p>iPhone の写真の HEIC 形式は、Pillow だけでは読めないが、<code>pip install pillow-heif</code> で <a href="https://pypi.org/project/pillow-heif/">pillow-heif</a> を入れれば、次のようにして読めるようになる：</p>
+<pre>
+from PIL import Image
+from pillow_heif import register_heif_opener
+
+register_heif_opener()
+img = Image.open("IMG_7949.HEIC")
+</pre>
+<p>さらに新しい JPEG XL という形式もあり、最近の Chrome や Firefox で使えるようになったが、対応していないブラウザもまだある（<a href="https://caniuse.com/jxl">対応状況</a>）。Pillow では <a href="https://pypi.org/project/pillow-jxl-plugin/">pillow-jxl-plugin</a> で扱える。</p>
+</div>
+
+<h2 id="metadata">ExifとICCプロファイル</h2>
+
+<p>Pillow で別の形式に変換して保存すると、撮影日時や位置情報などの Exif は引き継がれない。Webで公開する写真なら、位置情報が消えるので、むしろ好都合である。ただし、回転の情報も消えるので、上述の <code>ImageOps.exif_transpose()</code> をしておかないと、写真が横倒しになることがある。Exif を残したければ、次のように明示する（Exif の読み方は<a href="exif.html">Exifデータを読む</a>参照）。</p>
+
+<p>一方、色の解釈を表す ICC プロファイルが消えるのは困ることがある。例えば iPhone の写真は、sRGB より広い Display P3 という色空間を使っているので、プロファイルなしで保存すると、色がくすんで見える。PNG や AVIF では自動的に引き継がれるが、JPEG や WebP では明示する必要がある：</p>
+
+<pre>
+img.save("foo.webp", icc_profile=img.info.get("icc_profile"))
+img.save("foo.webp", icc_profile=img.info.get("icc_profile"), exif=img.getexif())
+</pre>
+
+<h2>まとめて変換する</h2>
+
+<p>カレントディレクトリの全 *.png ファイルを可逆の WebP に変換するには、次のようにする：</p>
+
+<pre>
+from pathlib import Path
+from PIL import Image
+
+for path in Path(".").glob("*.png"):
+    with Image.open(path) as img:
+        img.save(path.with_suffix(".webp"), lossless=True, method=6,
+                 icc_profile=img.info.get("icc_profile"))
+</pre>
+
+<p>同じ名前の *.webp ファイルがすでにあれば上書きされるので注意されたい。</p>
+
+<h2>アニメーション</h2>
+
+<p>画像のリストを作り、最初の画像の <code>save()</code> に残りを渡せば、アニメーションになる。GIF は256色までだが、WebP にはその制限がない：</p>
+
+<pre>
+from PIL import Image, ImageDraw
+
+frames = []
+for i in range(40):
+    x = 8 * min(i, 40 - i)  # 右に行って戻る
+    img = Image.new("RGB", (240, 80), "white")
+    draw = ImageDraw.Draw(img)
+    draw.ellipse((x + 20, 20, x + 60, 60), fill="red")
+    frames.append(img)
+
+frames[0].save("pillow3.webp", save_all=True, append_images=frames[1:],
+               duration=50, loop=0, lossless=True)
+</pre>
+
+<figure><img src="img/pillow3.webp" width="240" height="80" alt="赤い円が左右に往復するアニメーション"></figure>
+
+<p><code>duration</code> は1コマの時間（ミリ秒）、<code>loop=0</code> は無限に繰り返すという意味である。ファイル名を foo.gif にして <code>lossless=True</code> を外せば GIF になる。</p>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-25 15:59:31 JST</time></p>
+</footer>
+</body>
+</html>
