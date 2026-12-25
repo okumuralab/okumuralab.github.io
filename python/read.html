@@ -328,7 +328,7 @@ for chunk in df:
 
 <h2>キャッシュ</h2>
 
-<p>他サイトから何度も読むデータについては、キャッシュすることが推奨されます。あらかじめ <code>pip install "cachecontrol[filecache]"</code> などとしてインストールしておきます。次のようにすると、カレントディレクトリに <code>.web_cache</code> というディレクトリができ、その中にキャッシュが保存されます。2回目以降は、サイトに問い合わせて、前回から変わっていない（ステータスコードが200ではなく304）場合はキャッシュから読みます。サイトが <code>Cache-Control: max-age=600</code> のように有効期間を指定している場合は、その間は問い合わせもせずにキャッシュから読みます。</p>
+<p>他サイトから何度も読むデータについては、キャッシュすることが推奨されます。あらかじめ <code>pip install "cachecontrol[filecache]"</code> などとしてインストールしておきます。次のようにすると、カレントディレクトリに <code>.web_cache</code> というディレクトリができ、その中にキャッシュが保存されます。サイトが <code>ETag</code> を返す場合、2回目以降は、サイトに問い合わせて、前回から変わっていない（ステータスコードが200ではなく304）場合はキャッシュから読みます。サイトが <code>Cache-Control: max-age=600</code> のように有効期間を指定している場合は、その間は問い合わせもせずにキャッシュから読みます。</p>
 
 <pre>
 import pandas as pd
@@ -346,13 +346,25 @@ r.encoding = "UTF-8"  # または "Shift_JIS"
 df = pd.read_csv(StringIO(r.text))
 </pre>
 
+<p><code>forever=True</code> は、古くなったキャッシュをファイルから削除しないという指定です。サイトに問い合わせずにずっとキャッシュを使うという意味ではありません。</p>
+
+<p>サイトが <code>ETag</code> も有効期間も返さない場合は、キャッシュされず、毎回全体をダウンロードします。その場合は、次のようにすれば、1日間は問い合わせもせずにキャッシュから読みます：</p>
+
+<pre>
+from cachecontrol.heuristics import ExpiresAfter
+
+sess = CacheControl(requests.Session(), cache, heuristic=ExpiresAfter(days=1))
+</pre>
+
+<p>なお、キャッシュは暗号化されずに保存されるので、<code>.web_cache</code> をほかの人と共有しないようにしましょう。詳しくは CacheControl のドキュメントの <a href="https://cachecontrol.readthedocs.io/en/master/security.html">Security</a> のページをご覧ください。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-12-24 08:05:36 JST</time>
+Last modified: <time>2026-12-25 10:56:06 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>
