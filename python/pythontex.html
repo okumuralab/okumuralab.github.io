@@ -18,22 +18,16 @@
 
 <h1>PythonTeX</h1>
 
-<p>TeX Wiki にも <a href="https://texwiki.texjp.org/?PythonTeX">PythonTeX</a> の項目があるが，ここでもまとめておく。詳しいマニュアルは TeX Live をインストールした環境で <code>texdoc pythontex</code> と打ち込めばよい。</p>
+<p>PythonTeXはPythonの実行結果をLaTeXに取り込むためのLaTeXパッケージで、TeX Liveに含まれている。詳しいマニュアルはTeX Liveをインストールした環境で <code>texdoc pythontex</code> と打ち込めば読める。</p>
 
-<p>Python コードのプリティプリントのための <a href="https://pygments.org">Pygments</a> パッケージをあらかじめインストールしておく（<code>pip install Pygments</code>）。</p>
+<p>Pythonコードのプリティプリントのための <a href="https://pygments.org">Pygments</a> パッケージをあらかじめインストールしておく（<code>pip install Pygments</code>）。</p>
 
-<p>デフォルトの設定では <code>python</code> というコマンドで動く Python インタープリタが使われる。これが Python 2.x であり，使いたい Python 3.x が <code>python3</code> というコマンドで動く場合は，ターミナルで次のように打ち込んで <code>pythontex</code> というシンボリックリンクのリンク先を変えてしまうのが楽であるように思う（TeX Live の場合）：</p>
+<p>デフォルトの設定では <code>python</code> というコマンドで動くPythonインタープリタが使われるので、<code>python</code> が <code>python3</code> を起動することを確認しておく。</p>
 
-<pre>
-<code>cd $(dirname `which pythontex`)
-mv pythontex pythontex.bak  # 念のため
-ln -sf ../../texmf-dist/scripts/pythontex/pythontex3.py pythontex
-</code></pre>
-
-<p>試しに次のような LaTeX ファイルを <code>test.tex</code> というファイル名で作る：</p>
+<p>試しに次のようなLaTeXファイルを <code>test.tex</code> というファイル名で作る：</p>
 
 <pre>
-<code>\documentclass{jsarticle}
+\documentclass{jlreq}
 \usepackage{pythontex}
 \begin{document}
 \begin{pycode}
@@ -47,27 +41,27 @@ def fibn(n):
 フィボナッチ数列 1, 1, 2, 3, 5, \ldots\ の10番目は\py{fibn(10)}である。
 
 \end{document}
-</code></pre>
+</pre>
 
 <p>これを処理するには</p>
 
 <pre>
-<code>platex test
+lualatex test
 pythontex test
-platex test
-dvipdfmx test
-</code></pre>
+lualatex test
+</pre>
 
-<p>のようにする。</p>
+<p>のようにする。(u)pLaTeXでも使える。</p>
 
 <hr>
 
+<footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-
 <p>
 <!-- hhmts start -->
-Last modified: <time>2019-12-21 18:00:25</time>
+Last modified: <time>2026-12-26 10:55:57 JST</time>
 <!-- hhmts end -->
 </p>
+</footer>
 </body>
 </html>

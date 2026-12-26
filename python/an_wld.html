@@ -33,7 +33,7 @@ plt.plot(df['年'], df['世界全体'], 'o-')
 
 <p>でよい（<code>cp932</code> は <code>sjis</code> でもよい）。いつもPythonの演習に使っている（<a href="reg_an_wld.html">気象庁の「世界の年平均気温偏差」データの回帰分析</a>など参照）。</p>
 
-<p>ところが，あるとき上のコードが働かなくなった。調べてみると，2020-12-22に更新されたCSVファイルが</p>
+<p>ところが，あるとき上のコードが働かなくなった。気温データが数値ではなく文字列として読み込まれたようである。調べてみると，2020-12-22に更新されたCSVファイルが</p>
 
 <pre>
 年,世界全体,北半球,南半球
@@ -44,7 +44,14 @@ plt.plot(df['年'], df['世界全体'], 'o-')
 2020,+0.47*,+0.70*,+0.25*
 </pre>
 
-<p>のように，2020年のデータに余計な <code>*</code> が付いているため，数値と解釈できなくなってしまっている。<a href="https://www.data.jma.go.jp/cpdinfo/temp/list/an_wld.html">世界の年平均気温偏差（℃）</a>によれば <code>*</code> は「1月から11月までの月平均気温の偏差をもとに算出した速報値」だそうである（余計なことを💢）。対処法は</p>
+<p>のように，2020年のデータに余計な <code>*</code> が付いているため，数値と解釈できなくなってしまっている。<a href="https://www.data.jma.go.jp/cpdinfo/temp/list/an_wld.html">世界の年平均気温偏差（℃）</a>によれば <code>*</code> は「1月から11月までの月平均気温の偏差をもとに算出した速報値」だそうである（余計なことを💢）。数値にしようとして</p>
+
+<pre class="cell">
+df = pd.read_csv(URL, encoding='cp932',
+                 dtype={"世界全体": float, "北半球": float, "南半球": float})
+</pre>
+
+<p>とすると ValueError になる。とりあえず</p>
 
 <pre class="cell">
 df = pd.read_csv(URL, encoding='cp932', skipfooter=1, engine='python')
@@ -89,13 +96,21 @@ df = pd.read_csv(URL, encoding='cp932', converters={1:foo, 2:foo, 3:foo})
 2021,+0.22,+0.35,+0.09
 </pre>
 
+<p>……</p>
+
+<p>2026-12-25 でまた <code>*</code> が付いた：</p>
+
+<pre>
+2026,+0.62*,+0.74*,+0.47*
+</pre>
+
 <hr>
 
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-12-24 10:53:01 JST</time>
+Last modified: <time>2026-12-25 19:43:29 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

@@ -58,7 +58,113 @@ root.mainloop()  # ループ（対話型環境では不要）
 
 <p>と書いて，無限ループにします。終了するには，窓の「終了」ボタンをクリックします。</p>
 
-<p>参考リンク：</p>
+<h2>プレゼンテーション用の時計</h2>
+
+<p>もうちょっと実用的な例として，プログラムを起動してからの経過時間を「分:秒」の形で大きく表示する時計を作ってみましょう。発表の時間を確認するのに使えます。</p>
+
+<pre>
+import time
+import tkinter as tk
+
+root = tk.Tk()
+root.title("経過時間")
+label = tk.Label(root, text="00:00", font=("Helvetica", 200))
+label.pack(expand=True, padx=40, pady=20)
+
+start = time.monotonic()  # 開始時刻
+
+def update():
+    t = int(time.monotonic() - start)           # 経過時間（秒）
+    label["text"] = f"{t // 60:02}:{t % 60:02}" # 分:秒
+    root.after(100, update)                     # 0.1秒後にまた呼び出す
+
+update()
+root.mainloop()
+</pre>
+
+<figure><img src="img/tkinter1.webp" style="border: 1px solid #CCC; border-radius: 18px" width="755" height="383" alt="窓いっぱいに大きく01:04と表示した時計"></figure>
+
+<p><code>root.after(100, update)</code> は，100ミリ秒後に関数 <code>update()</code> を1回だけ呼び出すという命令です。<code>update()</code> の最後にこれを書いておけば，約0.1秒ごとに表示が更新され続けます。<code>while</code> ループと <code>time.sleep()</code> で同じことをしようとすると，その間 <code>mainloop()</code> が動けず，窓が反応しなくなってしまいます。</p>
+
+<p>表示するたびに1秒を足していくのではなく，開始時刻との差を求めているので，呼び出しが少し遅れても誤差がたまりません。<code>time.monotonic()</code> は，コンピュータの時計が途中で修正されても影響を受けない，経過時間を測るための関数です。</p>
+
+<p>文字の大きさは <code>200</code> の部分で変えられます。窓をいつも手前に表示したいなら，<code>root.mainloop()</code> の前に <code>root.attributes("-topmost", True)</code> を入れます。</p>
+
+<h2>画像を縮小してWebPで保存するアプリ</h2>
+
+<p>次は，選んだ画像を指定した幅に縮小し，WebP 形式で保存するアプリです。複数の画像をまとめて選べます。画像の処理には <a href="pillow.html">Pillow</a> を使います（入っていなければ <code>pip install pillow</code> でインストールします）。</p>
+
+<pre>
+import tkinter as tk
+from pathlib import Path
+from tkinter import filedialog, messagebox
+from PIL import Image, ImageOps
+
+paths = []  # 選んだ画像のファイル名
+
+def choose():
+    global paths
+    paths = filedialog.askopenfilenames(
+        title="画像を選ぶ",
+        filetypes=[("画像", "*.png *.jpg *.jpeg *.webp *.avif")])
+    result["text"] = f"{len(paths)}個の画像を選びました"
+
+def shrink(path, width):
+    path = Path(path)
+    img = ImageOps.exif_transpose(Image.open(path))  # 写真の向きを直す
+    if img.mode not in ("RGB", "RGBA"):
+        img = img.convert("RGBA")
+    img.thumbnail((width, img.height))               # 縦横比を保って縮小
+    out = path.with_name(f"{path.stem}-{img.width}.webp")
+    if out.exists():
+        raise FileExistsError("同じ名前のファイルがあります")
+    img.save(out, icc_profile=img.info.get("icc_profile"))
+    return f"{out.name}（{img.width}×{img.height}）"
+
+def convert():
+    try:
+        width = int(entry.get())
+        if width &lt;= 0:
+            raise ValueError
+    except ValueError:
+        messagebox.showerror("エラー", "幅は正の整数で入力してください")
+        return
+    lines = []
+    for path in paths:
+        try:
+            lines.append(shrink(path, width))
+        except Exception as e:
+            lines.append(f"{Path(path).name}: 失敗（{e}）")
+    result["text"] = "\n".join(lines) or "先に画像を選んでください"
+
+root = tk.Tk()
+root.title("画像を縮小してWebPに")
+tk.Button(root, text="画像を選ぶ", command=choose).pack(padx=80, pady=10)
+tk.Label(root, text="縮小後の幅（ピクセル）").pack()
+entry = tk.Entry(root, width=8, justify="center")
+entry.insert(0, "800")
+entry.pack()
+tk.Button(root, text="変換", command=convert).pack(pady=10)
+result = tk.Label(root, text="画像を選んでください")
+result.pack(padx=20, pady=10)
+root.mainloop()
+</pre>
+
+<figure><img src="img/tkinter2.webp" style="border: 1px solid #CCC; border-radius: 18px" width="257" height="220" alt="「画像を選ぶ」ボタン，幅の入力欄，「変換」ボタンと，変換結果のファイル名を表示した窓"></figure>
+
+<p>「画像を選ぶ」ボタンで画像を選び，幅を入力して「変換」ボタンを押すと，例えば chelsea.webp を幅200ピクセルに縮小したものが，元の画像と同じフォルダに chelsea-200.webp という名前で保存されます。元の画像は変わりません。同じ名前のファイルがすでにあれば，上書きせずに「失敗」と表示します。元の画像の幅が指定した幅より小さければ，大きさは変えずに WebP に変換します。</p>
+
+<p>新しく使った部品は次の通りです：</p>
+
+<ul>
+  <li><code>tk.Entry()</code> は1行の入力欄です。<code>entry.get()</code> で中身を文字列として取り出せます。</li>
+  <li><code>filedialog.askopenfilenames()</code> は，ファイルを選ぶ窓を開き，選ばれたファイル名をまとめて返します。</li>
+  <li><code>messagebox.showerror()</code> は，エラーを知らせる窓を開きます。</li>
+</ul>
+
+<p>WebP はデフォルトの非可逆圧縮で保存しているので，写真に向いています。図やスクリーンショットなら，<code>img.save()</code> に <code>lossless=True</code> を加えるほうがよいでしょう。詳しくは<a href="pillow.html#formats">Pillowによる画像処理</a>をご覧ください。</p>
+
+<h2>参考リンク</h2>
 
 <ul>
   <li>だえうホームページ: <a href="https://daeudaeu.com/category/python/tkinter/">「GUIアプリ」の記事一覧</a></li>
@@ -68,7 +174,7 @@ root.mainloop()  # ループ（対話型環境では不要）
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2022-08-10 16:01:33 JST</time></p>
+<p>Last modified: <time>2026-12-26 11:23:51 JST</time></p>
 </footer>
 </body>
 </html>
