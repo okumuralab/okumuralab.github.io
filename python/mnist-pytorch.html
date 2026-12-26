@@ -20,89 +20,96 @@
 
 <p><a href="http://yann.lecun.com/exdb/mnist/">MNIST</a>（エムニスト）は28×28ピクセルの手書き画像で，ピクセル値は0から255までの整数である。</p>
 
-<p>ここではPyTorchを使う。<a href="tensorflow.html">Tensorflow版</a>と同じ処理であるが、PyTorchのほうが複雑になるので、ChatGPTのGPT-4とOpenAI APIのgpt-4-turbo-previewに書いてもらって、つぎはぎした。ちなみにMacならPyTorchに似たMLXを使った例 <a href="https://github.com/ml-explore/mlx-examples/tree/main/mnist">mlx-examples/mnist</a> が速そう。</p>
+<p>ここではPyTorchを使う。モデルは<a href="tensorflow.html">TensorFlow版</a>と同じ、中間層が1つ（128ユニット）の簡単なものである。2026年12月にClaudeに書き直してもらった。MNISTは小さいので、<code>DataLoader</code> を使わず、全データを最初にGPU（MacならMPS）に置いてしまうのが簡単で速い。また、学習率を最初は小さく、途中で大きく、最後にまた小さくする <code>OneCycleLR</code> を使った。</p>
 
-<pre>
+<pre class="cell">
 import torch
-import torch.nn as nn
-import torch.nn.functional as F
-import torch.optim as optim
-from torchvision import datasets, transforms
-from torch.utils.data import DataLoader
-from sklearn.metrics import confusion_matrix
+from torch import nn
+from torchvision import datasets
 
-# Step 1: Load and preprocess the MNIST dataset
-# カレントディレクトリにdataというサブディレクトリを作ってそこにデータを取得
-transform = transforms.Compose([
-    transforms.ToTensor(),
-    transforms.Normalize((0.5,), (0.5,))
-])
-train_dataset = datasets.MNIST('./data', train=True, download=True, transform=transform)
-test_dataset = datasets.MNIST('./data', train=False, download=True, transform=transform)
+device = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 
-train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)
-test_loader = DataLoader(test_dataset, batch_size=1000, shuffle=False)
+# カレントディレクトリのdataというサブディレクトリにデータを取得し、全部まとめてGPUに置く
+def load(train):
+    d = datasets.MNIST("data", train=train, download=True)
+    return d.data.to(device).unsqueeze(1) / 255, d.targets.to(device)
 
-# Step 2: Define the neural network model
-class Net(nn.Module):
-    def __init__(self):
-        super(Net, self).__init__()
-        self.flatten = nn.Flatten()
-        self.fc1 = nn.Linear(28*28, 128)
-        self.dropout = nn.Dropout(0.2)
-        self.fc2 = nn.Linear(128, 10)
+x_train, y_train = load(True)   # (60000, 1, 28, 28), (60000,)
+x_test, y_test = load(False)    # (10000, 1, 28, 28), (10000,)
 
-    def forward(self, x):
-        x = self.flatten(x)
-        x = F.relu(self.fc1(x))
-        x = self.dropout(x)
-        x = self.fc2(x)
-        return x
+model = nn.Sequential(
+    nn.Flatten(),
+    nn.Linear(28 * 28, 128), nn.ReLU(), nn.Dropout(0.2),
+    nn.Linear(128, 10),
+).to(device)
 
-model = Net()
-
-# Step 3: Set up the loss function and the optimizer
+epochs, batch_size = 5, 64
+steps = epochs * -(-len(x_train) // batch_size)  # 割り算は切り上げ
 loss_fn = nn.CrossEntropyLoss()
-optimizer = optim.Adam(model.parameters())
+optimizer = torch.optim.Adam(model.parameters())
+scheduler = torch.optim.lr_scheduler.OneCycleLR(optimizer, max_lr=0.005, total_steps=steps)
 
-# Step 4: Train the model
-def train(model, train_loader, optimizer, loss_fn, epoch):
+for epoch in range(1, epochs + 1):
     model.train()
-    for batch_idx, (data, target) in enumerate(train_loader):
+    total = 0
+    for i in torch.randperm(len(x_train), device=device).split(batch_size):
+        loss = loss_fn(model(x_train[i]), y_train[i])
         optimizer.zero_grad()
-        output = model(data)
-        loss = loss_fn(output, target)
         loss.backward()
         optimizer.step()
-    print(f"Epoch {epoch}, Loss: {loss.item()}")
+        scheduler.step()
+        total += loss.detach() * len(i)
+    print(f"Epoch {epoch}, Loss: {total.item() / len(x_train):.4f}")
 
-for epoch in range(1, 6):
-    train(model, train_loader, optimizer, loss_fn, epoch)
+model.eval()
+with torch.inference_mode():
+    output = model(x_test)
+pred = output.argmax(dim=1)
+print(f"Test loss: {loss_fn(output, y_test).item():.4f}, "
+      f"Accuracy: {(pred == y_test).float().mean().item():.2%}")
 
-# Step 5: Evaluate the model and calculate the confusion matrix
-def test(model, test_loader):
-    model.eval()
-    test_loss = 0
-    correct = 0
-    all_preds = []
-    all_targets = []
-    with torch.no_grad():
-        for data, target in test_loader:
-            output = model(data)
-            test_loss += loss_fn(output, target).item()
-            pred = output.argmax(dim=1, keepdim=True)
-            correct += pred.eq(target.view_as(pred)).sum().item()
-            all_preds.extend(pred.view(-1).tolist())
-            all_targets.extend(target.view(-1).tolist())
-
-    test_loss /= len(test_loader.dataset)
-    accuracy = 100. * correct / len(test_loader.dataset)
-    print(f"Test set: Average loss: {test_loss:.4f}, Accuracy: {correct}/{len(test_loader.dataset)} ({accuracy:.0f}%)")
-    return all_targets, all_preds
-
-targets, predictions = test(model, test_loader)
-print(confusion_matrix(targets, predictions))
+# 混同行列（行が正解、列が予測）
+print(torch.bincount(y_test * 10 + pred, minlength=100).reshape(10, 10).cpu())
 </pre>
+
+<p>結果の例（Mac Studio 2025, Apple M4 Max）：</p>
+
+<pre>
+Epoch 1, Loss: 0.5605
+Epoch 2, Loss: 0.1784
+Epoch 3, Loss: 0.1213
+Epoch 4, Loss: 0.0759
+Epoch 5, Loss: 0.0508
+Test loss: 0.0680, Accuracy: 97.96%
+</pre>
+
+<p>乱数を固定していないので、結果は毎回少し変わる。正解率は98%前後である（以前のコードは5回試して96.5〜96.9%）。起動からの全実行時間は、以前の約10.5秒が約2.7秒になった。</p>
+
+<h2>畳み込みニューラルネットワーク</h2>
+
+<p>上のコードの <code>model</code> を次の畳み込みニューラルネットワーク（CNN）で置き換えるだけで、正解率は99.2〜99.3%になる（6回試した結果）。全実行時間は約4秒である。</p>
+
+<pre class="cell">
+model = nn.Sequential(
+    nn.Conv2d(1, 32, 3), nn.BatchNorm2d(32), nn.ReLU(), nn.MaxPool2d(2),
+    nn.Conv2d(32, 64, 3), nn.BatchNorm2d(64), nn.ReLU(), nn.MaxPool2d(2),
+    nn.Flatten(), nn.Dropout(0.2),
+    nn.Linear(64 * 5 * 5, 10),
+).to(device)
+</pre>
+
+<h2>MLXとの速度比較</h2>
+
+<p>MacならPyTorchに似たMLXも使える。MLXの例 <a href="https://github.com/ml-explore/mlx-examples/tree/main/mnist">mlx-examples/mnist</a> は、モデル（32ユニットの中間層が2つ）もバッチサイズ（256）も最適化法（SGD）も上のコードと違うので、条件をそろえたコードをPyTorchとMLXの両方で書いて比べた。次の表は、訓練1エポックにかかった秒数である（Mac Studio 2025, Apple M4 Max、Python 3.15.3、PyTorch 2.16.0、MLX 0.33.0）。</p>
+
+<table>
+<tr><th>モデル</th><th>PyTorch CPU</th><th>PyTorch GPU</th><th>MLX CPU</th><th>MLX GPU</th></tr>
+<tr><td style="text-align: left">mlx-examples/mnistと同じ条件</td><td>0.074</td><td>0.069</td><td>0.051</td><td>0.067</td></tr>
+<tr><td style="text-align: left">上の最初のモデル（バッチサイズ64）</td><td>0.567</td><td>0.292</td><td>0.173</td><td>0.244</td></tr>
+<tr><td style="text-align: left">上のCNN（バッチサイズ64）</td><td>3.6</td><td>0.57</td><td>—</td><td>1.31</td></tr>
+</table>
+
+<p>それぞれ3回実行した中央値である（CNNのPyTorch CPUだけは1回）。準備の時間が入る最初のエポックは除いた。学習率はどちらも一定にし、MLXは例にならって <code>mx.compile</code> を使った。最初の2つの小さいモデルではMLXのCPUが最も速かった。一方、CNNではPyTorchのGPUのほうが2倍以上速かった。書き方やバージョンによって変わりうるので、目安と考えていただきたい。</p>
 
 <hr>
 
@@ -110,7 +117,7 @@ print(confusion_matrix(targets, predictions))
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2024-02-13 17:18:54 JST</time>
+Last modified: <time>2026-12-26 13:38:45 JST</time>
 <!-- hhmts end -->
 </p>
 </body>
