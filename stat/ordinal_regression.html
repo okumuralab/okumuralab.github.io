@@ -7,6 +7,7 @@
 <title>順序回帰モデル</title>
 <link rel="stylesheet" href="style.css">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/load-mathjax.js" async></script>
 </head>
 <body>
 
@@ -19,6 +20,85 @@
 
 <p><a href="https://journals.sagepub.com/doi/10.1177/2515245918823199">Ordinal Regression Models in Psychology: A Tutorial</a> をRでやってみる。データは <a href="https://osf.io/cu8jv/">https://osf.io/cu8jv/</a> にある stemcell.csv を使う。</p>
 
+<p>[2026-12-26追記] 2026-08-14の初稿をもとに、Claude Opus 5.6で計算を再確認し、「<a href="#what">順序回帰モデルとは</a>」「<a href="#mle">最尤法で解いてみる</a>」「<a href="#check">モデルは合っているか</a>」「<a href="#other">ほかの順序回帰モデル</a>」を追加した。</p>
+
+<h2 id="what">順序回帰モデルとは</h2>
+
+<p>アンケートでは、「まったく反対」「どちらかといえば反対」「どちらかといえば賛成」「まったく賛成」のような選択肢から一つを選んでもらうことが多い。このように、順序はあるが間隔が決まっていないデータを順序データ（ordinal data）という。便宜上1、2、3、4という番号を付けるが、1と2の差が2と3の差に等しいという保証はない。</p>
+
+<p>このようなデータを説明変数（ここでは宗教的な立場）で説明したいとき、次のような方法が考えられる。</p>
+
+<ul>
+  <li>番号をそのまま数値とみなして、平均値を比べたり、普通の回帰分析（<code>lm()</code>）をしたりする。簡単だが、選択肢が等間隔だと仮定したことになる。また、予測値が2.93のような存在しない選択肢になったり、1〜4の範囲を超えたりしうる。</li>
+  <li>順序のない単なる分類とみなして、多項ロジスティック回帰などを使う。間違いではないが、順序という情報を捨てている。推定するパラメータも多くなる。</li>
+  <li>順序だけを使い、間隔はデータから推定する。これが順序回帰モデル（ordinal regression model）である。</li>
+</ul>
+
+<p>順序回帰モデルにはいくつか種類があるが、最もよく使われるのは、以下で説明する累積モデル（cumulative model）である。</p>
+
+<h3>潜在変数としきい値</h3>
+
+<p>累積モデルでは、回答者の心の中には、賛成の強さを表す連続的な量 $\tilde{Y}$ があると考える。これは直接は観測できないので、潜在変数（latent variable）という。数直線上に $\tau_1 &lt; \tau_2 &lt; \tau_3$ という3つの区切り（しきい値、threshold）があり、回答者は、自分の $\tilde{Y}$ がどの区間に入るかによって、4つの選択肢から一つを選ぶ。</p>
+
+\[
+Y = \begin{cases}
+1 &amp; (\tilde{Y} \leq \tau_1) \\
+2 &amp; (\tau_1 &lt; \tilde{Y} \leq \tau_2) \\
+3 &amp; (\tau_2 &lt; \tilde{Y} \leq \tau_3) \\
+4 &amp; (\tau_3 &lt; \tilde{Y})
+\end{cases}
+\]
+
+<p>しきい値は等間隔である必要はなく、データから推定する。</p>
+
+<p>観測できない $\tilde{Y}$ については、普通の回帰分析と同じ形のモデルを考える。</p>
+
+\[
+\tilde{Y} = \eta + \varepsilon, \qquad \eta = b_1 x_1 + b_2 x_2
+\]
+
+<p>今の例では、$x_1$ は原理主義者（fundamentalist）なら1、そうでなければ0、$x_2$ はリベラル（liberal）なら1、そうでなければ0とする。どちらも0なら、基準となる中道（moderate）である。誤差 $\varepsilon$ が標準正規分布に従うとすれば、その累積分布関数を $\Phi$（Rの <code>pnorm()</code>）として、$k$ 以下の選択肢を選ぶ確率は</p>
+
+\[
+P(Y \leq k) = P(\eta + \varepsilon \leq \tau_k) = \Phi(\tau_k - \eta)
+\]
+
+<p>となる。累積モデルという名前は、この累積確率をモデル化することによる。ちょうど $k$ を選ぶ確率は、その差</p>
+
+\[
+P(Y = k) = \Phi(\tau_k - \eta) - \Phi(\tau_{k-1} - \eta)
+\]
+
+<p>である（$\tau_0 = -\infty$、$\tau_4 = \infty$ とする）。</p>
+
+<p>以下で使うデータにこのモデルを当てはめた結果を図にすると、次のようになる。3つのしきい値はどのグループでも同じで、分布だけが $\eta$ だけ左右にずれる。塗り分けた面積が、それぞれの選択肢を選ぶ確率になる。</p>
+
+<figure><img src="img/ordinal_latent.png" alt="3つのグループの潜在変数の分布を、共通の3つのしきい値で4つに区切った図" width="800"></figure>
+
+<p>$b_1$、$b_2$ がプラスなら、分布は右にずれ、大きい番号の選択肢を選ぶ確率が増える。$b_1$、$b_2$ の単位は、潜在変数の誤差の標準偏差である。例えば $b_2 = 0.31$ なら、リベラルは中道より平均して0.31標準偏差だけ賛成寄り、ということになる。</p>
+
+<aside>
+<p>$\eta$ に切片 $b_0$ がないのは、全員の $\tilde{Y}$ としきい値に同じ数を加えても $Y$ は変わらず、切片としきい値を区別できないためである。同様に、全部を何倍かしても $Y$ は変わらないので、$\varepsilon$ の標準偏差は1に固定する。</p>
+</aside>
+
+<h3>プロビットとロジット</h3>
+
+<p>誤差 $\varepsilon$ の分布として、上のように標準正規分布を使うものを順序プロビット（ordered probit）、ロジスティック分布を使うものを順序ロジット（ordered logit）または順序ロジスティック回帰という。どちらを使っても、当てはまりはあまり違わないことが多い。選択肢が2つしかなければ、それぞれ普通のプロビット回帰、ロジスティック回帰になる。</p>
+
+<p>順序ロジットでは、$P(Y \leq k) = 1/(1 + e^{-(\tau_k - \eta)})$ なので、$k$ より大きい選択肢を選ぶオッズの対数は</p>
+
+\[
+\log\frac{P(Y &gt; k)}{P(Y \leq k)} = \eta - \tau_k
+\]
+
+<p>となる。したがって、$e^{b_1}$、$e^{b_2}$ は基準グループに対するオッズ比になり、しかもその値はどの $k$ で区切っても同じである。このことから、順序ロジットは比例オッズモデル（proportional odds model）とも呼ばれる。</p>
+
+<p>「どこで区切っても効果は同じ」というのは、強い仮定である。そのおかげで、選択肢がいくつあっても、一つのグループの効果を一つの数 $b$ で表せる。もちろん、現実のデータで成り立つとは限らないので、<a href="#check">後で確かめる</a>。</p>
+
+<h2>データを読む</h2>
+
+<p>データは、2006年のアメリカの総合的社会調査（General Social Survey）によるもので、幹細胞研究に政府が資金を出すべきかを尋ねた回答（rating）と、宗教的な立場（belief）が入っている。論文での rating の意味は、1が「絶対に出すべきでない」、2が「おそらく出すべきでない」、3が「おそらく出すべき」、4が「絶対に出すべき」である。</p>
+
 <p>まずデータを読んでみる。</p>
 
 <pre>
@@ -30,7 +110,7 @@
  $ gender: Factor w/ 2 levels "female","male": 1 1 1 1 1 1 1 1 1 1 ...
 > levels(stemcell$belief)
 [1] "fundamentalist" "liberal"        "moderate"
-table(stemcell$belief, stemcell$rating)
+> table(stemcell$belief, stemcell$rating)
                 
                    1   2   3   4
   fundamentalist  55 119  54  40
@@ -38,7 +118,7 @@ table(stemcell$belief, stemcell$rating)
   moderate        71 135  41  25
 </pre>
 
-<p>いくつか論文と比べて違うところがある。まず、<code>stemcell$belief</code> のレベルは基準となる <code>"moderate"</code> が一番左に来なければいけないのにそうなっていない。あと、テーブルをみると1、2、3、4がまったく逆に並んでいる。次のようにすれば直る。</p>
+<p>いくつか論文と比べて違うところがある。まず、<code>stemcell$belief</code> のレベルは基準となる <code>"moderate"</code> が一番左に来なければいけないのにそうなっていない。あと、テーブルをみると1、2、3、4がまったく逆に並んでいる。次のようにすれば直る。論文の著者のコード（上のOSFのページにある ordinal_analysis.Rmd）でも、解釈しやすいように <code>abs(rating - 5)</code> として逆順にしている。</p>
 
 <pre>
 > stemcell$belief = relevel(stemcell$belief, ref="moderate")
@@ -52,6 +132,94 @@ table(stemcell$belief, stemcell$rating)
   fundamentalist  40  54 119  55
   liberal         23  31 113 122
 </pre>
+
+<h2 id="mle">最尤法で解いてみる</h2>
+
+<p>論文ではベイズ統計のパッケージを使っているが、モデルの中身を理解するために、まずRの基本機能だけで解いてみよう。推定するパラメータは $\tau_1$、$\tau_2$、$\tau_3$、$b_1$、$b_2$ の5つである。回答者それぞれについて、実際に選んだ選択肢の確率 $P(Y = k)$ を求め、その対数の合計（対数尤度）が最大になるようにパラメータを決める。<code>optim()</code> は最小化する関数なので、マイナスを付ける。</p>
+
+<pre>
+x1 = as.numeric(stemcell$belief == "fundamentalist")
+x2 = as.numeric(stemcell$belief == "liberal")
+y = stemcell$rating
+nll = function(p) {
+    if (is.unsorted(p[1:3])) return(1e10)  # しきい値は昇順
+    tau = c(-Inf, p[1:3], Inf)
+    eta = p[4] * x1 + p[5] * x2
+    -sum(log(pnorm(tau[y + 1] - eta) - pnorm(tau[y] - eta)))
+}
+r = optim(c(-1, 0, 1, 0, 0), nll, method="BFGS", hessian=TRUE)
+data.frame(estimate=r$par, se=sqrt(diag(solve(r$hessian))),
+           row.names=c("tau1", "tau2", "tau3", "b1", "b2"))
+</pre>
+
+<p>結果は次のようになる（<code>se</code> は標準誤差）。</p>
+
+<pre>
+       estimate         se
+tau1 -1.2472888 0.08005124
+tau2 -0.6380668 0.07133512
+tau3  0.5701952 0.07096803
+b1   -0.2430190 0.09293485
+b2    0.3128419 0.09281457
+</pre>
+
+<p>しきい値の間隔は、$\tau_2 - \tau_1 = 0.61$、$\tau_3 - \tau_2 = 1.21$ で、等間隔ではない。</p>
+
+<p>この値から、例えばリベラルがそれぞれの選択肢を選ぶ確率を求めるには、次のようにする。</p>
+
+<pre>
+> diff(pnorm(c(-Inf, r$par[1:3], Inf) - r$par[5]))
+[1] 0.05936451 0.11146087 0.43072160 0.39845302
+</pre>
+
+<p>実際の割合 23/289、31/289、113/289、122/289、つまり 0.080、0.107、0.391、0.422 と、だいたい合っている。</p>
+
+<p>同じことは、Rに標準で付いてくるMASSパッケージの <code>polr()</code> でもできる。目的変数はfactorにしておく。</p>
+
+<pre>
+> library(MASS)
+> fit = polr(factor(rating) ~ belief, data=stemcell, method="probit", Hess=TRUE)
+> summary(fit)
+Call:
+polr(formula = factor(rating) ~ belief, data = stemcell, Hess = TRUE, 
+    method = "probit")
+
+Coefficients:
+                       Value Std. Error t value
+belieffundamentalist -0.2430    0.09293  -2.615
+beliefliberal         0.3128    0.09281   3.371
+
+Intercepts:
+    Value    Std. Error t value 
+1|2  -1.2473   0.0801   -15.5811
+2|3  -0.6381   0.0713    -8.9446
+3|4   0.5702   0.0710     8.0345
+
+Residual Deviance: 2030.319 
+AIC: 2040.319 
+</pre>
+
+<p><code>1|2</code>、<code>2|3</code>、<code>3|4</code> がしきい値である。上の <code>optim()</code> の結果と一致した。</p>
+
+<p><code>method="probit"</code> を省略すれば順序ロジットになる。オッズ比とその95%信頼区間を求めてみよう。</p>
+
+<pre>
+> fit2 = polr(factor(rating) ~ belief, data=stemcell, Hess=TRUE)
+> exp(cbind(OR=coef(fit2), confint(fit2)))
+                            OR     2.5 %    97.5 %
+belieffundamentalist 0.6590765 0.4831601 0.8979899
+beliefliberal        1.7524022 1.2859566 2.3919887
+</pre>
+
+<p>リベラルがより賛成寄りの選択肢を選ぶオッズは、中道の約1.75倍ということになる。</p>
+
+<aside>
+<p>係数の符号の付け方は、ソフトや教科書によって違う。<code>polr()</code> や後述のbrmsは、ここでの説明と同じ $\tau_k - \eta$ の形なので、係数がプラスなら大きい番号を選びやすくなる。$\tau_k + \eta$ の形にしているものでは、符号が逆になる。</p>
+</aside>
+
+<p>ちなみに、番号をそのまま数値とみなして <code>lm(rating ~ belief, data=stemcell)</code> としても、係数は原理主義者が −0.22、リベラルが 0.23 で、どちらに寄っているかという結論は変わらない。ただし、これは番号の差であり、潜在変数の標準偏差を単位とした上の値とは意味が違う。</p>
+
+<h2 id="brms">brmsを使う</h2>
 
 <p>さて、いよいよ <a href="https://cran.r-project.org/package=brms">brms</a> パッケージを使う。論文通りにやればいいが、<code>marginal_effects()</code> は <code>conditional_effects()</code> が新しい名前のようだ。</p>
 
@@ -86,13 +254,69 @@ scale reduction factor on split chains (at convergence, Rhat = 1).
 > conditional_effects(fit_sc1, 'belief', categorical=TRUE)
 </pre>
 
+<p><code>Intercept[1]</code>〜<code>Intercept[3]</code> がしきい値、<code>belieffundamentalist</code> と <code>beliefliberal</code> が $b_1$ と $b_2$ である。<code>Estimate</code> は事後分布の平均、<code>Est.Error</code> は事後分布の標準偏差、<code>l-95% CI</code> と <code>u-95% CI</code> は95%信用区間（credible interval）の両端を表す。乱数を使うので、実行するたびに最後の桁が少し変わりうる。論文の値とも、先ほどの最尤法の値とも、ほぼ一致している。</p>
+
+<p>次の図は、<code>conditional_effects()</code> が描いた、それぞれの選択肢を選ぶ確率の推定値と95%信用区間である。</p>
+
 <figure><img src="img/stemcell_brms.png" alt="Opinions about funding stem-cell research"></figure>
 
 <p>比較として、単に1〜4それぞれの割合とその95%信頼区間（<code>binom.test()$conf.int</code>）を描いてみる：</p>
 
 <figure><img src="img/stemcell2.png" alt="Opinions about funding stem-cell research"></figure>
 
-<p>これらがわかりやすいかどうかは微妙だ。単に <a href="https://cran.r-project.org/package=HH">HH</a> パッケージで帯グラフにしてみよう。</p>
+<p>上の図では、12個の確率をたった5個のパラメータで表しているため、実際の割合とは少し違う。例えば中道が3を選ぶ割合は、実際には0.496だが、モデルでは0.454である。その代わり、全員のデータを使ってパラメータを推定しているので、区間の幅は狭くなっている。</p>
+
+<h2 id="check">モデルは合っているか</h2>
+
+<p>累積モデルが仮定している「どこで区切っても効果は同じ」ということを確かめてみよう。まず、4つの選択肢を1か所で区切って2つに分け、普通のロジスティック回帰をする。区切り方は3通りある。</p>
+
+<pre>
+> sapply(1:3, function(k) coef(glm(rating &gt; k ~ belief, data=stemcell, family=binomial))[2:3])
+                           [,1]       [,2]       [,3]
+belieffundamentalist -0.5500463 -0.5224609 -0.3133339
+beliefliberal         0.1574896  0.3323800  0.7266523
+</pre>
+
+<p>比例オッズの仮定が正しければ、横に並んだ3つの数はほぼ同じになるはずである。実際には、リベラルの係数は、右に行くほど（賛成側で区切るほど）大きくなっている。ただし、この違いは偶然でも起こりうる程度かもしれない。そこで、モデルの尤度を、グループごとの割合をそのまま使った場合（パラメータは3×3=9個）の尤度と比べる。</p>
+
+<pre>
+> t = table(stemcell$belief, stemcell$rating)
+> G2 = 2 * (sum(t * log(prop.table(t, 1))) - c(probit=logLik(fit), logit=logLik(fit2)))
+> G2
+  probit    logit 
+5.849734 4.011896 
+> pchisq(G2, 9 - 5, lower.tail=FALSE)
+   probit     logit 
+0.2106548 0.4043983 
+</pre>
+
+<p>どちらも $p$ 値は大きく、モデルが合っていないという強い証拠はない。もちろん、仮定が正しいことが証明されたわけではない。</p>
+
+<p>論文では、さらに、潜在変数の標準偏差がグループごとに違うモデルも試している。</p>
+
+<pre>
+fit_sc4 = brm(formula=bf(rating ~ 1 + belief) + lf(disc ~ 0 + belief, cmc=FALSE),
+              data=stemcell, family=cumulative("probit"))
+</pre>
+
+<p><code>disc</code> は標準偏差の逆数で、その対数を推定する。やってみると、リベラルの <code>disc</code> の対数は −0.22（95%信用区間は −0.40〜−0.05）となった。標準偏差に直すと、中道を1としてリベラルは約1.25で、意見のばらつきがやや大きいことになる。論文では1.26（1.06〜1.50）である。実際、リベラルで1を選んだ割合は0.080で、標準偏差を同じとしたモデルの0.059より多い。</p>
+
+<p>ただし、<code>loo(fit_sc1, fit_sc4)</code> で比べた予測の良さは、LOOICという指標（小さいほど良い）で2040.1と2038.9であり、ほとんど差がない。論文でもわずかな差である（2040.61と2039.04）。論文の著者は、理論的な理由も合わせて、標準偏差が異なるモデルの方を勧めている。</p>
+
+<h2 id="other">ほかの順序回帰モデル</h2>
+
+<p>論文では、累積モデルのほかに、次の2つも紹介している。$F$ は正規分布やロジスティック分布などの累積分布関数である。</p>
+
+<ul>
+  <li><b>逐次モデル</b>（sequential model）: $P(Y = k \mid Y \geq k) = F(\tau_k - \eta)$ とする。1で止まるか先に進むか、2で止まるか先に進むか、……というように、段階を順に進む場合に使う。論文では、結婚が何年目で離婚に至るかを例にしている。brmsでは <code>family=sratio()</code> とする。</li>
+  <li><b>隣接カテゴリーモデル</b>（adjacent-category model）: $P(Y = k \mid Y = k \text{ または } k + 1) = F(\tau_k - \eta)$ とする。隣り合う2つの選択肢のどちらを選ぶかをモデル化する。$F$ にロジスティック分布を使ったものは、項目反応理論の部分採点モデル（partial credit model）に当たる。brmsでは <code>family=acat()</code> とする。</li>
+</ul>
+
+<p>論文では、使い分けの目安として、一つの連続的な量を区切ったものと考えられるなら累積モデル、段階を順に進むものなら逐次モデル、説明変数の効果が選択肢によって違うことを調べたいなら逐次モデルか隣接カテゴリーモデルを勧めている。アンケートの賛否のような回答には、累積モデルが自然である。</p>
+
+<h2>単純な図示</h2>
+
+<p>順序回帰モデルの結果の図がわかりやすいかどうかは微妙だ。単に <a href="https://cran.r-project.org/package=HH">HH</a> パッケージで帯グラフにしてみよう。</p>
 
 <pre>
 library("HH")
@@ -108,7 +332,7 @@ plot.likert(table(stemcell$belief, stemcell$rating),
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-08-14 21:29:03 JST</time></p>
+<p>Last modified: <time>2026-12-26 21:15:13 JST</time></p>
 </footer>
 </body>
 </html>
