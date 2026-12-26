@@ -58,7 +58,7 @@
 
 <p>続いてRStudioのインストールをします。</p>
 
-<p><a href="https://posit.co/download/rstudio-desktop/">Download RStudio Desktop</a> で「DOWNLOAD RSTUDIO DESKTOP FOR WINDOWS」をクリックすると，ダウンロードが始まります。ダウンロードが終わったら，実行し，Rの場合と同様にインストールします。今度はすべてデフォルトの設定で問題ありません。</p>
+<p><a href="https://docs.posit.co/ide/user/download.html">Download RStudio</a> の「RStudio Desktop」のところで，Windows の Installer（<code>.exe</code>）をクリックすると，ダウンロードが始まります。ダウンロードが終わったら，実行し，Rの場合と同様にインストールします。今度はすべてデフォルトの設定で問題ありません。</p>
 
 <p>RStudio の実体は PC の Windows (C:) &gt; Program Files &gt; RStudio &gt; bin &gt; rstudio.exe です。必要に応じてタスクバーにピン留めまたはデスクトップにショートカットを作成しておくと便利です。</p>
 
@@ -82,20 +82,20 @@ curve(sin(x), 0, 2*pi)
 
 <p>ちょっと難しいことをしてみましょう。適当なデータを Excel で用意します。RStudio の右上ペインの「Import Dataset」から「From Excel...」を選びます（初回に使う際にライブラリ readxl と Rcpp がインストールされていなければインストールが行われます）。右上の「Browse...」から Excel ファイルを選びます。データが読み込まれて左上ペインにデータが表示されます。</p>
 
-<div class="note">
+<aside>
 <p>上の作業は（例えば hoge.xlsx について）次の R コマンドを自動するのと等価です：</p>
 <pre>
 library(readxl)
 hoge = read_excel("hoge.xlsx")
 View(hoge)
 </pre>
-</div>
+</aside>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2024-11-02 10:37:22 JST</time></p>
+<p>Last modified: <time>2026-12-26 15:40:34 JST</time></p>
 </footer>
 </body>
 </html>

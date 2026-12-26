@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css">
 <link rel="license" href="http://creativecommons.org/licenses/by/4.0/">
 <script src="../js/copypre.js"></script>
+<script src="../js/load-mathjax.js" async></script>
 </head>
 <body>
 
@@ -18,43 +19,42 @@
 
 <h1>偏相関係数</h1>
 
-<p><a href="http://blog.goo.ne.jp/r-de-r">裏 RjpWiki</a>
-の
-<a href="http://blog.goo.ne.jp/r-de-r/e/f2f855eacedcb883307072d01659f28b">2 個の時系列データの相関を考えるときは...</a>
-と
-<a href="http://blog.goo.ne.jp/r-de-r/e/3897f5e2c2a60277fd954673a8c1a2d8">2 個の時系列データの相関を考えるときは...（その2）</a>
-がたいへんおもしろかったので試してみた。</p>
+<p>[2026-12-26追記] 以下は2014-09-17に書いたもの。裏RjpWikiがリンク切れになっていたのでアーカイブのリンクを追加した。最後に<a href="#math">数学的な考察</a>を追加した。</p>
+
+<p><a href="http://blog.goo.ne.jp/r-de-r">裏 RjpWiki</a>（←リンク切れ）の
+<a href="http://blog.goo.ne.jp/r-de-r/e/f2f855eacedcb883307072d01659f28b">2 個の時系列データの相関を考えるときは...</a>（←リンク切れ。<a href="https://web.archive.org/web/20241104073828/https://blog.goo.ne.jp/r-de-r/e/f2f855eacedcb883307072d01659f28b">アーカイブ</a>）と
+<a href="http://blog.goo.ne.jp/r-de-r/e/3897f5e2c2a60277fd954673a8c1a2d8">2 個の時系列データの相関を考えるときは...（その2）</a>（←リンク切れ。<a href="https://web.archive.org/web/20221205130600/http://blog.goo.ne.jp/r-de-r/e/3897f5e2c2a60277fd954673a8c1a2d8">アーカイブ</a>）がたいへんおもしろかったので試してみた。</p>
 
 <p>まず <i>p</i> 値は本来は帰無仮説のもとに一様分布になるべきである。例：</p>
 
 <pre>
-<code>p = replicate(100000, {
+p = replicate(100000, {
   x = rnorm(100)
   y = rnorm(100)
   cor.test(x, y)$p.value
 })
 hist(p, freq=FALSE, breaks=20, col="gray", main="")
-</code></pre>
+</pre>
 
 <figure><img src="img/140917d.png" alt=""></figure>
 
 <p>しかし「時系列」ではそうならないことがある。例として，まったく独立に生成されたはずの二つのランダムウォークする系列の相関係数を求めると，こんな具合になる：</p>
 
 <pre>
-<code>p = replicate(100000, {
+p = replicate(100000, {
   x = cumsum(rnorm(100))
   y = cumsum(rnorm(100))
   cor.test(x, y)$p.value
 })
 hist(p, freq=FALSE, breaks=20, col="gray", main="")
-</code></pre>
+</pre>
 
 <figure><img src="img/140917e.png" alt=""></figure>
 
 <p>こういう場合には，「時間」<code>t = 1:100</code> の影響を引いた偏相関係数を使えばよい（？）。偏相関係数とその <i>p</i> 値を求める関数は，裏RjpWikiのコードを借用して作った：</p>
 
 <pre>
-<code>pcor = function(x, y, t) {
+pcor = function(x, y, t) {
   r_xy = cor(x, y) # 単相関係数
   r_tx = cor(t, x) # 時間との単相関係数
   r_ty = cor(t, y) # 時間との単相関係数
@@ -71,7 +71,7 @@ p = replicate(100000, {
   pcor(x, y, t)[2]
 })
 hist(p, freq=FALSE, breaks=20, col="gray", main="")
-</code></pre>
+</pre>
 
 <figure><img src="img/140917f.png" alt=""></figure>
 
@@ -82,20 +82,20 @@ hist(p, freq=FALSE, breaks=20, col="gray", main="")
 にあるサンプルデータ <code>d</code> でやってみると</p>
 
 <pre>
-<code>&gt; pcor(d$x, d$y, d$t)
+&gt; pcor(d$x, d$y, d$t)
 [1] -0.1263188  0.4435144
-</code></pre>
+</pre>
 
 <p>で一致するので <code>pcor()</code> のバグではないと思う。</p>
 
 <p>ちなみに，偏相関係数を求めるには ppcor というパッケージの <code>pcor()</code>，<code>pcor.test()</code> があるようなので，使ってみる：</p>
 
 <pre>
-<code>&gt; library(ppcor)
+&gt; library(ppcor)
 &gt; pcor.test(d$x, d$y, d$t)
     estimate   p.value  statistic  n gp  Method
 1 -0.1263188 0.4385926 -0.7745721 40  1 pearson
-</code></pre>
+</pre>
 
 <p>偏相関係数そのものは一致するが <i>p</i> 値は少し違う。どうやらこれは <code>pt()</code> でなく <code>pnorm()</code> を使って <i>p</i> 値を求めているようだ。念のためこちらの <i>p</i> 値を使っても同様な結果が得られた。</p>
 
@@ -108,7 +108,7 @@ hist(p, freq=FALSE, breaks=20, col="gray", main="")
 <p>[2014-09-24] 相関係数の <i>p</i> 値と偏相関係数の <i>p</i> 値の関係も調べてみた。</p>
 
 <pre>
-<code>p = replicate(1000, {
+p = replicate(1000, {
   x = cumsum(rnorm(100))
   y = cumsum(rnorm(100))
   t = 1:100
@@ -116,30 +116,170 @@ hist(p, freq=FALSE, breaks=20, col="gray", main="")
 })
 plot(p[1,], p[2,], asp=1, xlab="相関係数のp値", ylab="偏相関係数のp値",
      xlim=c(0,1), ylim=c(0,1))
-</code></pre>
+</pre>
 
 <figure><img src="img/140924a.png" alt=""></figure>
 
 <pre>
-<code>p = replicate(100000, {
+p = replicate(100000, {
   x = cumsum(rnorm(100))
   y = cumsum(rnorm(100))
   t = 1:100
   c(cor.test(x, y)$p.value, pcor(x, y, t)[2])
 })
 cor(p[1,], p[2,])
-</code></pre>
+</pre>
 
 <p>両 <i>p</i> 値の相関係数は 0.09 程度で，弱い相関しかない。有意な相関係数があっても，偏相関係数にすることによって有意でなくすことができるかもしれないが，その逆もありうる。</p>
 
 <hr>
 
-<p><a href="../" rel="author">奥村 晴彦</a></p>
+<h2 id="math">[2026-12-26追記] 数学的な考察</h2>
 
-<p>
-<!-- hhmts start -->
-Last modified: <time itemprop="dateModified" datetime="2014-09-24T14:16:17+09:00">2014-09-24 14:16:17</time>
-<!-- hhmts end -->
-</p>
+<p>以下はClaude Opus 5.6による。</p>
+
+<p>結論を先に書くと，独立なランダムウォークどうしの相関係数は，データをいくら増やしても 0 に近づかない。時間の1次式の影響を除いた偏相関係数にしても，ばらつきが約 3/4 になるだけで，やはり 0 に近づかない。</p>
+
+<h3>なぜ <i>p</i> 値がおかしくなるか</h3>
+
+<p>独立な正規乱数どうしの相関係数 $r$ の標準偏差は $1/\sqrt{n-1}$ で，$n$ を増やせば 0 に近づく。ところが，ランダムウォークどうしの $r$ は，$n \to \infty$ で，独立な2つのブラウン運動 $W_1(t)$，$W_2(t)$（$0 \le t \le 1$）からそれぞれの平均を引いたもの $\tilde{W}_1$，$\tilde{W}_2$ で決まる確率変数</p>
+
+<p>$$ \frac{\int_0^1 \tilde{W}_1 \tilde{W}_2 \, dt}{\sqrt{\int_0^1 \tilde{W}_1^2 \, dt \int_0^1 \tilde{W}_2^2 \, dt}} $$</p>
+
+<p>に分布収束する。この分布は広がったままである。一方，検定に使う $t = r\sqrt{n-2}/\sqrt{1-r^2}$ は $\sqrt{n}$ に比例して大きくなるので，データを増やすほど誤って「有意」になりやすくなる。</p>
+
+<p>偏相関係数は，$x$ と $y$ をそれぞれ時間の1次式で回帰した残差どうしの相関係数である。ランダムウォークのうねりは直線ではないので，1次式を引いても大きなうねりが残る。極限は，$\tilde{W}_1$，$\tilde{W}_2$ を「ブラウン運動から1次式の回帰を引いたもの」に置き換えた同じ形の式になる。</p>
+
+<p>シミュレーションで確かめてみよう。<code>pcor()</code> は上で定義したものである。</p>
+
+<pre>
+sim = function(n, N) {
+  replicate(N, {
+    x = cumsum(rnorm(n))
+    y = cumsum(rnorm(n))
+    c(cor(x, y), pcor(x, y, 1:n)[1], cor(diff(x), diff(y)))
+  })
+}
+r100 = sim(100, 100000)
+r1600 = sim(1600, 20000)
+plot(density(r100[2,]), xlim=c(-1,1), ylim=c(0,1.2), col="red",
+     main="", xlab="r", ylab="Density")
+lines(density(r1600[2,]), col="red", lty=2)
+lines(density(r100[1,]), col="blue")
+lines(density(r1600[1,]), col="blue", lty=2)
+legend("topright", bty="n", col=c("blue","blue","red","red"), lty=c(1,2,1,2),
+       legend=c("相関 n=100", "相関 n=1600", "偏相関 n=100", "偏相関 n=1600"))
+</pre>
+
+<figure><img src="img/261226a.png" width="509" alt="独立なランダムウォークどうしの相関係数と偏相関係数の分布。n=100とn=1600でほとんど変わらない"></figure>
+
+<p>$n$ を16倍にしても分布はほとんど変わらない。5%水準で「有意」になる割合を求める：</p>
+
+<pre>
+sig = function(r, df) {
+  t = r * sqrt(df / (1 - r^2))
+  mean(2 * pt(-abs(t), df) &lt; 0.05)
+}
+c(sig(r100[1,], 98), sig(r100[2,], 97), sig(r100[3,], 97))
+c(sig(r1600[1,], 1598), sig(r1600[2,], 1597), sig(r1600[3,], 1597))
+</pre>
+
+<p>$n = 400$ の場合も含めて，「有意」になる割合を表にしておく。標準偏差は次に述べる方法で計算した $n \to \infty$ の値である。</p>
+
+<table>
+<tr><th></th><th>$r$ の標準偏差</th><th>$n=100$</th><th>$n=400$</th><th>$n=1600$</th></tr>
+<tr><th>相関係数</th><td>0.490</td><td>76%</td><td>88%</td><td>94%</td></tr>
+<tr><th>偏相関係数</th><td>0.371</td><td>65%</td><td>82%</td><td>91%</td></tr>
+<tr><th>差分どうしの相関係数</th><td>0</td><td>5%</td><td>5%</td><td>5%</td></tr>
+</table>
+
+<p>「有意」にならない割合は，$n$ が4倍になるごとにほぼ半分になっている。有意にならないのは $|r|$ がほぼ $2/\sqrt{n}$ より小さい場合で，$r$ の分布が $n$ によらないなら，その確率は $1/\sqrt{n}$ に比例するからである。</p>
+
+<h3>標準偏差の計算</h3>
+
+<p>$r$ の分散は，シミュレーションによらずに計算できる。ランダムウォークから平均（または1次式の回帰）を引いたベクトルの分散共分散行列の固有値を $\lambda_1, \lambda_2, \ldots$ とすると，$a_k$，$b_k$ を独立な標準正規分布の確率変数として</p>
+
+<p>$$ r = \frac{\sum_k \lambda_k a_k b_k}{\sqrt{\sum_k \lambda_k a_k^2 \sum_k \lambda_k b_k^2}} $$</p>
+
+<p>と書ける。$a_k$，$b_k$ の符号を変えても分布は変わらないので，$E[r] = 0$ であり，$r^2$ の期待値でも交差項は消えて</p>
+
+<p>$$ E[r^2] = \sum_k \lambda_k^2 e_k^2, \qquad e_k = E\left[ \frac{a_k^2}{\sum_j \lambda_j a_j^2} \right] = \int_0^\infty \frac{ds}{(1 + 2 \lambda_k s) \prod_j \sqrt{1 + 2 \lambda_j s}} $$</p>
+
+<p>となる（$1/A = \int_0^\infty e^{-As} ds$ を使った）。Rで計算してみよう：</p>
+
+<pre>
+var_r = function(n, X) {
+  S = outer(1:n, 1:n, pmin)         # ランダムウォークの分散共分散行列
+  M = diag(n) - X %*% solve(crossprod(X), t(X)) # Xによる回帰の残差を求める行列
+  lambda = eigen(M %*% S %*% M, symmetric=TRUE, only.values=TRUE)$values
+  lambda = lambda[lambda &gt; 1e-10 * lambda[1]]
+  lambda = lambda / sum(lambda)
+  e = sapply(lambda, function(a) {
+    f = function(s) {
+      sapply(s, function(u) exp(-sum(log1p(2*u*lambda))/2) / (1+2*u*a))
+    }
+    integrate(f, 0, Inf, rel.tol=1e-8)$value
+  })
+  sum((lambda * e)^2)
+}
+n = 1000
+v1 = var_r(n, cbind(rep(1, n)))     # 平均だけを引く（相関係数）
+v2 = var_r(n, cbind(1, 1:n))        # 1次式を引く（偏相関係数）
+c(v1, v2)
+sqrt(c(v1, v2))
+</pre>
+
+<p>分散は 0.2405 と 0.1380，標準偏差は 0.4904 と 0.3715 になる。$n = 100$ でも 0.4907 と 0.3721 で，ほとんど変わらない。$n \to \infty$ の極限では，固有値は（定数倍を除いて）平均だけを引く場合が $1/(k\pi)^2$，1次式を引く場合が $\sin(\mu/2) = 0$ または $\tan(\mu/2) = \mu/2$ の正の解 $\mu$ についての $1/\mu^2$ になり，これを使って計算した分散も 0.2405 と 0.1380 である。</p>
+
+<p>独立な正規乱数なら，標準偏差が 0.49 になるのは $n$ が5程度，偏相関係数の標準偏差 $1/\sqrt{n-2}$ が 0.37 になるのは $n$ が9程度のときである。ランダムウォークのデータは，いくら長くても，相関に関しては数個分の情報しかないともいえる。</p>
+
+<h3>ではどうすればよいか</h3>
+
+<p>「『時間』の影響を引いた偏相関係数を使えばよい（？）」の答えは，データの成り立ちによる。</p>
+
+<p>ランダムウォークの場合は，差分をとれば独立な乱数に戻るので，差分どうしの相関を調べればよい：</p>
+
+<pre>
+p = replicate(100000, {
+  x = cumsum(rnorm(100))
+  y = cumsum(rnorm(100))
+  cor.test(diff(x), diff(y))$p.value
+})
+hist(p, freq=FALSE, breaks=20, col="gray", main="")
+</pre>
+
+<figure><img src="img/261226b.png" width="509" alt="差分どうしの相関のp値のヒストグラム。ほぼ一様分布になる"></figure>
+
+<p>今度は一様分布になった。</p>
+
+<p>逆に，直線的な傾向に独立な誤差が加わったデータなら，偏相関係数で正しく検定できる。この場合に差分をとると，隣り合う差分どうしに負の相関が生じるので，かえって正しくなくなる：</p>
+
+<pre>
+p = replicate(100000, {
+  t = 1:100
+  x = 0.05 * t + rnorm(100)
+  y = 0.05 * t + rnorm(100)
+  c(pcor(x, y, t)[2], cor.test(diff(x), diff(y))$p.value)
+})
+rowMeans(p &lt; 0.05)
+</pre>
+
+<p>5%水準で有意になる割合は，偏相関係数では約5%，差分では約11%になる。</p>
+
+<h3>文献</h3>
+
+<ul>
+<li>独立な時系列の間の「無意味な相関」は，Yule が1926年に指摘した。ランダムウォークの極限での $r$ の標準偏差が 0.5 に近いことは，Ernst, Shepp, Wyner, <a href="https://arxiv.org/abs/1608.04120">Yule's “Nonsense Correlation” Solved!</a> (2017) が解析的に示した。</li>
+<li>時系列から時間の1次式を引くことの影響は，Phillips and Durlauf, <a href="https://econometricsociety.org/publications/econometrica/1988/11/01/trends-versus-random-walks-time-series-analysis">Trends versus Random Walks in Time Series Analysis</a> (1988) が調べている。</li>
+</ul>
+
+<p>なお，偏相関係数の 0.3715 は上の方法で計算したもので，文献の値とは照合していない。</p>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-26 16:26:24 JST</time></p>
+</footer>
 </body>
 </html>

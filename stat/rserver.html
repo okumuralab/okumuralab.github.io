@@ -23,38 +23,40 @@
 <p>まずRを入れる必要がある。yumでも入るが，私はいつもソースからコンパイルしている。ソースをダウンロードして展開し，その中に入って，次のようにする。RStudio Serverを使うためには <code>--enable-R-shlib</code> は必須。PDF作成にはTeXが必要。texmf.cnfでセキュリティのため <code>openin_any = p</code> を設定していると失敗する。</p>
 
 <pre>
-<code>./configure --enable-R-shlib
+./configure --enable-R-shlib
 make
 make install
-</code></pre>
+</pre>
 
-<p>あとはRStudio Serverの無償版をダウンロードして，<a href="http://www.rstudio.com/products/rstudio/download-server/">ここ</a>の通りにする：</p>
+<p>あとはRStudio Serverの無償版をダウンロードして，<a href="https://docs.posit.co/ide/user/download.html#rstudio-server-oss-downloads">ここ</a>の通りにする：</p>
 
 <pre>
-<code># yum install openssl098e
+# yum install openssl098e
 # wget http://download2.rstudio.org/rstudio-server-*-x86_64.rpm
 # yum install --nogpgcheck rstudio-server-*-x86_64.rpm
-</code></pre>
+</pre>
+
+<p>[2026-12-26 追記] 上のリンク先は現在のダウンロードページに変更しました。現在の RStudio Server は CentOS 6.x に対応していません。このページの手順は2015年当時のものです。</p>
 
 <p>これでプロセスが起動する。あとはブラウザで <code>http://サーバ名:8787</code> にアクセスするだけ。認証画面が出るので，サーバのユーザ名・パスワードでログインする。残念ながら無償版ではSSL/TLSは使えないので，インターネット越しで使うのは怖い。</p>
 
 <p>プロセスを止めるには</p>
 
 <pre>
-<code>rstudio-server stop
-</code></pre>
+rstudio-server stop
+</pre>
 
 <p>とする。init.dの中のスクリプトではなくUpstartという仕組みを使っているので，サーバを再起動しても自動で立ち上がらないようにするには，/etc/init/ にある rstudio-server.conf を例えば rstudio-server.conf.bak にリネームして</p>
 
 <pre>
-<code># initctl reload-configuration
-</code></pre>
+# initctl reload-configuration
+</pre>
 
 <p>しておく。念のため</p>
 
 <pre>
-<code># initctl list
-</code></pre>
+# initctl list
+</pre>
 
 <p>して <code>rstudio-server stop/waiting</code> という行が出なければOK。</p>
 
@@ -64,7 +66,7 @@ make install
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2015-01-31 21:47:26</time>
+Last modified: <time>2026-12-26 15:40:34 JST</time>
 <!-- hhmts end -->
 </p>
 </body>
