@@ -205,14 +205,19 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
   <li>2026-12-17にRのEMTについてメールで報告: <code>pObs + epsilon</code> は <code>pObs * (1 + epsilon)</code> とするべき --- 同日Menzelさんから返事あり。23日のメールによればEMT 1.3.3で対応したとのこと。</li>
   <li>2026-12-17に報告: <a href="https://github.com/kerguler/Barnard/issues/2">Numerical error in barnard.test()</a></li>
   <li>2026-12-17に報告: <a href="https://github.com/mariarizzo/energy/issues/11">Incorrect p-values in dcov.test and dcor.test due to rounding errors</a></li>
-  <li>2026-12-17にRのExactMultinomについてメールで報告</li>
+</ul>
+
+<p>Juliaについても：</p>
+
+<ul>
+  <li>2026-12-27に報告: <a href="https://github.com/JuliaStats/HypothesisTests.jl/issues/408">FisherExactTest with method=:minlike gives a p-value that is too small</a> — <code>pvalue(FisherExactTest(7, 16, 16, 7); method=:minlike)</code> が正しい値 0.017369701897 ではなく 0.010069955699 になりました。本来等しい確率が浮動小数点数では2 ULP（隣り合う値の間隔の2倍）ずれていて、<code>nextfloat()</code> による1 ULPの許容誤差では足りないためです。Julia 1.13.5、HypothesisTests 0.12.3、Distributions 0.25.137 で確認しました。</li>
 </ul>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-24 06:47:10 JST</time></p>
+<p>Last modified: <time>2026-12-27 14:19:08 JST</time></p>
 </footer>
 </body>
 </html>
