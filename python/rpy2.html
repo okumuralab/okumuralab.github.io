@@ -18,25 +18,28 @@
 
 <h1>Pythonからrpy2でRを使う</h1>
 
-<p>Python から R を使うには、古くは <a href="pyper.html">PypeR</a>（パイパー）というライブラリがありましたが、開発が止まっているようです。ここでは <a href="https://pypi.org/project/rpy2/">rpy2</a> を使う方法を説明します。rpy2 は <code>pip install rpy2</code> でインストールできます。詳しい使い方は<a href="https://rpy2.github.io/doc/v3.5.x/html/index.html">ドキュメント</a>を見ればいいのですが、以下に簡単な使い方をまとめておきます。</p>
+<p>Python から R を使うには、古くは <a href="pyper.html">PypeR</a>（パイパー）というライブラリがありましたが、開発が止まっているようです。ここでは <a href="https://pypi.org/project/rpy2/">rpy2</a> を使う方法を説明します。詳しい使い方は<a href="https://rpy2.github.io/doc/v3.6.x/html/index.html">ドキュメント</a>を見ればいいのですが、以下に簡単な使い方をまとめておきます。</p>
+
+<p>あらかじめ R をインストールしておき、<code>pip install rpy2</code> で rpy2 をインストールします。2026年12月現在の最新版は 3.6.9 で、R 4.5 以上が必要です。また、R 4.6 で使うには rpy2 3.6.7 以上が必要です。以下は Python 3.15.3、R 4.6.2、rpy2 3.6.9 で動作を確認しました。</p>
+
+<aside>
+<p>コンパイル済みのパッケージ（wheel）が PyPI にあるのは、今のところ macOS と Windows の Python 3.14 までです。Python 3.15 や Linux では、インストール時に C のコードがコンパイルされるので、C コンパイラ（macOS なら <code>xcode-select --install</code> で入るもの）が必要です。</p>
+</aside>
 
 <pre class="cell">
 from rpy2 import robjects  # Rを起動
 
-print(robjects.r("x = 123"))
-</pre>
-
-<pre>
-[1] 123
-</pre>
-
-<pre class="cell">
+robjects.r("x = 123")
 print(robjects.r("x * 2"))
 </pre>
 
 <pre>
 [1] 246
 </pre>
+
+<aside>
+<p>以前はここに <code>print(robjects.r("x = 123"))</code> で <code>[1] 123</code> と表示される例を載せていましたが、rpy2 3.5.12 以降では <code>None</code> と表示されます。代入のように、R で実行しても値が表示されない式については、<code>robjects.r()</code> が <code>None</code> を返すようになったためです。値が必要なら、<code>robjects.r("x = 123; x")</code> のように最後に変数名を書くか、<code>robjects.r("x = 123", invisible=False)</code> とします。</p>
+</aside>
 
 <p>複数行からなるプログラムは次のように打ち込みます：</p>
 
@@ -87,7 +90,7 @@ res[3][0], res[3][1]
 </pre>
 
 <pre>
-(0.025210726326833365, 0.5560954623076414)
+(0.025210726326833365, 0.5560954623076415)
 </pre>
 
 <p>R の関数オブジェクトを Python 側に持ってくることもできます：</p>
@@ -160,7 +163,9 @@ for i in range(10000):
         x = e
 </pre>
 
-<p>同様なことを<a href="../stat/barnard-boschloo.html">Barnard検定</a>でもやってみます。Rの <code>exact.test()</code> に <code>to.plot=FALSE</code> というオプションも与えたいのですが、Pythonからは <code>to_plot=False</code> のように指定します：</p>
+<p>SciPy 1.18.1 と R 4.6.2 では、差は最大でも 10<sup>−15</sup> 程度で、丸め誤差の範囲で一致しました。</p>
+
+<p>同様なことを<a href="../stat/barnard-boschloo.html">Barnard検定</a>でもやってみます。Rの <code>exact.test()</code> に <code>to.plot=FALSE</code> というオプションも与えたいのですが、Pythonからは <code>to_plot=False</code> のように指定します。R 側には <code>install.packages("Exact")</code> で Exact パッケージを入れておきます：</p>
 
 <pre class="cell">
 robjects.r("library(Exact)")
@@ -178,7 +183,13 @@ def compare():
 r = [compare() for _ in range(1000)]
 </pre>
 
+<aside>
+<p>Exact 3.3 では、<code>library(Exact)</code> のときに ExactData パッケージを入れるようにというメッセージが出ることがありますが、この例には不要です。</p>
+</aside>
+
 <p><code>r</code> の分布を調べてみてください（<a href="https://twitter.com/h_okumura/status/1674698802543095808">このスレッド</a>、<a href="https://github.com/scipy/scipy/issues/18798">このissue</a>参照）。</p>
+
+<p>[2026-12-27 追記] SciPy 1.18.1 と Exact 3.3 で、乱数の種を変えて1000回ずつ4組試したところ、ほとんどの場合はほぼ一致しますが、4％ほどの場合に p 値が 0.001 以上違い、最大で 0.13 ほどの差がありました。上の issue もまだ open のままです。</p>
 
 <hr>
 
@@ -186,7 +197,7 @@ r = [compare() for _ in range(1000)]
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2023-10-30 12:57:20 JST</time>
+Last modified: <time>2026-12-27 20:23:28 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

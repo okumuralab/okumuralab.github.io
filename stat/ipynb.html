@@ -4,9 +4,9 @@
 <link rel="canonical" href="https://okumuralab.org/~okumura/stat/ipynb.html">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RをIPython Notebookから使う</title>
+<title>JupyterLabでRを使う</title>
 <link rel="stylesheet" href="style.css">
-<link rel="license" href="http://creativecommons.org/licenses/by/4.0/">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <script src="../js/copypre.js"></script>
 </head>
 <body>
@@ -16,69 +16,138 @@
 <a href="./">統計・データ解析</a> &gt;
 </nav>
 
-<h1>RをIPython Notebookから使う</h1>
+<h1>JupyterLabでRを使う</h1>
 
-<p><em>ちょっと古くなりすぎたので，いったんトップからのリンクを外しました。そのうち更新します。</em></p>
+<p><a href="https://jupyter.org/">JupyterLab</a>は、Webブラウザの中でプログラムと実行結果と説明文を一つの「ノートブック」にまとめられる環境です。もともとは<a href="https://www.python.org">Python</a>用のIPython Notebookでしたが、のちにJupyterという名前になり、いろいろな言語が使えるようになりました。「Jupyter」はJulia、Python、Rにちなむ名前です。</p>
 
-<h2>はじめに</h2>
+<p>JupyterLabでRを使うには、次の二つの方法があります。</p>
 
-<p>プログラミング言語<a href="https://www.python.org">Python</a>には<a href="http://ipython.org/">IPython</a>という対話型のシェルがあり，さらにこれをWebブラウザから使う<a href="http://ipython.org/notebook.html">IPython Notebook</a>という仕組みがあります（Mathematica Notebookみたいなもの）。ここで取り上げるのはIPython 2のNotebookですが，IPython 3が開発中で，さらに次世代の<a href="http://jupyter.org/">Jupyter Project</a>が始まりました。「Jupyter」の名前に含まれるJulia，Python，Rが便利に使えるシェルになると思われます。</p>
+<ul>
+<li><a href="#rpy2">rpy2を使う方法</a>：Pythonのノートブックの中で、セルごとにPythonとRを使い分けます。両者の間でデータの受け渡しもできます。</li>
+<li><a href="#irkernel">IRkernelを使う方法</a>：ノートブック全体をRで書きます。</li>
+</ul>
 
-<p>ここでは普通のIPython 2.xからRを使う方法を説明します。</p>
+<p>自分のパソコンに何もインストールせずに試すなら、<a href="colab.html">Google ColabでRを使う</a>方法もあります。</p>
+
+<aside>
+<p>このページは、2015年にIPython 2のNotebookについて書いたもの（<a href="img/150108a.png">当時の画面</a>）を、2026年12月に現在のJupyterLabに合わせて書き直したものです。Python 3.15.3、R 4.6.2、JupyterLab 4.7.0、rpy2 3.6.9、IRkernel 1.3.2で動作を確認しました。</p>
+</aside>
 
 <h2>準備</h2>
 
-<p>まずはPython，IPythonを<a href="../python3/install.html">インストール</a>する必要があります。また，<a href="http://rpy.sourceforge.net/rpy2.html">rpy2</a>というPythonのパッケージが必要です。Pythonがインストールされたシステムであれば <code>pip</code> コマンド（Python 3なら <code>pip3</code>）で簡単にインストールできます：</p>
+<p>PythonとJupyterLabは<a href="../python/install.html">Python 3 インストール</a>、Rは<a href="first.html">Rの初歩</a>をご覧になってインストールしておいてください。JupyterLabは、ターミナルに次のように打ち込めば起動します：</p>
 
 <pre>
-<code>sudo pip3 install rpy2
-</code></pre>
+jupyter lab
+</pre>
 
-<p>使い方の詳細は<a href="http://rpy.sourceforge.net/rpy2/doc-2.5/html/overview.html">rpy2 documentation</a>をご覧ください。IPythonの<a href="http://ipython.org/ipython-doc/2/config/extensions/rmagic.html">rmagic</a>のページにも簡単にまとめられています。最低限のことは以下の例で説明します。</p>
+<p>これで自分のパソコンの中でWebサーバが起動し（通常は8888番ポート）、標準のWebブラウザが開いてそこに接続します。</p>
 
-<h2>簡単な例</h2>
+<h2 id="rpy2">rpy2を使う方法</h2>
 
-<p>ターミナルを開いて，適当な作業用ディレクトリに移動し，そこでIPython Notebookを起動します：</p>
-
-<pre>
-<code>ipython notebook
-</code></pre>
-
-<p>これで自マシンの8888番ポート（つまり <a href="http://localhost:8888">http://localhost:8888</a>）でWebサーバが起動し，標準のWebブラウザが開いてそこに接続します。ブラウザはWebSocketをサポートする必要があります（IEなら10以降）。このブラウザの画面の右にある [New Notebook] ボタンをクリックし，新しいNotebookを作成します（デフォルトのNotebook名は <code>Untitled0.ipynb</code> ですが File メニューから Rename できます）。</p>
-
-<p>ブラウザ（Notebook）の In&nbsp;[&nbsp;]: の右に，Rと連携させるための仕組みをロードするために，次のように打ち込んで，Shift + Enter します（昔の <code>rmagic</code> は今は <code>rpy2.ipython</code> にしたほうがよいようです）：</p>
+<p><a href="https://pypi.org/project/rpy2/">rpy2</a>は、PythonからRを使うためのパッケージです。JupyterLabと同じPythonにインストールします：</p>
 
 <pre>
-<code>%load_ext rpy2.ipython
-</code></pre>
+python3 -m pip install rpy2
+</pre>
 
-<p>次のセルからは，Rの命令であれば頭に <code>%%R</code> という行を付けます（これを付けなければPythonの命令になります）。セル内の改行は Enter，セルを実行するには Shift + Enter です。</p>
+<p>rpy2の版によって、必要なRの版が違います。また、Pythonの版やOSによってはCコンパイラが必要です。詳しくは<a href="../python/rpy2.html">Pythonからrpy2でRを使う</a>をご覧ください。ノートブック以外での使い方もそちらに書きました。</p>
 
-<figure><img src="img/150108a.png" alt="IPython NotebookでR" style="border:1px solid"></figure>
+<aside>
+<p>以前はここに <code>sudo pip3 install rpy2</code> と書いていましたが、<code>sudo</code> は付けないほうが安全です。</p>
+</aside>
 
-<p>セルの内容は遡って変更できます。例えば上の <code>hist(x)</code> を <code>hist(x, col="gray")</code> に変更すると，グラフの色が変わります。また，グラフ出力では，先頭行に <code>%%R -w 500 -h 300</code> のように横・縦のピクセル数でサイズを指定することができます。</p>
+<p>JupyterLabの最初の画面（Launcher）で、Notebookの「Python 3 (ipykernel)」をクリックし、新しいノートブックを作ります。名前は <code>Untitled.ipynb</code> のようになりますが、Fileメニューの「Rename Notebook…」で変えられます。</p>
 
-<p>Notebookの内容はときどき自動保存されますが，保存ボタン（フロッピーディスクのマーク）をクリックしても保存されます。シェル（ブラウザ）を閉じても再接続して <code>*.ipynb</code> ファイルを開けば，作業を続行できます。</p>
+<p>最初のセルに次のように打ち込んで、Shift + Enterで実行します。これでRと連携する仕組みが読み込まれます：</p>
+
+<pre class="cell">
+%load_ext rpy2.ipython
+</pre>
+
+<p>あとは、Rで実行したいセルの先頭行に <code>%%R</code> と書きます（書かなければPythonのセルになります）。セル内の改行はEnter、セルの実行はShift + Enterです。</p>
+
+<figure><img src="img/ipynb-jupyterlab.png" width="800" height="830" alt="JupyterLabのPythonのノートブックで、%%Rを付けたセルからRのrnormとhistを実行し、ヒストグラムを表示した画面" style="border:1px solid"></figure>
+
+<p>セルの内容は後から変更して、実行し直すことができます。グラフの大きさは、先頭行に横・縦のピクセル数で指定します（指定しなければ480×480です）：</p>
+
+<pre class="cell">
+%%R -w 500 -h 300
+hist(x, col="gray")
+</pre>
+
+<p>Macでグラフに日本語を入れるには、例えば <code>par(family="HiraginoSans-W4")</code> のようにフォントを指定します。グラフはセルごとに別の画像になるので、この指定もセルごとに必要です。</p>
+
+<h3>PythonとRの間のデータの受け渡し</h3>
+
+<p>Pythonの変数をRに渡すには <code>-i</code>、Rの変数をPythonに渡すには <code>-o</code> を使います。例えばPython側で次のようなpandasのデータフレームを作ったとします：</p>
+
+<pre class="cell">
+import pandas as pd
+
+df = pd.DataFrame({'x': [1, 2, 3, 4, 5], 'y': [2.1, 3.9, 6.2, 7.8, 10.1]})
+</pre>
+
+<p>これをRに渡して回帰分析をし、係数をPythonに戻します：</p>
+
+<pre class="cell">
+%%R -i df -o b
+r = lm(y ~ x, data=df)
+b = coef(r)
+</pre>
+
+<p><code>b</code> はPython側ではNumPyの配列になります：</p>
+
+<pre class="cell">
+b
+</pre>
+
+<pre>
+array([0.05, 1.99])
+</pre>
+
+<p>そのほかのオプションは、rpy2のドキュメントの<a href="https://rpy2.github.io/doc/v3.6.x/html/interactive.html">Interactive work</a>をご覧ください。</p>
+
+<h2 id="irkernel">IRkernelを使う方法</h2>
+
+<p>Rだけを使うなら、<a href="https://irkernel.github.io/">IRkernel</a>が便利です。ターミナルで <code>R</code> と打ち込んでRを起動し、次のようにします：</p>
+
+<pre>
+install.packages("IRkernel")
+IRkernel::installspec()
+</pre>
+
+<p>2行目は、RをJupyterに登録する命令です。中で <code>jupyter</code> コマンドを使うので、<code>jupyter</code> と打ち込んで動くターミナルからRを起動してください。</p>
+
+<p>JupyterLabを起動し直すと、Launcherに「R」が加わります。これをクリックして作ったノートブックでは、<code>%%R</code> を付けずにRの命令がそのまま使えます。グラフの大きさはインチ単位で次のように指定します。以降のすべてのグラフに適用されます：</p>
+
+<pre class="cell">
+options(repr.plot.width=5, repr.plot.height=3)
+</pre>
+
+<h2>ノートブックの保存と変換</h2>
+
+<p>ノートブックはときどき自動保存されますが、保存ボタン（フロッピーディスクのマーク）をクリックしても保存されます。ブラウザを閉じても、<code>*.ipynb</code> ファイルを開けば作業を続けられます。JupyterLabを終了した後は、変数の値は残っていないので、セルを実行し直す必要があります。</p>
 
 <p><code>*.ipynb</code> ファイルはJSON形式のテキストファイルです。画像はテキスト化（Base64）されて埋め込まれます。</p>
 
-<p>セルの型は標準では「Code」となっていますが，「Markdown」とすれば，<a href="http://ja.wikipedia.org/wiki/Markdown">Markdown</a>という記法でリッチテキストが挿入できます。<code>$...$</code> や <code>$$...$$</code> でインライン・別行の数式をLaTeX記法で書けます（MathJaxでレンダリングします）。</p>
+<p>セルの種類は標準では「Code」ですが、「Markdown」にすれば、<a href="https://ja.wikipedia.org/wiki/Markdown">Markdown</a>という記法で説明文が書けます。<code>$...$</code> や <code>$$...$$</code> で、インライン・別行の数式をLaTeX記法で書けます（MathJaxで表示されます）。</p>
 
-<p>IPython NotebookをHTMLに変換するには次のようにします（あらかじめpipで pygments パッケージをインストールしておきます）：</p>
+<p>ノートブックをHTMLに変換するには、ターミナルに次のように打ち込みます：</p>
 
 <pre>
-<code>ipython nbconvert --to html Untitled0.ipynb 
-</code></pre>
+jupyter nbconvert --to html Untitled.ipynb
+</pre>
 
-<p>画像は<a href="http://ja.wikipedia.org/wiki/Data_URI_scheme">data URI scheme</a>でHTMLファイルに埋め込まれます。</p>
+<p>画像は<a href="https://ja.wikipedia.org/wiki/Data_URI_scheme">data URI scheme</a>でHTMLファイルに埋め込まれます。<code>--execute</code> というオプションを付ければ、すべてのセルを実行し直してから変換します。ほかの公開方法は<a href="../python/ipynb.html">ipynbを公開する方法</a>をご覧ください。</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-
+<p>
 <!-- hhmts start -->
-Last modified: <time>2019-04-28 08:50:56</time>
+Last modified: <time>2026-12-27 20:29:26 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>
