@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/stat/multinomial.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多項分布の信頼区間</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/load-mathjax.js" async></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">統計・データ解析</a> &gt;
+</nav>
+
+<h1>多項分布の信頼区間</h1>
+
+<p>この記事は、中澤先生の<a href="https://stat-consul.blogspot.com/2025/11/3.html">これ</a>や<a href="https://minato.sip21c.org/im3r/20251108.html">これ</a>に基づいて書きました。</p>
+
+<p>全体がAとBに分類されるとき、それぞれの割合の信頼区間は2項分布に基づく <code>binom.test()</code> で求められます。では、全体がA・B・Cの三つ（あるいは四つ以上）に分類されるときは、それぞれの割合の信頼区間はどうやって求めればいいでしょうか。</p>
+
+<p>中澤先生によれば、典型的な方法は <a href="https://doi.org/10.2307/2291162">Sison and Glaz</a> で、Rでは <a href="https://cran.r-project.org/package=DescTools">DescTools</a> パッケージを使えばよいとのことです。</p>
+
+<p>例えば100人がA・Bそれぞれ50人に分類されるなら、</p>
+
+<pre class="cell">
+binom.test(50, 100)
+</pre>
+
+<pre>
+...
+95 percent confidence interval:
+ 0.3983211 0.6016789
+...
+</pre>
+
+<p>で、それぞれの割合の95%信頼区間は [0.4, 0.6] くらいです。</p>
+
+<p>これがもしA・B・Cそれぞれ50人、30人、20人であれば、</p>
+
+<pre class="cell">
+install.packages("DescTools")
+library(DescTools)
+
+MultinomCI(c(50, 30, 20))
+</pre>
+
+<pre>
+     est lwr.ci    upr.ci
+[1,] 0.5    0.4 0.6028251
+[2,] 0.3    0.2 0.4028251
+[3,] 0.2    0.1 0.3028251
+</pre>
+
+<p>下限がキリの良い数で、上限がどれも似たパターンなのが気になります。また、Aだけを見れば、どちらの例でも100人中50人なのに、信頼区間が違うのも、直感的には納得できません。</p>
+
+<p>[2026-12-26追記] ここまで書いて止まっていた記事を、Claudeで計算し直して完成させました。以下で使った DescTools のバージョンは 0.99.60 です。</p>
+
+<h2>結論</h2>
+
+<ul>
+  <li>Aの割合だけに関心があるなら、「AとA以外」に2分して <code>binom.test()</code> を使えばよく、A以外をどのように分けても、Aの信頼区間は変わりません。</li>
+  <li><code>MultinomCI()</code> が求めているのは、これとは別の<b>同時信頼区間</b>です。A・B・Cの<b>三つの区間がすべて同時に</b>真の割合を含む確率を95%にしようとするもので、分け方によって変わります。</li>
+  <li>下限がキリの良い数になるのは、<code>MultinomCI()</code> のデフォルトの Sison–Glaz 法の性質で、バグではありません。同時信頼区間が必要なときは、<code>method="goodman"</code> の方が扱いやすいと思います。</li>
+</ul>
+
+<p>中澤先生の<a href="https://minato.sip21c.org/im3r/20251108.html">2番目の記事</a>の補足にも、個別の信頼区間なら2項分布による方法でよく、同時信頼区間なら <code>MultinomCI()</code> のような方法が必要だという説明があります。</p>
+
+<h2>個別の信頼区間は分け方によらない</h2>
+
+<p>例えばAを男、Bを成年女、Cを未成年女としましょう。それぞれの真の割合を $p_1$、$p_2$、$p_3$、$n$ 人を調べたときの人数を $x_1$、$x_2$、$x_3$ とします。3項分布の確率は、次のように二つに分けられます。</p>
+
+\[
+\frac{n!}{x_1!\,x_2!\,x_3!} p_1^{x_1} p_2^{x_2} p_3^{x_3}
+= \underbrace{\frac{n!}{x_1!\,(n-x_1)!} p_1^{x_1} (1-p_1)^{n-x_1}}_{\text{男か女か}}
+\times \underbrace{\frac{(n-x_1)!}{x_2!\,x_3!} \left(\frac{p_2}{1-p_1}\right)^{x_2} \left(\frac{p_3}{1-p_1}\right)^{x_3}}_{\text{女のうち成年か未成年か}}
+\]
+
+<p>前半は、男と女に2分したときの2項分布そのものです。後半は、女の中での成年と未成年の比率だけで決まり、男の割合については何も教えてくれません。つまり、女をどう分けても男の割合についての情報は増えも減りもせず、男の割合の信頼区間が変わらないのは当然です。直感は正しかったわけです。</p>
+
+<p>そこで、カテゴリーごとに <code>binom.test()</code> を使う関数を作っておきます。</p>
+
+<pre class="cell">
+ci = function(x, conf.level = 0.95) {
+    t(sapply(x, function(xi) {
+        binom.test(xi, sum(x), conf.level = conf.level)$conf.int
+    }))
+}
+
+ci(c(50, 30, 20))
+</pre>
+
+<pre>
+          [,1]      [,2]
+[1,] 0.3983211 0.6016789
+[2,] 0.2124064 0.3998147
+[3,] 0.1266556 0.2918427
+</pre>
+
+<p>1行目は、2分したときの <code>binom.test(50, 100)</code> の結果と同じです。</p>
+
+<h2>同時信頼区間は分け方による</h2>
+
+<p>ところが、個別の95%信頼区間を三つ並べると、<b>三つとも</b>真の割合を含む確率は、一般に95%より小さくなります。検定を何度も繰り返すと、どれかが偶然有意になりやすいという<a href="multiplecomparisons.html">多重比較</a>の問題と同じです。</p>
+
+<p>実際に計算してみましょう。$n = 100$、真の割合が 0.5、0.3、0.2 のとき、起こりうる人数の組は5151通りしかないので、すべて調べれば、乱数を使わなくても確率が求められます。</p>
+
+<pre class="cell">
+n = 100
+p = c(0.5, 0.3, 0.2)
+x = as.matrix(expand.grid(0:n, 0:n))
+x = cbind(x, n - rowSums(x))
+x = x[x[, 3] &gt;= 0, ]
+prob = apply(x, 1, dmultinom, prob = p)
+
+coverage = function(f) {
+    hit = apply(x, 1, function(x) {
+        r = f(x)
+        r[, 1] &lt;= p + 1e-9 &amp; p - 1e-9 &lt;= r[, 2]
+    })
+    c(each = as.vector(hit %*% prob), all = sum(prob[colSums(hit) == 3]))
+}
+
+coverage(ci)
+</pre>
+
+<pre>
+    each1     each2     each3       all 
+0.9647998 0.9625486 0.9674049 0.9126238 
+</pre>
+
+<p><code>1e-9</code> は丸め誤差の対策です。それぞれの区間が真の割合を含む確率（<code>each1</code>〜<code>each3</code>）はどれも95%以上ですが、三つとも含む確率（<code>all</code>）は約91%です。</p>
+
+<p>この <code>all</code> を95%にするには、個々の区間を広げなければなりません。カテゴリーが多いほど、「すべて当たる」のは難しくなるので、一般には、より広げる必要があります。男の割合についての情報が変わったのではなく、答えようとしている問いが変わったのです。</p>
+
+<h2>Sison–Glaz法の下限がキリの良い数になる理由</h2>
+
+<p><code>MultinomCI()</code> のソースを見ると、デフォルトの Sison–Glaz 法では、整数 $c$ と端数の補正 $\delta$（0から1まで）を求め、すべてのカテゴリーに共通に使っています。</p>
+
+\[
+\text{下限} = \frac{x_i - c}{n}, \qquad
+\text{上限} = \frac{x_i + c + 2\delta}{n}
+\]
+
+<p>上の例では $c = 10$、$\delta \approx 0.141$ です。下限は必ず $1/n$ の倍数になり、上限の端数はどれも同じになります。</p>
+
+<p>つまり、下限や上限が0や1で打ち切られない限り、区間の幅はどのカテゴリーでも同じです。本来、割合の推定の誤差は、割合が0や1に近いほど小さくなるので、この方法は、小さい割合には幅が広すぎ、逆に0.5に近い割合には狭くなりがちです。例えば5人、45人、50人では次のようになり、5%の下限が0になってしまいます。</p>
+
+<pre class="cell">
+MultinomCI(c(5, 45, 50))
+</pre>
+
+<pre>
+      est lwr.ci    upr.ci
+[1,] 0.05   0.00 0.1595337
+[2,] 0.45   0.36 0.5595337
+[3,] 0.50   0.41 0.6095337
+</pre>
+
+<h2>Goodman法とBonferroni補正</h2>
+
+<p>Goodman法は、カテゴリーごとに幅を変えます。</p>
+
+<pre class="cell">
+MultinomCI(c(50, 30, 20), method="goodman")
+</pre>
+
+<pre>
+     est    lwr.ci    upr.ci
+[1,] 0.5 0.3835903 0.6164097
+[2,] 0.3 0.2036004 0.4180816
+[3,] 0.2 0.1217246 0.3107983
+</pre>
+
+<p>中身は簡単で、カテゴリー数を $k$ として、信頼水準を95%から $1 - 0.05/k$ に上げて、2項分布の信頼区間（Wilsonのスコア法）を求めているだけです。いわゆるBonferroni補正です。パッケージを使わなくても、例えばAの区間は次のようにして求められます。</p>
+
+<pre class="cell">
+prop.test(50, 100, conf.level = 1 - 0.05 / 3, correct = FALSE)$conf.int
+</pre>
+
+<pre>
+[1] 0.3835903 0.6164097
+attr(,"conf.level")
+[1] 0.9833333
+</pre>
+
+<p>同じことを <code>binom.test()</code> で行うなら、上で作った関数を使って次のようにします。少し広くなりますが、近似を使わないので、すべて当たる確率が95%を下回ることはありません。</p>
+
+<pre class="cell">
+ci(c(50, 30, 20), conf.level = 1 - 0.05 / 3)
+</pre>
+
+<pre>
+          [,1]      [,2]
+[1,] 0.3774924 0.6225076
+[2,] 0.1957707 0.4214828
+[3,] 0.1136168 0.3124518
+</pre>
+
+<h2>比べてみる</h2>
+
+<p>100人中50人がAのとき、残りの50人の分け方によって、Aの95%信頼区間がどう変わるかを調べました。</p>
+
+<table>
+<tr><th>方法</th><th>人数<br>50, 50</th><th>人数<br>50, 30, 20</th><th>人数<br>50と、5が10個</th></tr>
+<tr><th>個別（<code>binom.test()</code>）</th><td>0.398〜0.602</td><td>0.398〜0.602</td><td>0.398〜0.602</td></tr>
+<tr><th>Sison–Glaz（同時）</th><td>0.410〜0.608</td><td>0.400〜0.603</td><td>0.410〜0.594</td></tr>
+<tr><th>Goodman（同時）</th><td>0.391〜0.609</td><td>0.384〜0.616</td><td>0.364〜0.636</td></tr>
+<tr><th><code>binom.test()</code> + Bonferroni（同時）</th><td>0.385〜0.615</td><td>0.377〜0.623</td><td>0.357〜0.643</td></tr>
+</table>
+
+<p>GoodmanとBonferroniの区間は、カテゴリーが増えるほど広がります。ところが Sison–Glaz の区間は、カテゴリーが11個の場合には、個別の区間より狭くなっています。小さいカテゴリーと共通の幅を使うためで、これをAだけの信頼区間として使うのは不適当です。</p>
+
+<p>なお、2分した場合は、Aの区間が当たればBの区間も当たるので、個別の区間がそのまま同時信頼区間になります。GoodmanやBonferroniの補正は不要で、余分に広くなるだけです。</p>
+
+<p>次は、$n = 100$ のとき、三つの区間がすべて当たる確率です。</p>
+
+<table>
+<tr><th>方法</th><th>真の割合<br>0.5, 0.3, 0.2</th><th>真の割合<br>0.5, 0.45, 0.05</th><th>真の割合<br>0.9, 0.05, 0.05</th></tr>
+<tr><th>個別（<code>binom.test()</code>）</th><td>91.3%</td><td>93.6%</td><td>93.5%</td></tr>
+<tr><th>Sison–Glaz（同時）</th><td>93.5%</td><td>93.4%</td><td>86.4%</td></tr>
+<tr><th>Goodman（同時）</th><td>94.9%</td><td>96.0%</td><td>97.1%</td></tr>
+<tr><th><code>binom.test()</code> + Bonferroni（同時）</th><td>96.9%</td><td>97.3%</td><td>97.2%</td></tr>
+</table>
+
+<p>Goodman法は、この三つの例ではほぼ95%以上になりました。Sison–Glaz法は、一つのカテゴリーに大きく偏った例では約86%しかありません。どちらも近似なので、いつも95%になるわけではありません。</p>
+
+<h2>どれを使えばよいか</h2>
+
+<ul>
+  <li><b>それぞれの割合に誤差の目安を付けたい</b>: カテゴリーごとに個別の信頼区間（<code>binom.test()</code>）を求めます。アンケートの集計結果などは、たいていこれで十分でしょう。</li>
+  <li><b>すべての割合について、まとめて95%の信頼度で主張したい</b>: 同時信頼区間を使います。Goodman法か、<code>binom.test()</code> のBonferroni補正が無難です。</li>
+</ul>
+
+<p>どちらの場合も、「個別の95%信頼区間」「95%同時信頼区間（Goodman法）」のように、何を求めたのかを書いておくと誤解がありません。</p>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-26 21:38:12 JST</time></p>
+</footer>
+</body>
+</html>

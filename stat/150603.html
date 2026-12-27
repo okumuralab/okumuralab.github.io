@@ -20,164 +20,164 @@
 
 <h2>郡山駅東口の線量計</h2>
 
-<p>郡山駅東口の線量計（正式な名称は「リアルタイム線量測定システム」，<a href="http://www.flickr.com/photos/h_okumura/17759091704">写真</a>）を見ていると，ゆらぎがけっこうある。原子力規制委員会の<a href="http://radioactivity.nsr.go.jp/map/ja/">放射線モニタリング情報</a>からCSVデータをダウンロードして調べてみた。冬は積雪時に遮蔽効果で線量が低くなるので，2015年3月〜5月の3ヶ月間のデータを調べる。</p>
+<p>郡山駅東口の線量計（正式な名称は「リアルタイム線量測定システム」、<a href="http://www.flickr.com/photos/h_okumura/17759091704">写真</a>）を見ていると、ゆらぎがけっこうある。原子力規制委員会の<a href="http://radioactivity.nsr.go.jp/map/ja/">放射線モニタリング情報</a>からCSVデータをダウンロードして調べてみた。冬は積雪時に遮蔽効果で線量が低くなるので、2015年3月〜5月の3ヶ月間のデータを調べる。</p>
 
-<p>放射線モニタリング情報のサイトからダウンロードしたファイルは db.csv というファイル名である。このCSVファイルをRの <code>read.csv()</code> で読む際には，ヘッダ（1行目の項目名）がないので <code>header=FALSE</code> を指定する。文字コードはシフトJIS（をMicrosoftが拡張したCP932）なので <code>fileEncoding="CP932"</code> も指定する：</p>
+<p>放射線モニタリング情報のサイトからダウンロードしたファイルは db.csv というファイル名である。このCSVファイルをRの <code>read.csv()</code> で読む際には、ヘッダ（1行目の項目名）がないので <code>header=FALSE</code> を指定する。文字コードはシフトJIS（をMicrosoftが拡張したCP932）なので <code>fileEncoding="CP932"</code> も指定する：</p>
 
 <pre>
-<code>d = read.csv("db.csv", header=FALSE, fileEncoding="CP932")
+d = read.csv("db.csv", header=FALSE, fileEncoding="CP932")
 t = as.POSIXct(d[,5])  # 5列目が年月日（POSIXct型）
 n = length(t)          # データ点数
 x = d[,6]              # 6列目が線量率（μSv/h）
-</code></pre>
+</pre>
 
-<p>こういう時系列は，通常は</p>
-
-<pre>
-<code>plot(t, x, type="l")
-</code></pre>
-
-<p>のようにして折れ線グラフにするのだが，データ点数が多いのと，ホワイトノイズが乗っているので，真っ黒になってしまう。そこで，黒丸（<code>pch=16</code>）にアルファチャンネルを付けて少し透明にしてみる（<code>col="#00000020"</code>）。この最後の <code>20</code> という透明度（16進2桁）を加減すれば，黒さを調節できる：</p>
+<p>こういう時系列は、通常は</p>
 
 <pre>
-<code>plot(t, x, pch=16, col="#00000020")
-</code></pre>
+plot(t, x, type="l")
+</pre>
+
+<p>のようにして折れ線グラフにするのだが、データ点数が多いのと、ホワイトノイズが乗っているので、真っ黒になってしまう。そこで、黒丸（<code>pch=16</code>）にアルファチャンネルを付けて少し透明にしてみる（<code>col="#00000020"</code>）。この最後の <code>20</code> という透明度（16進2桁）を加減すれば、黒さを調節できる：</p>
+
+<pre>
+plot(t, x, pch=16, col="#00000020")
+</pre>
 
 <figure><img src="img/150603c.png" alt=""></figure>
 
-<p>ほぼランダムなように見える。日周変化（次のようにしてプロットできる）は，なさそうだ。日周変化を調べる次のベタな方法は，日時を内部表現の数値（UNIX時刻，1970年からの秒数，UTC）<code>as.numeric(t)</code> に直して，9時間（<code>3600*9</code>）を加えてJSTにし，24時間（<code>3600*24</code>）で割った剰余（<code>%%</code>）を求めて，それをさらに3600で割って時間に直す：</p>
+<p>ほぼランダムなように見える。日周変化（次のようにしてプロットできる）は、なさそうだ。日周変化を調べる次のベタな方法は、日時を内部表現の数値（UNIX時刻、1970年からの秒数、UTC）<code>as.numeric(t)</code> に直して、9時間（<code>3600*9</code>）を加えてJSTにし、24時間（<code>3600*24</code>）で割った剰余（<code>%%</code>）を求めて、それをさらに3600で割って時間に直す：</p>
 
 <pre>
-<code>plot(((as.numeric(t) + 3600*9) %% (3600*24)) / 3600, x, pch=16, col="#00000020")
-</code></pre>
+plot(((as.numeric(t) + 3600*9) %% (3600*24)) / 3600, x, pch=16, col="#00000020")
+</pre>
 
 <p>隣同士の相関もほとんどない（<code>asp</code> はアスペクト比）。</p>
 
 <pre>
-<code>plot(x[1:(n-1)], x[2:n], pch=16, col="#00000020", asp=1)
-</code></pre>
+plot(x[1:(n-1)], x[2:n], pch=16, col="#00000020", asp=1)
+</pre>
 
 <figure><img src="img/150603d.png" alt=""></figure>
 
-<p>ヒストグラムも描いてみよう。実はこのデータは X.XXX μSv/h のように小数第3位まで公開されているのだが，最下位桁はほぼノイズなので小数第2位までで十分だという議論がある。しかし，分布を調べるには小数第3位まであったほうがよい：</p>
+<p>ヒストグラムも描いてみよう。実はこのデータは X.XXX μSv/h のように小数第3位まで公開されているのだが、最下位桁はほぼノイズなので小数第2位までで十分だという議論がある。しかし、分布を調べるには小数第3位まであったほうがよい：</p>
 
 <pre>
-<code>hist(x, col="gray", breaks=50)
-</code></pre>
+hist(x, col="gray", breaks=50)
+</pre>
 
 <figure><img src="img/150603e.png" alt=""></figure>
 
-<p>10分ごとに計測されたこの分布を，<a href="poisson.html">ポアソン分布</a>に従う計数値に比例するとしよう。平均 <code>mean(x)</code> は 0.2690509，標準偏差 <code>sd(x)</code> は 0.01084415，両者の比の2乗 <code>(mean(x) / sd(x))^2</code> は 615.5699 であり，この値が計数値の平均になる。1分あたりだと 61.55699 で，これが 0.2690509μSv/h に相当するので，割り算すると 228.7931，つまり約 230 cpm/(μSv/h) ということになる。標準偏差の2乗は分散 <code>var()</code> なので，まとめると，</p>
+<p>10分ごとに計測されたこの分布を、<a href="poisson.html">ポアソン分布</a>に従う計数値に比例するとしよう。平均 <code>mean(x)</code> は 0.2690509、標準偏差 <code>sd(x)</code> は 0.01084415、両者の比の2乗 <code>(mean(x) / sd(x))^2</code> は 615.5699 であり、この値が計数値の平均になる。1分あたりだと 61.55699 で、これが 0.2690509μSv/h に相当するので、割り算すると 228.7931、つまり約 230 cpm/(μSv/h) ということになる。標準偏差の2乗は分散 <code>var()</code> なので、まとめると、</p>
 
 <pre>
-<code>mean(x) / var(x) / 10
-</code></pre>
+mean(x) / var(x) / 10
+</pre>
 
 <p>で cpm/(μSv/h) 値が求められる。最後の 10 は1データ点あたりの計測時間（分）である。</p>
 
-<p>ちなみに，後述の「思い付いた方法」を使ってみると，</p>
+<p>ちなみに、後述の「思い付いた方法」を使ってみると、</p>
 
 <pre>
-<code>x1 = x[1:(n-1)]
+x1 = x[1:(n-1)]
 x2 = x[2:n]
 1 / mean((x1-x2)^2 / (x1+x2)) / 10
-</code></pre>
+</pre>
 
-<p>244.8525 となり，上の値より7%ほど大きい。</p>
+<p>244.8525 となり、上の値より7%ほど大きい。</p>
 
 <h2>いわき市役所の線量計</h2>
 
-<p>こちらは固定型（いわゆるモニタリングポスト）で，やはり2015年3〜5月である。ホワイトノイズではなく信号が見えるようなので，通常の折れ線グラフでプロット：</p>
+<p>こちらは固定型（いわゆるモニタリングポスト）で、やはり2015年3〜5月である。ホワイトノイズではなく信号が見えるようなので、通常の折れ線グラフでプロット：</p>
 
 <!-- quartz(width=6.35, height=4.35) -->
 
 <pre>
-<code>plot(t, x, type="l")
-</code></pre>
+plot(t, x, type="l")
+</pre>
 
 <figure><img src="img/150606a.png" alt=""></figure>
 
-<p>9点の移動平均をとって，重ね書きしてみる：</p>
+<p>9点の移動平均をとって、重ね書きしてみる：</p>
 
 <pre>
-<code>y = filter(x, rep(1/9,9))
+y = filter(x, rep(1/9,9))
 points(t, y, type="l", col="red")
-</code></pre>
+</pre>
 
-<p>ちょっとわかりにくいので，残差をプロットしてみる：</p>
+<p>ちょっとわかりにくいので、残差をプロットしてみる：</p>
 
 <pre>
-<code>d = x - y
+d = x - y
 plot(t, d, pch=16, col="#00000020")
-</code></pre>
+</pre>
 
 <p>ヒストグラム：</p>
 
 <pre>
-<code>hist(d, col="gray", breaks=50)
-</code></pre>
+hist(d, col="gray", breaks=50)
+</pre>
 
 <p>残差の隣同士の相関：</p>
 
 <pre>
-<code>plot(d[1:(n-1)], d[2:n], pch=16, col="#00000020", asp=1)
-</code></pre>
+plot(d[1:(n-1)], d[2:n], pch=16, col="#00000020", asp=1)
+</pre>
 
-<p>このように，測定値の量子化誤差によるアーティファクトがあらわになってしまう。とりあえずそれは無視して機械的にセンサ感度を調べてみる（10は1データ点あたり10分間測定）：</p>
+<p>このように、測定値の量子化誤差によるアーティファクトがあらわになってしまう。とりあえずそれは無視して機械的にセンサ感度を調べてみる（10は1データ点あたり10分間測定）：</p>
 
 <pre>
-<code>mean(x) / var(d, na.rm=TRUE) / 10
-</code></pre>
+mean(x) / var(d, na.rm=TRUE) / 10
+</pre>
 
 <p>約 35000 cpm/(μSv/h) であることがわかる。</p>
 
 <p>より単純にトレンドを除去するために差分をとってみる：</p>
 
 <pre>
-<code>d = diff(x)  # 次に同じ: d = x[2:n] - x[1:(n-1)]
+d = diff(x)  # 次に同じ: d = x[2:n] - x[1:(n-1)]
 2 * mean(x) / var(d) / 10  # 差分の分散は元の分散の2倍
-</code></pre>
+</pre>
 
 <p>これだとおおよそ 33000 cpm/(μSv/h) 程度になる。</p>
 
-<p>日周変化を見るには，1日（144点）より長い移動平均との差を，毎日の時刻を横軸にとってプロットすればよい：</p>
+<p>日周変化を見るには、1日（144点）より長い移動平均との差を、毎日の時刻を横軸にとってプロットすればよい：</p>
 
 <pre>
-<code>y = filter(x, rep(1/401,401))
+y = filter(x, rep(1/401,401))
 d = x - y
 plot(((as.numeric(t) + 3600*9) %% (3600*24)) / 3600, d, pch=16, col="#00000010")
-</code></pre>
+</pre>
 
 <figure><img src="img/150606b.png" alt=""></figure>
 
 <p>人の活動時間は線量が減っているように見える。</p>
 
-<h3>[2015-06-27] 思い付いた方法</h2>
+<h3>[2015-06-27] 思い付いた方法</h3>
 
-<p>cpm/(μSv/h)値は <code>mean(x) / var(x) / 分</code> で求められるが，<code>x1 = x[1:(n-1)]</code>，<code>x2 = x[2:n]</code> と置くと，<code>var(x)</code> は <code>mean((x1-x2)^2) / 2</code> とほぼ等しい。したがって，<code>var(x) / mean(x)</code> は <code>mean((x1-x2)^2 / (x1+x2))</code> とほぼ等しい。</p>
+<p>cpm/(μSv/h)値は <code>mean(x) / var(x) / 分</code> で求められるが、<code>x1 = x[1:(n-1)]</code>、<code>x2 = x[2:n]</code> と置くと、<code>var(x)</code> は <code>mean((x1-x2)^2) / 2</code> とほぼ等しい。したがって、<code>var(x) / mean(x)</code> は <code>mean((x1-x2)^2 / (x1+x2))</code> とほぼ等しい。</p>
 
 <pre>
-<code>x1 = x[1:(n-1)]
+x1 = x[1:(n-1)]
 x2 = x[2:n]
 1 / mean((x1-x2)^2 / (x1+x2)) / 10
-</code></pre>
+</pre>
 
-<p>とすると，33000 cpm/(μSv/h) 程度になる。このほうが，<code>x</code> のトレンドに強い。</p>
+<p>とすると、33000 cpm/(μSv/h) 程度になる。このほうが、<code>x</code> のトレンドに強い。</p>
 
-<p>もし線量計が10分ごとのカウント値をそのまま使うのでなく，前の10分のカウント値も併用していて，隣接する値に相関がある場合は，相関が消えるだけ間隔を付けてみるといいかもしれない：</p>
+<p>もし線量計が10分ごとのカウント値をそのまま使うのでなく、前の10分のカウント値も併用していて、隣接する値に相関がある場合は、相関が消えるだけ間隔を付けてみるといいかもしれない：</p>
 
 <pre>
-<code>x1 = x[1:(n-2)]
+x1 = x[1:(n-2)]
 x2 = x[3:n]
 1 / mean((x1-x2)^2 / (x1+x2)) / 10
-</code></pre>
+</pre>
 
-<p>ただ，間隔が増えるにつれて，今度はトレンドの影響が出るので，感度が低めに出てしまう。</p>
+<p>ただ、間隔が増えるにつれて、今度はトレンドの影響が出るので、感度が低めに出てしまう。</p>
 
-<p>この方法と，9点の移動平均を引いてから分散を求める方法を，比較してみた。正解は100cpm/(μSv/h)であるが，次第に変化の速い変動を付けている。</p>
+<p>この方法と、9点の移動平均を引いてから分散を求める方法を、比較してみた。正解は100cpm/(μSv/h)であるが、次第に変化の速い変動を付けている。</p>
 
 <pre>
-<code>foo = function(k) {
+foo = function(k) {
     n = 1000
     x = rpois(n, 200+100*sin(2*pi*k*(0:(n-1))/n)) / 1000
     x1 = x[1:(n-1)]
@@ -188,31 +188,31 @@ x2 = x[3:n]
 a = sapply((0:500)/10, foo)
 plot((0:500)/10, a[1,], ylim=range(a[1,],a[2,]), xlab="k", ylab="cpm/(μSv/h)")
 points((0:500)/10, a[2,], col="red")
-</code></pre>
+</pre>
 
 <figure><img src="img/150629a.png" alt=""></figure>
 
-<p>提案の方法（黒）のほうが良い。移動平均を引く方法（赤）では，変化が少ないところでは過大評価になり，変化が増えると急速に過小評価になることがわかる。</p>
+<p>提案の方法（黒）のほうが良い。移動平均を引く方法（赤）では、変化が少ないところでは過大評価になり、変化が増えると急速に過小評価になることがわかる。</p>
 
-<p>なお，提案の方法で <code>mean()</code> を <code>median()</code> や <code>mean(trim=0.1)</code> などにするのはよくないが，大きい値を除いて平均するのは意味があるかもしれない。</p>
+<p>なお、提案の方法で <code>mean()</code> を <code>median()</code> や <code>mean(trim=0.1)</code> などにするのはよくないが、大きい値を除いて平均するのは意味があるかもしれない。</p>
 
 <h2>機種による感度の違い</h2>
 
 <p>jsdfq43wtrさんが現場を回ってメーカーを調べてくださった（<a href="http://www.jsdfq43wtr.net/monitoring-post/status/mp-maker-memo.csv">mp-maker-memo.csv</a>）。これを読んで例えばN社のデータだけを1日分JSONで取ってくるスクリプトを作るにはRubyで次のようにすればよい（<a href="rjson.html">RでJSONを読む</a>参照）：</p>
 
 <pre>
-<code>require "csv"
+require "csv"
 CSV.foreach("mp-maker-memo.csv") do |row|
   if row[9] == "N"
     puts "wget http://radioactivity.nsr.go.jp/data/ja/real/area_#{row[1]}/#{row[2]}_trend.json"
   end
 end
-</code></pre>
+</pre>
 
-<p>同様にしてF社も取得し，それぞれ <code>N</code>，<code>F</code> というサブディレクトリに収める。よく見るとF社のものにはMで始まる可搬型モニタリングポストも混じっている（jsdfq43wtrさんの<a href="http://www.jsdfq43wtr.net/monitoring-post/status/mp-type.php">モニタリングポストの種別</a>参照）。試行錯誤の末，次のようにして，横軸を平均線量，縦軸を感度として，メーカーごとにプロットした。</p>
+<p>同様にしてF社も取得し、それぞれ <code>N</code>、<code>F</code> というサブディレクトリに収める。よく見るとF社のものにはMで始まる可搬型モニタリングポストも混じっている（jsdfq43wtrさんの<a href="http://www.jsdfq43wtr.net/monitoring-post/status/mp-type.php">モニタリングポストの種別</a>参照）。試行錯誤の末、次のようにして、横軸を平均線量、縦軸を感度として、メーカーごとにプロットした。</p>
 
 <pre>
-<code>N = dir("N", "^1.*\\.json$", full.names=TRUE)
+N = dir("N", "^1.*\\.json$", full.names=TRUE)
 F = dir("F", "^1.*\\.json$", full.names=TRUE)
 M = dir("F", "^M.*\\.json$", full.names=TRUE)
 
@@ -235,16 +235,16 @@ plot(NULL, xlim=range(c(cN[1,],cF[1,],cM[1,])), ylim=range(c(cN[2,],cF[2,],cM[2,
 points(cN[1,], cN[2,], pch="N", col="blue")
 points(cF[1,], cF[2,], pch="F", col="black")
 points(cM[1,], cM[2,], pch="M", col="red")
-</code></pre>
+</pre>
 
 <figure><img src="img/150628a.png" alt="機種と感度"></figure>
 
-<p>感度は，モニタリングポストは10000〜30000，N社は2000〜3000，F社は200〜300であることがわかる。</p>
+<p>感度は、モニタリングポストは10000〜30000、N社は2000〜3000、F社は200〜300であることがわかる。</p>
 
 <p>F社で一番線量が高いところにあるものがNo.102200（飯舘村/福島県立相馬農業高等学校飯舘校）である。この2015-03-01 00:00から2015-06-28 00:00までのデータをCSVで取得して解析してみた：</p>
 
 <pre>
-<code>plot(t, x, pch=16, col="#00000020")  # かなりトレンドがある
+plot(t, x, pch=16, col="#00000020")  # かなりトレンドがある
 cor(x[1:(n-1)], x[2:n])  # 0.7680932 強い正の相関
 mean(x) / var(x) / 10  # 56.87193 これは小さすぎる
 y = filter(x, rep(1/9,9)) # 9点で平滑化
@@ -259,14 +259,14 @@ mean(x) / var(d, na.rm=TRUE) / 10 # 250.5785
 x1 = x[1:(n-1)]
 x2 = x[2:n]
 1 / mean((x1-x2)^2 / (x1+x2)) / 10 # 245.0939
-</code></pre>
+</pre>
 
 <p>245 cpm/(μSv/h) 程度の感度である。</p>
 
-<p>一方，N社で一番線量が高いところにあるのがNo.102278（会津若松市/会津若松市大木の芝原公園）である。こちらは3月に大きな変動があり，4月以降落ち着くので，2015-04-01 00:00から2015-06-28 00:00までを調べてみる：</p>
+<p>一方、N社で一番線量が高いところにあるのがNo.102278（会津若松市/会津若松市大木の芝原公園）である。こちらは3月に大きな変動があり、4月以降落ち着くので、2015-04-01 00:00から2015-06-28 00:00までを調べてみる：</p>
 
 <pre>
-<code>plot(t, x, pch=16, col="#00000020")  # まだトレンドがある
+plot(t, x, pch=16, col="#00000020")  # まだトレンドがある
 cor(x[1:(n-1)], x[2:n])  # 0.7684599 強い正の相関
 mean(x) / var(x) / 10  # 601.4008 これは小さすぎる
 y = filter(x, rep(1/9,9)) # 9点で平滑化
@@ -281,23 +281,23 @@ mean(x) / var(d, na.rm=TRUE) / 10 # 2625.594
 x1 = x[1:(n-1)]
 x2 = x[2:n]
 1 / mean((x1-x2)^2 / (x1+x2)) / 10 # 2599.197
-</code></pre>
+</pre>
 
 <p>2600 cpm/(μSv/h) 程度の感度である。</p>
 
-<p>このようにN社製のほうが感度が1桁高いので，比較的低線量の地点に配置するのは理にかなっている。これだけの精度が本当に必要かどうかは別の話である。</p>
+<p>このようにN社製のほうが感度が1桁高いので、比較的低線量の地点に配置するのは理にかなっている。これだけの精度が本当に必要かどうかは別の話である。</p>
 
-<div class="note">
+<aside>
 <p>オマケ：例えばこのNo.102278のデータをコマンドで取得するには次のようにする：
 <code>wget --post-data='ParentArea=07G&amp;AreaCode=07202&amp;StationCode=102278&amp;DataType=real&amp;SensorCode=air&amp;StartDate=2015-04-01&amp;StartHour=00&amp;StartMinute=00&amp;EndDate=2015-06-28&amp;EndHour=00&amp;EndMinute=00&amp;IntervalMinute=10' http://radioactivity.nsr.go.jp/monitor_sv/downloadCSV</code></p>
-</div>
+</aside>
 
 <h2>福島県の線量計全部</h2>
 
-<p><a href="rjson.html">RでJSONを読む</a>にある方法で福島県の全部のJSONファイルを取得し，上の方法を適用してみた。分類はファイル名のパターン（以下の正規表現参照）で行った。JSONファイルの10分ごとデータは1日分（144点）しかないので，誤差がかなりある。</p>
+<p><a href="rjson.html">RでJSONを読む</a>にある方法で福島県の全部のJSONファイルを取得し、上の方法を適用してみた。分類はファイル名のパターン（以下の正規表現参照）で行った。JSONファイルの10分ごとデータは1日分（144点）しかないので、誤差がかなりある。</p>
 
 <pre>
-<code>files4 = dir(pattern="^[0-9]{4}_trend\\.json$")
+files4 = dir(pattern="^[0-9]{4}_trend\\.json$")
 files6 = dir(pattern="^[0-9]{6}_trend\\.json$")
 files10 = dir(pattern="^[0-9]{10}_trend\\.json$")
 filesHG = dir(pattern="^HG[0-9]*_trend\\.json$")
@@ -316,34 +316,34 @@ points(cM[1,], cM[2,], pch="M", col="#ff9900")
 points(cHG[1,], cHG[2,], pch="H", col="#35a16b")
 points(c10[1,], c10[2,], pch="0", col="#ff2800")
 points(c4[1,], c4[2,], pch="4", col="#0041ff")
-</code></pre>
+</pre>
 
-<p><a href="img/150702a.png">当初の図</a>の後，範囲を全国に広げ，2週間分のデータを使って描きなおしたものが次の図である：</p>
+<p><a href="img/150702a.png">当初の図</a>の後、範囲を全国に広げ、2週間分のデータを使って描きなおしたものが次の図である：</p>
 
 <figure><img src="img/150715a.png" alt=""></figure>
 
-<p>ちなみに，上のプログラムをちょっと変えて，横軸に最大値と最小値の差，縦軸に比をとってグラフを描いてみる：</p>
+<p>ちなみに、上のプログラムをちょっと変えて、横軸に最大値と最小値の差、縦軸に比をとってグラフを描いてみる：</p>
 
 <pre>
-<code>foo = function(f) {
+foo = function(f) {
     x = fromJSON(f)
     v = x$day$air$value
     v = ifelse(v == 0, NA, v)
     c(max(v,na.rm=TRUE) - min(v,na.rm=TRUE),
       max(v,na.rm=TRUE) / min(v,na.rm=TRUE))
 }
-</code></pre>
+</pre>
 
 <figure><img src="img/150704a.png" alt=""></figure>
 
-<p>この図から，例えば差が0.2μSv/hかつ比が1.2以上といった異常値検出の方法が使えるかもしれないことが考えられる。</p>
+<p>この図から、例えば差が0.2μSv/hかつ比が1.2以上といった異常値検出の方法が使えるかもしれないことが考えられる。</p>
 
 <h2>（おまけ）東京都のモニタリングポスト</h2>
 
-<p>東京都の<a href="http://monitoring.tokyo-eiken.go.jp/mon_post.html">環境放射線測定結果</a>のデータは1時間きざみであるが，<a href="http://radioactivity.nsr.go.jp/map/ja">原子力規制委員会サイト</a>には10分きざみの値が掲載されている（ただし2012/03/30 00:10以降）。1日（144点，オレンジ），1週間（1008点，緑），1ヶ月（4320点，青）の3通りの窓を使い，横軸に窓の位置，縦軸に計算結果（感度）をプロットした。左側ほど新しい時間である。</p>
+<p>東京都の<a href="http://monitoring.tokyo-eiken.go.jp/mon_post.html">環境放射線測定結果</a>のデータは1時間きざみであるが、<a href="http://radioactivity.nsr.go.jp/map/ja">原子力規制委員会サイト</a>には10分きざみの値が掲載されている（ただし2012/03/30 00:10以降）。1日（144点、オレンジ）、1週間（1008点、緑）、1ヶ月（4320点、青）の3通りの窓を使い、横軸に窓の位置、縦軸に計算結果（感度）をプロットした。左側ほど新しい時間である。</p>
 
 <pre>
-<code>d = read.csv("db.csv", header=FALSE, fileEncoding="CP932")
+d = read.csv("db.csv", header=FALSE, fileEncoding="CP932")
 x = d[,6]
 n = length(x)
 bar = function(s, w) {
@@ -355,7 +355,7 @@ plot(1:(n-144), sapply(1:(n-144), bar, 144), pch=16, type="l", col="#ff9900",
      xlab="", ylab="cpm/(μSv/h)", panel.first=grid())
 points(1:(n-1008), sapply(1:(n-1008), bar, 1008), pch=16, type="l", col="#35a16b")
 points(1:(n-4320), sapply(1:(n-4320), bar, 4320), pch=16, type="l", col="#0041ff")
-</code></pre>
+</pre>
 
 <figure><img src="img/150703a.png" alt=""></figure>
 
@@ -363,15 +363,14 @@ points(1:(n-4320), sapply(1:(n-4320), bar, 4320), pch=16, type="l", col="#0041ff
 
 <h2>[2016-03-17] 飯舘村の新データ</h2>
 
-<p><a href="https://www.minpo.jp/news/detail/2016031729627">飯舘村がモニタリングポスト８８基運用開始</a>（福島民報，2016/03/17）。</p>
+<p><a href="https://www.minpo.jp/news/detail/2016031729627">飯舘村がモニタリングポスト８８基運用開始</a>（福島民報、2016/03/17）。</p>
 
-<p>というわけで，<a href="https://www.f-map.biz/radiMap_iitate/index">飯舘村 放射線量マップ</a>ができた。データはCSVでダウンロードできる。2016-03-16 00:00までの全データをダウンロードして<a href="data/iitate20160316.csv">ここ</a>に置いておいた。</p>
+<p>というわけで、<a href="https://www.f-map.biz/radiMap_iitate/index">飯舘村 放射線量マップ</a>ができた。データはCSVでダウンロードできる。2016-03-16 00:00までの全データをダウンロードして圧縮し、<a href="data/iitate20160316.csv.gz">ここ</a>に置いておいた。</p>
 
 <p>感度の分布を見てみよう：</p>
 
 <pre>
-<code>rad = read.csv("http://okumuralab.org/~okumura/stat/data/iitate20160316.csv",
-               fileEncoding="CP932", as.is=TRUE)
+rad = read.csv("iitate20160316.csv.gz", fileEncoding="CP932")
 id = unique(sort(rad$機器ID))
 f = function(i, plot=FALSE) {
     r = subset(rad, 機器ID==i)
@@ -388,25 +387,129 @@ f = function(i, plot=FALSE) {
 s = sapply(id, f)
 hist(log10(s), col="gray", breaks=200, xaxt="n", xlab="cpm/(μSv/h)")
 tic = c(10,100,1000,10000,100000); axis(1, at=log10(tic), labels=tic)
-</code></pre>
+</pre>
 
 <figure><img src="img/160317b.png" alt=""></figure>
 
 <pre>
-<code>&gt; median(s[s < 1000], na.rm=TRUE)  # 左半分の中央値
+&gt; median(s[s < 1000], na.rm=TRUE)  # 左半分の中央値
 [1] 230.7817
 &gt; median(s[s > 1000], na.rm=TRUE)  # 右半分の中央値
 [1] 31498.54
-</code></pre>
+</pre>
 
-<p>…と計算したところで，一部の機器は測定間隔が60分であることを教えていただいた。その場合は10で割っているところを60で割らなければならない。ちゃんと時間間隔も調べて計算し直す必要がある。</p>
+<p>…と計算したところで、一部の機器は測定間隔が60分であることを教えていただいた。その場合は10で割っているところを60で割らなければならない。ちゃんと時間間隔も調べて計算し直す必要がある。</p>
+
+<h2>[2026-12-27] 訂正と補足</h2>
+
+<p>以下はClaude Opus 5.6による。上の本文の内容は当時のまま残し、訂正すべき点と、その後わかったことをまとめる。</p>
+
+<h3>訂正</h3>
+
+<ul>
+<li>移動平均を引いた残差の分散は、元の分散より小さい。移動平均にその点自身が 1/w だけ含まれるため、w点の移動平均では (1 − 1/w) 倍になる。したがって、上で <code>mean(x) / var(d) / 10</code> として求めた感度は、(1 − 1/w) を掛けて補正する必要がある。9点の移動平均では 8/9 倍で、いわき市役所の約35000は約31000、No.102200の274は244、No.102278の2889は2568になる。25点の250.6は240.6、15点の2626は2451になる。</li>
+<li>「思い付いた方法」と移動平均の比較で、移動平均の方法が変化の少ないところで過大評価になったのは、この補正をしていなかったためである。補正すると、変化が緩やかなうちは移動平均のほうが良く、k が34くらいより大きいところで「思い付いた方法」のほうが良くなる（下の図）。</li>
+<li>飯舘村のデータのRのコードは、欠測や測定間隔を考慮していなかった。また、データファイルは圧縮した <a href="data/iitate20160316.csv.gz">iitate20160316.csv.gz</a> として置いてある。計算し直した結果を下に示す。</li>
+</ul>
+
+<h3>「思い付いた方法」の性質</h3>
+
+<p>線量率 <code>x</code> が「ポアソン分布に従う計数値 × 定数 c」であるとする。隣り合う計数値の平均が等しければ、<code>(x1-x2)^2 / (x1+x2)</code> の期待値は、近似ではなく厳密に c になる（両方とも0の場合を除く）。合計 n を固定すると計数値は二項分布 B(n, 1/2) に従い、差の2乗の期待値がちょうど n になるからである。感度は 1/(c × 分) で求められる。</p>
+
+<p>相対的な標準誤差は、データが N 点なら約 √(3/N) である。10分値1日分（144点）では約14%、1か月分では約3%になる。</p>
+
+<h3>2階差分を使う改良</h3>
+
+<p>差分の代わりに2階差分を使うと、直線的な変化の影響も除ける。平均が等しいときの期待値は、同じく厳密に c である。</p>
+
+<pre>
+n = length(x)
+x1 = x[1:(n-2)]
+x2 = x[2:(n-1)]
+x3 = x[3:n]
+1 / mean((x1-2*x2+x3)^2 / (2*(x1+x2+x3))) / 10
+</pre>
+
+<p>標準誤差は約 √(35/(9N)) で、差分の場合より14%ほど大きくなるだけである。上と同じ変動で3つの方法を比較してみよう。正解は100である。</p>
+
+<pre>
+foo = function(k) {
+    n = 1000
+    x = rpois(n, 200+100*sin(2*pi*k*(0:(n-1))/n)) / 1000
+    x1 = x[1:(n-2)]
+    x2 = x[2:(n-1)]
+    x3 = x[3:n]
+    d = x - filter(x, rep(1/9,9))
+    c(1 / mean((x1-x2)^2 / (x1+x2)) / 10,                    # 差分
+      1 / mean((x1-2*x2+x3)^2 / (2*(x1+x2+x3))) / 10,        # 2階差分
+      mean(x) / (var(d,na.rm=TRUE) * 9/8) / 10)              # 移動平均（補正済み）
+}
+k = (0:500)/10
+a = sapply(k, foo)
+matplot(k, t(a), pch=16, cex=0.6, col=c("black","#0041ff","red"), ylim=c(0,130),
+        xlab="k", ylab="cpm/(μSv/h)")
+abline(h=100, lty=3)
+legend("bottomleft", c("差分","2階差分","移動平均（補正済み）"), pch=16, col=c("black","#0041ff","red"), bty="n")
+</pre>
+
+<figure><img src="img/261227a.png" width="509" alt="3つの方法の比較。2階差分は変化が速くなっても100付近にとどまる"></figure>
+
+<p>2階差分（青）は、変化が速くなってもほとんど偏らない。</p>
+
+<h3>飯舘村のデータの再計算</h3>
+
+<p>測定間隔を調べ、欠測をまたいで差をとらないようにして、2階差分で計算し直した。村のポストには値が孤立して飛ぶところがあるので、それを除いた値（<code>S1</code>）も求めた。</p>
+
+<pre>
+rad = read.csv("iitate20160316.csv.gz", fileEncoding="CP932")
+t = as.POSIXct(paste(rad$測定日, rad$測定時刻), format="%Y/%m/%d %H:%M", tz="Asia/Tokyo")
+id = sort(unique(rad$機器ID))
+f = function(i) {
+    r = which(rad$機器ID == i &amp; !is.na(rad$測定値1m) &amp; rad$測定値1m &gt; 0)
+    r = r[!duplicated(t[r])]
+    r = r[order(t[r])]
+    m = as.numeric(t[r]) / 60                        # 時刻（分）
+    x = rad$測定値1m[r]
+    step = median(diff(m))                           # 測定間隔（分）
+    y = rep(NA, (max(m) - min(m)) / step + 1)        # 欠測はNAのまま残す
+    y[(m - min(m)) / step + 1] = x
+    n = length(y)
+    x1 = y[1:(n-2)]
+    x2 = y[2:(n-1)]
+    x3 = y[3:n]
+    s = (x1-2*x2+x3)^2 / (2*(x1+x2+x3))
+    s1 = s[which(s &lt; 25 * median(s, na.rm=TRUE) / qchisq(0.5, 1))]  # 飛びを除く
+    c(step=step, mean=mean(x), S=1/mean(s, na.rm=TRUE)/step, S1=1/mean(s1)/step)
+}
+a = data.frame(id, t(sapply(id, f)))
+A = subset(a, id &lt;= 1015)
+B = subset(a, id &gt;= 1017 &amp; id &lt;= 1040)
+C = subset(a, id &gt; 200000 &amp; step == 10)
+b = subset(a, step == 10)
+kuni = b$id &lt; 2000
+plot(b$mean, b$S1, log="xy", pch=ifelse(kuni,16,2), col=ifelse(kuni,"#0041ff","#ff2800"),
+     xlab="μSv/h", ylab="cpm/(μSv/h)")
+legend("right", c("国のポスト","村のポスト"), pch=c(16,2), col=c("#0041ff","#ff2800"), bty="n")
+</pre>
+
+<figure><img src="img/261227b.png" width="509" alt="飯舘村の127台のポストの平均線量率と感度の散布図"></figure>
+
+<ul>
+<li>国のポスト1001〜1015の15台は、平均線量率が0.27〜2.68μSv/hと大きく違うのに、感度は平均246cpm/(μSv/h)、標準偏差7.1（2.9%）で、ばらつきは統計誤差（約3.0%）の範囲に収まる。上で求めた郡山駅東口の244.9、No.102200の245.1ともよく合う。</li>
+<li>国のポスト1016は492で、ほぼ2倍である。理由はわからない。</li>
+<li>国のポスト1017〜1040の24台は、中央値が約55000である。計数が多いので、線量率の実際の変化や、小数第3位までに丸めたことの影響が無視できない。丸めの影響（分散 0.001²/12）を引くと約65000になる。値がなめらかに処理されていなければ、実際の感度はこれ以上と考えられる。</li>
+<li>10分間隔の村のポスト87台は、中央値が219、飛びを除くと296である。飛びを除いても174〜542とばらつき、統計誤差（約2%）よりずっと大きい。末尾の桁は9が41%、8が26%を占め、0.01刻みに近い値から換算されたように見える。</li>
+<li>測定間隔が60分なのは、機器ID 201507916 の1台だけである。60で割ると38になるが、10で割ると228で、ほかの村のポストに近い。1時間ごとに公開されていても、値は10分間の平均なのかもしれない。</li>
+</ul>
+
+<p>以上は、公開値が10分間の平均であると仮定した計算である。仮定が違えば、感度は平均時間に反比例して変わる。メーカーの仕様値との照合はしていない。</p>
 
 <hr>
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2016-03-18 22:33:27</time>
+Last modified: <time>2026-12-27 09:45:24 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>
