@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/pisa2025.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PISA 2025データを読む</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<h1>PISA 2025データを読む</h1>
+
+<h2>はじめに</h2>
+
+<p><a href="pisa2022.html">PISA 2022データを読む</a>の2025年版である。前回はpyreadstatとpandasを使ったが、今回は <a href="polars.html">Polars</a> と <a href="parquet.html">Parquet</a> を使う。作業はClaudeに頼んだ。</p>
+
+<p>2026年9月8日、<a href="https://www.oecd.org/en/publications/pisa-2025-results-volume-i_73451bc5-en.html">PISA 2025 Results (Volume I)</a> が公開された。日本の結果は<a href="https://www.nier.go.jp/05_kenkyu_seika/pisa/index.html">国立教育政策研究所のPISAのページ</a>にまとめられている。生徒質問調査とICT活用調査の日本語の質問文もここにある。</p>
+
+<p>データは <a href="https://www.oecd.org/en/data/datasets/pisa-2025-database.html">PISA 2025 Database</a>（ファイルの一覧は <a href="https://webfs.oecd.org/pisa2022/index.html">PISA Data Files</a>）からダウンロードできる。ここではSPSS用データの生徒質問調査 <a href="https://webfs.oecd.org/pisa2022/2025/CY09_MS_STU_PUF.zip">CY09_MS_STU_PUF.zip</a>（約1GB）を使う。展開すると CY09_MS_STU_PUF.sav という2.2GBほどのファイルが得られる。ICT活用調査の回答や得点もこの中に入っている。</p>
+
+<p>使うパッケージをインストールしておく：</p>
+
+<pre>
+pip install polars polars-readstat pyreadstat matplotlib
+</pre>
+
+<ul>
+<li><a href="https://pypi.org/project/polars-readstat/">polars-readstat</a>：SPSS、SAS、StataのファイルをPolarsで読む。必要な列だけ読むことや、全体をメモリに載せずに変換することができる。</li>
+<li><a href="https://pypi.org/project/pyreadstat/">pyreadstat</a>：ここでは変数の説明（メタデータ）を読むために使う。</li>
+</ul>
+
+<p>以下はPython 3.13、Polars 2.2.0、polars-readstat 0.27.2、pyreadstat 1.3.9で試した。</p>
+
+<h2>変数の説明を読む</h2>
+
+<p>まずはメタデータだけ読んでみよう：</p>
+
+<pre class="cell">
+import pyreadstat
+
+_, meta = pyreadstat.read_sav("CY09_MS_STU_PUF.sav", metadataonly=True)
+print(meta.number_rows, meta.number_columns)
+</pre>
+
+<pre>
+755721 885
+</pre>
+
+<p>755721行885列である。変数名とその説明、変数の値とその説明を、JSON形式で保存しておく：</p>
+
+<pre class="cell">
+import json
+
+with open("column_names_to_labels.json", "w", encoding="utf-8") as f:
+    json.dump(meta.column_names_to_labels, f, ensure_ascii=False, indent=2)
+
+with open("variable_value_labels.json", "w", encoding="utf-8") as f:
+    json.dump(meta.variable_value_labels, f, ensure_ascii=False, indent=2)
+</pre>
+
+<p>これらをテキストエディタで眺めて、使う変数を探す。例えば <code>ST438Q04DA</code> は前者が</p>
+
+<pre>
+  "ST438Q04DA": "How often do you use Artificial Intelligence chatbots (e.g. &lt;ChatGPT&gt;) for your school work to do the following activities? - To help me learn",
+</pre>
+
+<p>後者が</p>
+
+<pre>
+  "ST438Q04DA": {
+    "1.0": "Never or almost never",
+    "2.0": "About once or twice a year",
+    "3.0": "About once or twice a month",
+    "4.0": "About once or twice a week",
+    "5.0": "Every day or almost every day",
+    "95.0": "valid skip (filter rule)",
+    "96.0": "system missing",
+    "97.0": "not administered/not applicable",
+    "98.0": "invalid",
+    "99.0": "no response"
+  },
+</pre>
+
+<p>となっている。学校の勉強で「学習を助けてもらうため」にChatGPTなどの人工知能チャットボットをどのくらい利用するか、という質問である。</p>
+
+<h2>Parquetに変換する</h2>
+
+<p>savファイルを何度も読むのは時間がかかるので、最初に一度だけParquetに変換しておく：</p>
+
+<pre class="cell">
+import polars as pl
+from polars_readstat import scan_readstat
+
+scan_readstat("CY09_MS_STU_PUF.sav", preserve_order=True).sink_parquet("pisa2025.parquet")
+</pre>
+
+<p>4コアのLinuxマシンで20秒ほどで終わり、使ったメモリは1GBほどであった。できた pisa2025.parquet は約0.9GBである。<code>preserve_order=True</code> は行の順序を元のファイルと同じにするためのオプションである。</p>
+
+<aside>
+<p>pyreadstatで全部一度に <code>read_sav()</code> で読む方法は、メモリ16GBの同じマシンではメモリ不足で強制終了した。一部の列だけなら <code>pyreadstat.read_sav("CY09_MS_STU_PUF.sav", usecols=["CNT", "ST438Q04DA"], output_format="polars")</code> のようにして読める（<code>output_format</code> を省略すればpandasのデータフレームになる）。なお、こうして全885列を少しずつ読み、polars-readstatで変換したものと一致することを確かめた。</p>
+</aside>
+
+<p>これ以降は、このParquetファイルだけを使う：</p>
+
+<pre class="cell">
+df = pl.scan_parquet("pisa2025.parquet")
+</pre>
+
+<p><code>read_parquet()</code> でなく <code>scan_parquet()</code> とすると、この時点ではデータを読まず、最後に <code>collect()</code> したときに必要な列だけを読む。メモリの少ないマシンでも扱える。</p>
+
+<h2>度数分布</h2>
+
+<p><code>ST438Q04DA</code> の回答の度数分布を表示する：</p>
+
+<pre class="cell">
+df.group_by("ST438Q04DA").len().sort("ST438Q04DA").collect()
+</pre>
+
+<pre>
+shape: (6, 2)
+┌────────────┬────────┐
+│ ST438Q04DA ┆ len    │
+│ ---        ┆ ---    │
+│ f64        ┆ u32    │
+╞════════════╪════════╡
+│ null       ┆ 137244 │
+│ 1.0        ┆ 105808 │
+│ 2.0        ┆ 87169  │
+│ 3.0        ┆ 122606 │
+│ 4.0        ┆ 163861 │
+│ 5.0        ┆ 139033 │
+└────────────┴────────┘
+</pre>
+
+<p>95〜99の値は、読み込んだ時点で欠損値（<code>null</code>）になっている。</p>
+
+<p>PISAは標本調査で、生徒ごとに抽出のされやすさが違うので、割合を求めるには重み <code>W_FSTUWT</code> を使う。日本について、単純な割合と重みを付けた割合を並べてみる：</p>
+
+<pre class="cell">
+(
+    df.filter(pl.col("CNT") == "JPN", pl.col("ST438Q04DA").is_not_null())
+    .group_by("ST438Q04DA")
+    .agg(pl.len().alias("人数"), pl.col("W_FSTUWT").sum().alias("重み"))
+    .with_columns(
+        (pl.col("人数") / pl.col("人数").sum() * 100).alias("単純%"),
+        (pl.col("重み") / pl.col("重み").sum() * 100).alias("加重%"),
+    )
+    .sort("ST438Q04DA")
+    .collect()
+)
+</pre>
+
+<pre>
+shape: (5, 5)
+┌────────────┬──────┬───────────────┬───────────┬───────────┐
+│ ST438Q04DA ┆ 人数 ┆ 重み          ┆ 単純%     ┆ 加重%     │
+│ ---        ┆ ---  ┆ ---           ┆ ---       ┆ ---       │
+│ f64        ┆ u32  ┆ f64           ┆ f64       ┆ f64       │
+╞════════════╪══════╪═══════════════╪═══════════╪═══════════╡
+│ 1.0        ┆ 2759 ┆ 400916.005491 ┆ 43.731178 ┆ 43.777379 │
+│ 2.0        ┆ 691  ┆ 98865.53166   ┆ 10.952607 ┆ 10.795463 │
+│ 3.0        ┆ 1136 ┆ 165226.472533 ┆ 18.006023 ┆ 18.041639 │
+│ 4.0        ┆ 1284 ┆ 186861.027649 ┆ 20.351878 ┆ 20.40399  │
+│ 5.0        ┆ 439  ┆ 63937.284315  ┆ 6.958314  ┆ 6.981529  │
+└────────────┴──────┴───────────────┴───────────┴───────────┘
+</pre>
+
+<p>加重%は、国立教育政策研究所の「<a href="https://www.nier.go.jp/05_kenkyu_seika/pisa/pdf/2025/01_point.pdf">PISA2025のポイント</a>」37ページにある日本の値（43.8、10.8、18.0、20.4、7.0）と一致する。日本では単純%との差は小さいが、国によっては大きく違う可能性がある。</p>
+
+<h2>国ごとの割合</h2>
+
+<p>週1回以上利用する生徒（回答4＋回答5）の割合を、OECD加盟国について求める。3文字の国名コードを日本語に直すために <a href="../stat/data/countries.csv">countries.csv</a> を使う：</p>
+
+<pre class="cell">
+co = pl.read_csv("https://okumuralab.org/~okumura/stat/data/countries.csv")
+
+s = (
+    df.filter(pl.col("OECD") == 1, pl.col("ST438Q04DA").is_not_null())
+    .group_by("CNT")
+    .agg(
+        ((pl.col("ST438Q04DA") &gt;= 4) * pl.col("W_FSTUWT")).sum().alias("週1以上"),
+        pl.col("W_FSTUWT").sum().alias("全体"),
+    )
+    .select("CNT", (pl.col("週1以上") / pl.col("全体") * 100).alias("割合"))
+    .sort("割合")
+    .collect()
+    .join(co.select("三字", "国名"), left_on="CNT", right_on="三字",
+          how="left", maintain_order="left")
+)
+s
+</pre>
+
+<pre>
+shape: (38, 3)
+┌─────┬───────────┬──────────────┐
+│ CNT ┆ 割合      ┆ 国名         │
+│ --- ┆ ---       ┆ ---          │
+│ str ┆ f64       ┆ str          │
+╞═════╪═══════════╪══════════════╡
+│ IRL ┆ 25.943162 ┆ アイルランド │
+│ JPN ┆ 27.385519 ┆ 日本         │
+│ FIN ┆ 30.125369 ┆ フィンランド │
+│ GBR ┆ 31.481351 ┆ イギリス     │
+│ GRC ┆ 33.740552 ┆ ギリシャ     │
+│ …   ┆ …         ┆ …            │
+│ ESP ┆ 54.164294 ┆ スペイン     │
+│ POL ┆ 55.115938 ┆ ポーランド   │
+│ CHE ┆ 55.386639 ┆ スイス       │
+│ COL ┆ 55.714401 ┆ コロンビア   │
+│ EST ┆ 58.351999 ┆ エストニア   │
+└─────┴───────────┴──────────────┘
+</pre>
+
+<aside>
+<p>全参加国・地域を扱うときは、国名コードに注意が必要である。Qで始まるコードはPISA独自のもので、調査年によって意味が変わることがある。2025年の <code>QUA</code> はウクライナの一部地域（Ukrainian regions (17 of 27)）だが、countries.csvでは米フロリダ州になっている。また、<code>QCI</code>（北京・上海・江蘇・浙江）、<code>QKI</code>（イラクのクルディスタン地域）、<code>QTJ</code>（タジキスタンのドゥシャンベ）はcountries.csvにない。PISAでの名前は <code>meta.variable_value_labels["CNT"]</code> でわかる。</p>
+</aside>
+
+<p>ドットプロットにする（日本を赤で示す。破線はOECD加盟38か国の平均）：</p>
+
+<pre class="cell">
+import matplotlib.pyplot as plt
+
+plt.rcParams["font.family"] = "Hiragino Sans"  # Macの場合
+
+colors = ["tab:red" if c == "JPN" else "tab:blue" for c in s["CNT"]]
+fig, ax = plt.subplots(figsize=(6, 9))
+ax.scatter(s["割合"], s["国名"], c=colors, zorder=2)
+ax.axvline(s["割合"].mean(), color="gray", linestyle="--", linewidth=1)
+ax.grid(color="lightgray", linewidth=0.5)
+ax.margins(y=0.02)
+ax.set_xlim(0, None)
+ax.set_xlabel("週1回以上使う生徒の割合（%）")
+fig.savefig("261227a.svg", bbox_inches="tight")
+</pre>
+
+<figure><img src="img/261227a.svg" alt="学校の勉強で学習を助けてもらうために人工知能チャットボットを週1回以上使う生徒の割合。OECD加盟38か国のドットプロット。最大はエストニアの58%、最小はアイルランドの26%で、日本は27%"></figure>
+
+<p>日本は27.4%で、アイルランドに次いで低い。OECD平均は45.5%である。</p>
+
+<h2>平均点と標準誤差</h2>
+
+<p>得点は、一人につき1個ではなく、10個の推算値（plausible values、PV）が与えられている。科学なら <code>PV1SCIE</code> から <code>PV10SCIE</code> まで、読解力なら <code>PV1READ</code> から、数学なら <code>PV1MATH</code> から、今回の革新分野Learning in the Digital World（LDW、ラーニング・イン・デジタルワールド）のうちcomputational problem solving（コンピュテーショナルな問題解決能力）なら <code>PV1CMPS</code> からの10個である。</p>
+
+<p>平均点は、PVごとに重み付きの平均を求め、それら10個を平均する。標準誤差は、80組の反復重み <code>W_FSTURWT1</code>〜<code>W_FSTURWT80</code> で平均を計算し直したときのばらつき（標本誤差）と、10個のPVの間のばらつき（測定の誤差）を合わせて求める：</p>
+
+<pre class="cell">
+import numpy as np
+
+def pv_mean(df, country, subject):
+    pvs = [f"PV{i}{subject}" for i in range(1, 11)]
+    weights = ["W_FSTUWT"] + [f"W_FSTURWT{i}" for i in range(1, 81)]
+    d = df.filter(pl.col("CNT") == country).select(pvs + weights).collect()
+    y = d.select(pvs).to_numpy()              # 生徒数×10
+    w = d.select(weights).to_numpy()          # 生徒数×81
+    m = (y.T @ w) / w.sum(axis=0)             # 10×81の重み付き平均
+    mean = m[:, 0].mean()
+    v_sample = ((m[:, 1:] - m[:, :1]) ** 2).sum(axis=1).mean() / 20
+    v_pv = m[:, 0].var(ddof=1) * (1 + 1 / 10)
+    return mean, np.sqrt(v_sample + v_pv)
+
+for subject in ["SCIE", "READ", "MATH", "CMPS"]:
+    mean, se = pv_mean(df, "JPN", subject)
+    print(f"{subject}: {mean:.1f} ± {se:.1f}  "
+          f"95%信頼区間 {mean - 1.96 * se:.0f}–{mean + 1.96 * se:.0f}")
+</pre>
+
+<pre>
+SCIE: 537.6 ± 3.8  95%信頼区間 530–545
+READ: 502.7 ± 3.8  95%信頼区間 495–510
+MATH: 525.4 ± 4.2  95%信頼区間 517–534
+CMPS: 557.3 ± 3.2  95%信頼区間 551–564
+</pre>
+
+<p>途中の <code>20</code> は、反復重みの数80に (1 − 0.5)<sup>2</sup> を掛けたものである（FayのBRR法で、係数は0.5）。</p>
+
+<p>公表されている日本の平均点（95%信頼区間）は、科学538点（530–545）、読解力503点（495–510）、数学525点（517–534）、computational problem solving 557点なので、いずれも一致する。</p>
+
+<hr>
+
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+
+<p>Last modified: <time>2026-12-27 16:23:39 JST</time></p>
+</body>
+</html>
