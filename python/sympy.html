@@ -19,103 +19,83 @@
 
 <h1>SymPyによる数式処理</h1>
 
-<p><a href="https://www.sympy.org">SymPy</a> は数式処理のための Python ライブラリです。もしまだインストールされていないようでしたら，<code>pip install sympy</code> などと打ち込んでインストールしてください。あるいは，<a href="https://live.sympy.org">こちら</a>でオンラインで使うこともできます（ただし Python 2.7 です。グラフは描画されません）。<a href="https://colab.research.google.com/">Google Colaboratory</a> でも使えます（後で書くように数式表示に制約があります）。</p>
+<p>[2026-12-27] Python 3.15.3、SymPy 1.14.0 で確認し、オンライン版、Google Colaboratory、数式とグラフの表示についての説明を現状に合わせて書き直しました。</p>
+
+<p><a href="https://www.sympy.org">SymPy</a> は数式処理のための Python ライブラリです。もしまだインストールされていないようでしたら、<code>pip install sympy</code> などと打ち込んでインストールしてください。グラフも描くなら <code>pip install sympy matplotlib</code> としてください。</p>
+
+<p>インストールせずに、<a href="https://live.sympy.org">SymPy Live</a> でオンラインで使うこともできます。Python がブラウザの中で動くので、使えるようになるまで少し時間がかかります。<a href="https://colab.research.google.com/">Google Colaboratory</a> には SymPy が最初から入っています。</p>
 
 <p>ここでは SymPy の中身を全部インポートしてしまいましょう：</p>
 
-<pre>
-<code>from sympy import *
-</code></pre>
+<pre>from sympy import *</pre>
 
 <p>簡単な数式を入力してみましょう。<code>sqrt</code> は平方根（square root）です：</p>
 
-<pre>
-<code>sqrt(8)
-</code></pre>
+<pre>sqrt(8)</pre>
 
-<p>2.828… でなく，<code>2*sqrt(2)</code>（または $2\sqrt{2}$）のように出力されたと思います。</p>
+<p>2.828… でなく、<code>2*sqrt(2)</code>（または $2\sqrt{2}$）のように出力されたと思います。</p>
 
-<p>表示方法を <code>2*sqrt(2)</code> から $2\sqrt{2}$ に変えるには，<code>init_printing()</code> と打ち込んで，もう一度やってみてください。</p>
+<p>Jupyter では、何も設定しなくても $2\sqrt{2}$ のような数式で表示されます。ターミナルの Python では <code>2*sqrt(2)</code> と表示されますが、<code>init_printing()</code> と打ち込んでからもう一度やってみると、<code>2⋅√2</code> のように、文字を組み合わせた数式らしい表示になります。</p>
 
-<div class="note">
-<p>Google Colaboratory では <code>init_printing(use_latex='matplotlib')</code> と打ち込めば図として出力されます。あまりきれいではありません。あるいは無理矢理 MathJax（数式表示用の JavaScript ライブラリ）を読み込ませる方法が<a href="https://stackoverflow.com/questions/52010001/latex-output-from-sympy-does-not-correctly-display-in-google-colaboratory-jupyte">ここ</a>に書いてあります。</p>
-</div>
+<aside>
+<p>以前の Google Colaboratory では、数式を表示するために特別な設定が必要でしたが、<a href="https://github.com/googlecolab/colabtools/issues/613">2020年に改善され</a>、不要になりました。</p>
+</aside>
 
 <p>文字式も扱えます。以下では $x$ と $y$ を「文字」（symbol）だとします：</p>
 
-<pre>
-<code>x, y = symbols("x y")
-</code></pre>
+<pre>x, y = symbols("x y")</pre>
 
 <p>文字式を表示してみます：</p>
 
-<pre>
-<code>(x + y)**10
-</code></pre>
+<pre>(x + y)**10</pre>
 
 <p>この式を展開してみましょう：</p>
 
-<pre>
-<code>expand((x + y)**10)
-</code></pre>
+<pre>expand((x + y)**10)</pre>
 
 <p>$x^{10} + 10 x^{9} y + 45 x^{8} y^{2} + 120 x^{7} y^{3} + 210 x^{6} y^{4} + 252 x^{5} y^{5} + 210 x^{4} y^{6} + 120 x^{3} y^{7} + 45 x^{2} y^{8} + 10 x y^{9} + y^{10}$ のように展開できましたでしょうか。</p>
 
-<div class="note">
+<aside>
 <p>上の式は <code>latex(expand((x + y)**10))</code> と打ち込んで出力されたものを LaTeX (MathJax) で数式化しています。</p>
-</div>
+</aside>
 
 <p>展開結果を変数に代入しておきましょう：</p>
 
-<pre>
-<code>a = expand((x + y)**10)
-</code></pre>
+<pre>a = expand((x + y)**10)</pre>
 
-<p>ここで単に <code>a</code> とだけ打てば，展開式が表示されます。</p>
+<p>ここで単に <code>a</code> とだけ打てば、展開式が表示されます。</p>
 
 <p>展開 <code>expand()</code> の逆は因数分解 <code>factor()</code> です。さきほどの長い式を因数分解してみましょう：</p>
 
-<pre>
-<code>factor(a)
-</code></pre>
+<pre>factor(a)</pre>
 
 <p>元の $(x + y)^{10}$ に戻りました。</p>
 
 <p>積分もできます：</p>
 
-<pre>
-<code>Integral(exp(-x**2/2))
-</code></pre>
+<pre>Integral(exp(-x**2/2))</pre>
 
 <p>定積分は次のようにします：</p>
 
-<pre>
-<code>Integral(exp(-x**2/2), (x, -oo, oo))
-</code></pre>
+<pre>Integral(exp(-x**2/2), (x, -oo, oo))</pre>
 
 <p>定積分を実行してみましょう：</p>
 
-<pre>
-<code>integrate(exp(-x**2/2), (x, -oo, oo))
-</code></pre>
+<pre>integrate(exp(-x**2/2), (x, -oo, oo))</pre>
 
 <p>$\sqrt{2}\sqrt{\pi}$ になってしまいました。本当は $\sqrt{2\pi}$ としてほしいところですが。</p>
 
-<p>ほかの例として，積分 <code>integrate(sin(x))</code> や微分 <code>diff(sin(x))</code> もやってみましょう。</p>
+<p>ほかの例として、積分 <code>integrate(sin(x))</code> や微分 <code>diff(sin(x))</code> もやってみましょう。</p>
 
 <p>グラフのプロットも簡単です：</p>
 
-<pre>
-<code>plot(exp(-x**2/2))
-</code></pre>
+<pre>plot(exp(-x**2/2))</pre>
 
-<p>もしうまくいかなかったら <code>%matplotlib inline</code> と打ち込んでから再度試してみてください。</p>
+<p>もし文字だけの粗いグラフが表示されたら、matplotlib がインストールされていません。<code>pip install matplotlib</code> でインストールしてから再度試してみてください。SymPy Live でも、最初に <code>%pip install matplotlib</code> と打ち込んでおけば、ちゃんとしたグラフになります。</p>
 
-<p>複数の式を指定したり，$x$ の範囲を指定したりすることもできます：</p>
+<p>複数の式を指定したり、$x$ の範囲を指定したりすることもできます：</p>
 
-<pre>
-<code>plot(sin(x), cos(x), (x, 0, 2*pi))
-</code></pre>
+<pre>plot(sin(x), cos(x), (x, 0, 2*pi))</pre>
 
 <hr>
 
@@ -123,7 +103,7 @@
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2022-02-09 11:34:59</time>
+Last modified: <time>2026-12-27 19:51:26 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

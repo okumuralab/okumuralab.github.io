@@ -15,7 +15,7 @@ window.onload = function() {
 }
 </script>
 <script>window.PlotlyConfig = {MathJaxConfig: 'local'};</script>
-<script src="https://cdn.plot.ly/plotly-2.9.0.min.js"></script>
+<script src="https://cdn.plot.ly/plotly-4.4.0.min.js"></script>
 <script src="../js/copypre.js"></script>
 </head>
 <body>
@@ -31,9 +31,9 @@ window.onload = function() {
 
 <p><a href="https://plotly.com/graphing-libraries/">Plotly</a> は対話型視覚化ライブラリである。中身はJavaScriptだがPythonやRなどで操作できる。</p>
 
-<p>ここでは，私の<a href="220217.html">平均身長の推移</a>のデータをimabari_ehimeさんがPlotlyでグラフ化された<a href="https://imabari.hateblo.jp/entry/2022/02/17/221849">平均身長の推移をplotlyでグラフ化</a>という記事を参考にして，Plotlyを触ってみよう。</p>
+<p>ここでは、私の<a href="220217.html">平均身長の推移</a>のデータをimabari_ehimeさんがPlotlyでグラフ化された<a href="https://imabari.hateblo.jp/entry/2022/02/17/221849">平均身長の推移をplotlyでグラフ化</a>という記事を参考にして、Plotlyを触ってみよう。</p>
 
-<p>まずは <code>pip install plotly</code> などとしてインストールする。</p>
+<p>まずは <code>pip install plotly</code> などとしてインストールする。以下は Plotly 7.3.0（中身のJavaScriptライブラリ plotly.js は 4.4.0）、pandas 3.1.2、Python 3.15 で確認した。</p>
 
 <pre class="cell">
 import pandas as pd
@@ -52,17 +52,27 @@ fig = df[["男17歳", "男16歳", "男15歳"]].plot(markers=True)
 fig.show()
 </pre>
 
-<p>と打ち込むと，http://127.0.0.1:53999 のようなアドレスがデフォルトのWebブラウザで開き，グラフが表示される。マウスで範囲指定すれば，その部分が拡大表示される。図をダブルクリック（スマホならダブルタップ）するか右上の「🏠 Reset axes」ボタンを押せば元のサイズに戻る。「📷 Download plot as a png」でPNG画像としてダウンロードできる。 </p>
+<p>と打ち込むと、http://127.0.0.1:53999 のようなアドレスがデフォルトのWebブラウザで開き、グラフが表示される（JupyterLabなどではその場に表示される）。マウスで範囲指定すれば、その部分が拡大表示される。図をダブルクリック（スマホならダブルタップ）するか右上の「🏠 Reset axes」ボタンを押せば元のサイズに戻る。「📷 Download plot as a png」でPNG画像としてダウンロードできる。</p>
 
-<p>対話型のままの図をWebで公開するには，いくつかの方法がある。まず</p>
+<p>Plotly 7 からは、右上に「Share chart…」というボタンも現れる。これは図をデータごと <a href="https://cloud.plotly.com/">Plotly Cloud</a> に送って共有するためのもので、押すと確認画面が出る（利用にはアカウントが必要）。不要なら <code>fig.show(config={"showSendToCloud": False})</code> とすれば消える。次の <code>fig.write_html()</code> でも同じ <code>config=...</code> が使える。</p>
+
+<p>PNGやPDFなどの画像ファイルにするには、<code>pip install kaleido</code> しておき、</p>
+
+<pre class="cell">
+fig.write_image("fig.png", width=800, height=600, scale=2)
+</pre>
+
+<p>のようにする。形式は拡張子で決まる。Kaleido はバージョン1からChromeを同梱しなくなったので、別途ChromeかChromiumが必要である（<a href="https://plotly.com/python/static-image-export/">Static Image Export</a> 参照）。</p>
+
+<p>対話型のままの図をWebで公開するには、いくつかの方法がある。まず</p>
 
 <pre class="cell">
 fig.write_html("fig.html")
 </pre>
 
-<p>で，スタンドアローンの巨大なHTMLファイルができる。</p>
+<p>で、スタンドアローンの巨大な（5MB近い）HTMLファイルができる。<code>include_plotlyjs="cdn"</code> というオプションを付ければ、plotly.js をネットから読み込む小さなHTMLファイルになる。</p>
 
-<p>別ページにインクルードするための軽い図を出力するには，例えば</p>
+<p>別ページにインクルードするための軽い図を出力するには、例えば</p>
 
 <pre class="cell">
 fig.write_html("fig.html", include_plotlyjs=False, full_html=False,
@@ -73,10 +83,22 @@ fig.write_html("fig.html", include_plotlyjs=False, full_html=False,
 
 <pre>
 &lt;script&gt;window.PlotlyConfig = {MathJaxConfig: 'local'};&lt;/script&gt;
-&lt;script src="https://cdn.plot.ly/plotly-2.9.0.min.js"&gt;&lt;/script&gt;
+&lt;script src="https://cdn.plot.ly/plotly-4.4.0.min.js"&gt;&lt;/script&gt;
 </pre>
 
-<p>これを実際に行うと，次のようになる：</p>
+<p>この <code>4.4.0</code> は plotly.js のバージョンで、Python側のPlotlyのバージョンとは異なる。使っているPlotlyに合ったものは次のようにしてわかる：</p>
+
+<pre class="cell">
+from plotly.offline import get_plotlyjs_version
+
+get_plotlyjs_version()
+</pre>
+
+<p>Plotly 7.3.0 なら <code>'4.4.0'</code> が返る。</p>
+
+<aside>Plotly 6 からは、数値の配列がbase64で符号化されて出力されるようになった。古い plotly.js はこれを読めないので、Python側のPlotlyを更新したら、ヘッダのバージョン番号も更新する必要がある。以前このページで使っていた 2.9.0 のままでは、今のPlotlyが出力した図は正しく描かれない。</aside>
+
+<p>これを実際に行うと、次のようになる：</p>
 
 <div id="plotly_ex1" class="plotly-graph-div" style="height:600px; width:800px;"></div>
 <script src="js/plotly_ex1.js"></script>
@@ -99,7 +121,7 @@ fig.write_html("fig.html", include_plotlyjs=False, full_html=False,
 
 <p>結果は上とほぼ同じなので省略する。</p>
 
-<p><a href="https://plotly.com/python/bar-charts/">棒グラフ</a>の例として，毎日の東京都のCOVID-19感染確認者数：</p>
+<p><a href="https://plotly.com/python/bar-charts/">棒グラフ</a>の例として、毎日の東京都のCOVID-19感染確認者数：</p>
 
 <pre class="cell">
 import pandas as pd
@@ -118,36 +140,34 @@ fig.write_html("fig.html", include_plotlyjs=False, full_html=False,
 
 <h2>図のJavaScript部分を切り出して別ファイルにする</h2>
 
-<p><code>fig.write_html()</code> が吐き出すHTMLは <code>&lt;div id="..." class="plotly-graph-div" style="height:600px; width:800px;"&gt;&lt;/div&gt;</code> のような図の入れ場所以外はJavaScriptコードなので，これらを分離すれば，インクルードがより簡単にできる。</p>
+<p>図の中身は <code>fig.to_json()</code> でJSONとして取り出せるので、これを plotly.js の <code>Plotly.newPlot()</code> に渡すJavaScriptコードを別ファイルにすれば、インクルードがより簡単にできる。</p>
 
-<p>具体的には，例えば次のようにする：</p>
+<p>具体的には、例えば次のようにする（グラフを描く部分は略）：</p>
 
 <pre class="cell">
-import re
-
-（グラフを描く部分は略）
-
-fig.write_html("fig.html", include_plotlyjs=False, full_html=False,
-               default_width=800, default_height=600, div_id="plotly_ex1")
-
-with open("fig.html") as f:
-    text = f.read()
-m = re.search('(&lt;div id="(.*?)".*?&lt;/div&gt;) *&lt;script type="text/javascript"&gt; *(.*) *&lt;/script&gt;',
-              text)
-if m:
-    div = m[1]
-    id = m[2]
-    js = m[3]
-    js = re.sub("      *", "\n", js)
-    print(div)
-    print('&lt;script src="js/' + id +'.js"&gt;&lt;/script&gt;')
-    with open(id + ".js", "w") as f:
-        f.write(js)
+id = "plotly_ex1"
+js = f"""{{
+const fig = {fig.to_json()};
+Plotly.newPlot("{id}", fig.data, fig.layout,
+               {{responsive: true, showSendToCloud: false}});
+}}
+"""
+with open(id + ".js", "w", encoding="utf-8") as f:
+    f.write(js)
 </pre>
 
-<p>標準出力に出力される2行だけをHTMLにコピペし，ファイルとして出力されるJavaScriptコードを <code>js/</code> サブディレクトリに入れる。最終的にこのページはそのようにして作った。</p>
+<p>出力される <code>plotly_ex1.js</code> を <code>js/</code> サブディレクトリに入れ、HTMLの図を入れたい場所に次の2行を書く：</p>
 
-<p>なお，<code>style="height:600px; width:800px;"</code> の代わりに <code>style="max-width:100%"</code> とするとブラウザの幅になる。<a href="suicide.html">自殺統計</a>の図はそのようにした。どちらが使いやすいであろうか。</p>
+<pre>
+&lt;div id="plotly_ex1" class="plotly-graph-div" style="height:600px; width:800px;"&gt;&lt;/div&gt;
+&lt;script src="js/plotly_ex1.js"&gt;&lt;/script&gt;
+</pre>
+
+<p>このページの図はそのようにして作った。全体を <code>{</code> と <code>}</code> で囲んだのは、一つのページに複数の図を置いても変数 <code>fig</code> が衝突しないようにするためである。</p>
+
+<aside>以前は <code>fig.write_html()</code> の出力から正規表現でJavaScript部分を切り出す方法を載せていたが、Plotly 6.6 で <code>&lt;script type="text/javascript"&gt;</code> が <code>&lt;script&gt;</code> に変わったため、そのままでは動かなくなった。さらに 6.8 からは、図の大きさが外側の <code>&lt;div&gt;</code> のほうに付くようになった。</aside>
+
+<p>なお、<code>style="height:600px; width:800px;"</code> の代わりに <code>style="max-width:100%"</code> とするとブラウザの幅になる。<a href="suicide.html">自殺統計</a>の図はそのようにした。どちらが使いやすいであろうか。</p>
 
 <hr>
 
@@ -155,7 +175,7 @@ if m:
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2022-02-28 13:56:25</time>
+Last modified: <time>2026-12-27 20:10:43</time>
 <!-- hhmts end -->
 </p>
 </body>
