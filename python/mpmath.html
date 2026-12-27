@@ -17,41 +17,47 @@
 <a href="./">Python</a> &gt;
 </nav>
 
+<main>
 <h1>mpmath</h1>
+
+<p>[2026-12-27] 全面的に書き直しました。以下は M4 Max の Mac Studio 上の Python 3.15.3、mpmath 1.4.1、SciPy 1.18.1、python-flint 0.9.0 で確かめました。</p>
 
 <h2>はじめに</h2>
 
-<p><a href="https://pypi.org/project/mpmath/">mpmath</a>（<a href="https://mpmath.org">mpmath.org</a>）は Python の任意精度浮動小数点演算パッケージです。</p>
+<p><a href="https://pypi.org/project/mpmath/">mpmath</a>（<a href="https://mpmath.org">mpmath.org</a>、<a href="https://mpmath.readthedocs.io/en/stable/">ドキュメント</a>）は Python の任意精度浮動小数点演算パッケージです。桁数を好きなだけ増やして、四則演算や初等関数だけでなく、ガンマ関数やゼータ関数などの特殊関数、数値積分、方程式の数値解などが計算できます。</p>
 
-<p><code>pip install mpmath</code> でインストールできます。</p>
-
-<p>デフォルトでは Python の整数演算を使います：</p>
-
-<pre class="cell">
-import mpmath.libmp
-mpmath.libmp.BACKEND
-</pre>
+<p>インストールは <code>pip install mpmath</code> でもできますが、多倍長演算パッケージ <a href="https://pypi.org/project/gmpy2/">gmpy2</a>（<a href="https://gmpy2.readthedocs.io/en/latest/">ドキュメント</a>）も一緒に入れておくと、計算が速くなります：</p>
 
 <pre>
-'python'
+pip install "mpmath[gmpy2]"
 </pre>
 
-<p>可能なら、多倍長演算パッケージ <a href="https://pypi.org/project/gmpy2/">gmpy2</a>（<a href="https://gmpy2.readthedocs.io/en/latest/">ドキュメント</a>）をインストールすると、高速な計算ができます：</p>
-
-<pre>
-pip install gmpy2
-</pre>
-
-<p>mpmath のバックエンドが変わったか確かめます：</p>
+<p>gmpy2 があれば、mpmath は自動的にそれを使います。確かめてみましょう：</p>
 
 <pre class="cell">
-import mpmath.libmp
+import mpmath
+
 mpmath.libmp.BACKEND
 </pre>
 
 <pre>
 'gmpy'
 </pre>
+
+<p>gmpy2 がなければ、ここは <code>'python'</code> になり、Python の整数演算が使われます。計算結果は同じですが、速さが違います。例えば後で出てくるゼータ関数 $\zeta(1/2 + 14i)$ あたりの値1個を求める時間は、次のようになりました。桁数が多いほど gmpy2 の効果が大きくなります。</p>
+
+<table>
+<tr><th>10進桁数</th><th>gmpy2 なし</th><th>gmpy2 あり</th></tr>
+<tr><td>15</td><td>0.23 ms</td><td>0.14 ms</td></tr>
+<tr><td>100</td><td>1.4 ms</td><td>0.54 ms</td></tr>
+<tr><td>1000</td><td>380 ms</td><td>58 ms</td></tr>
+</table>
+
+<aside>
+<p><a href="sympy.html">SymPy</a> も内部で mpmath を使っています。現在の SymPy 1.14.0 は mpmath 1.4 未満を要求するので、SymPy を入れると mpmath は 1.3.0 になります。このページのコードは mpmath 1.3.0 でも動きます（<code>print(mp)</code> の表示が少し違うだけです）。</p>
+</aside>
+
+<h2>精度の設定</h2>
 
 <p>計算の準備と精度の確認：</p>
 
@@ -65,14 +71,15 @@ print(mp)
 Mpmath settings:
   mp.prec = 53                [default: 53]
   mp.dps = 15                 [default: 15]
+  mp.rounding = 'n'           [default: 'n']
   mp.trap_complex = False     [default: False]
 </pre>
 
-<p><code>mp.prec</code> は2進精度、<code>mp.dps</code> は10進精度（decimal places）です。10進50桁精度に変えてみましょう：</p>
+<p><code>mp.prec</code> は2進精度、<code>mp.dps</code> は10進精度（decimal places）です。デフォルトは Python の普通の浮動小数点数（倍精度）と同じ53ビットです。10進50桁精度に変えてみましょう：</p>
 
 <pre class="cell">
 mp.dps = 50
-  
+
 print(mp)
 </pre>
 
@@ -80,6 +87,7 @@ print(mp)
 Mpmath settings:
   mp.prec = 169               [default: 53]
   mp.dps = 50                 [default: 15]
+  mp.rounding = 'n'           [default: 'n']
   mp.trap_complex = False     [default: False]
 </pre>
 
@@ -95,46 +103,190 @@ mp.quad(lambda x: mp.exp(-x**2), [-mp.inf, mp.inf]) ** 2
 3.1415926535897932384626433832795028841971693993751
 </pre>
 
-<p>デフォルト <code>mp.pretty = False</code> では <code>print()</code> を付けないときれいな数値表現になりません。<code>mp.pretty = True</code> にしておくほうが便利です。</p>
+<p>デフォルト <code>mp.pretty = False</code> では <code>print()</code> を付けないと <code>mpf('3.14…')</code> のような表示になります。<code>mp.pretty = True</code> にしておくほうが便利です。</p>
+
+<p>気をつけなければならないのは、<code>0.1</code> のような小数や <code>1/3</code> のような割り算です。これらは mpmath に渡す前に、Python が倍精度に丸めてしまいます。小数は文字列で与え、割り算は片方を <code>mp.mpf()</code> にしておきます：</p>
+
+<pre class="cell">
+print(mp.mpf(0.1))
+print(mp.mpf("0.1"))
+print(mp.mpf(1/3))
+print(mp.mpf(1) / 3)
+</pre>
+
+<pre>
+0.1000000000000000055511151231257827021181583404541
+0.1
+0.33333333333333331482961625624739099293947219848633
+0.33333333333333333333333333333333333333333333333333
+</pre>
+
+<p>一部だけ精度を変えたいときは、<code>with</code> と <code>mp.workdps()</code> を使えば、終わった後で元の精度に戻ります：</p>
+
+<pre class="cell">
+with mp.workdps(20):
+    print(mp.sqrt(2))
+
+print(mp.sqrt(2))
+</pre>
+
+<pre>
+1.4142135623730950488
+1.4142135623730950488016887242096980785696718753769
+</pre>
+
+<p>何桁の精度が必要かは、桁数を増やして答えが変わらないことを見て判断するのが簡単ですが、<a href="rump.html">Rumpの例題</a>のように、それでだまされそうになることもあります。後で述べる python-flint なら、誤差の範囲も一緒に計算してくれます。</p>
 
 <h2>Riemann のゼータ関数</h2>
 
-<p>mpmath を調べ始めた動機は、NHK特集<a href="https://www.nhk.jp/p/pcafe/ts/LR4X1K4WV7/episode/te/4QZ2KW7MQ5/">リーマン予想</a>を見て、リーマンのゼータ関数のゼロ点を Python で簡単にプロットできないかと思ったからでした。</p>
+<p>mpmath を調べ始めた動機は、NHK特集「リーマン予想」を見て、リーマンのゼータ関数のゼロ点を Python で簡単にプロットできないかと思ったからでした（そのリーマン予想も2026年にAIを使って証明されてしまいました）。</p>
 
-<p>Python では SciPy にも<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.zeta.html">ゼータ関数</a>はありますが、実数だけです。mpmath には<a href="https://mpmath.org/doc/current/functions/zeta.html">複素数のゼータ関数</a>が含まれています。</p>
+<p>当時（2022年）の SciPy の<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.special.zeta.html">ゼータ関数</a>は実数だけでしたので、<a href="https://mpmath.readthedocs.io/en/stable/functions/zeta.html">複素数のゼータ関数</a>を含む mpmath を使いました。その後、<a href="https://docs.scipy.org/doc/scipy/release/1.15.0-notes.html">SciPy 1.15</a>（2025年1月）から、SciPy のゼータ関数も複素数に対応しました。NumPy の配列をそのまま渡せて、ずっと速いので、倍精度で十分な図を描くなら SciPy のほうが便利です。</p>
 
-<p>うまくゼロ点を見せる方法があればいいのですけれど、とりあえず：</p>
+<p>まずは絶対値の対数を濃淡で表します：</p>
 
 <pre class="cell">
 import matplotlib.pyplot as plt
 import numpy as np
-from mpmath import zeta
-
-def logzeta(z):
-    return np.log10(float(abs(zeta(z))))
-
-vlogzeta = np.vectorize(logzeta)
+from scipy.special import zeta
 
 x, y = np.meshgrid(np.linspace(-30, 30, 600), np.linspace(-30, 30, 600))
-z = vlogzeta(x + y * 1j)
+w = zeta(x + y * 1j)
 
 plt.figure(figsize=(6, 6))
-plt.pcolormesh(x, y, z, cmap='gray', vmin=-3, vmax=0)
+plt.pcolormesh(x, y, np.log10(np.abs(w)), cmap='gray', vmin=-3, vmax=0)
 plt.axis('scaled')
 </pre>
 
-<figure><img src="img/zeta.png" alt="Riemann zeta"></figure>
+<figure><img src="img/zeta.png" alt="ゼータ関数の絶対値の対数を濃淡で表した図。実軸の負の側と、実部1/2の縦線の上に、黒い点が並ぶ"></figure>
 
-<p>横に並んでいるのが自明なゼロ点、縦に並んでいるのが非自明なゼロ点です。</p>
+<p>横に並んでいるのが自明なゼロ点（$s = -2, -4, -6, \ldots$）、縦に並んでいるのが非自明なゼロ点です。</p>
+
+<p>この36万点のゼータ関数の計算は、SciPy では約0.6秒でした。以前このページに載せていたように mpmath の関数を <code>np.vectorize()</code> で1点ずつ呼び出すと、約1分かかります：</p>
+
+<pre>
+import mpmath
+
+vzeta = np.vectorize(lambda s: complex(mpmath.zeta(s)))
+with mpmath.workdps(15):
+    w = vzeta(x + y * 1j)
+</pre>
+
+<p>両者の値の相対的な差は、最大でも $5 \times 10^{-14}$ ほどでした。ただし、虚部が大きくなると SciPy の誤差は増え、$s = 1/2 + 1000000.3i$ では $5 \times 10^{-10}$ ほどの差がありました。</p>
+
+<h3>偏角で色分けする</h3>
+
+<p>ゼロ点をもっとはっきり見せるには、絶対値ではなく偏角（位相）で色分けする方法があります。ゼロ点の周りを一周すると偏角も一周するので、ゼロ点は全部の色が集まる点になります：</p>
+
+<pre class="cell">
+x, y = np.meshgrid(np.linspace(-20, 10, 600), np.linspace(-5, 35, 800))
+w = zeta(x + y * 1j)
+
+plt.figure(figsize=(6, 7))
+plt.pcolormesh(x, y, np.angle(w), cmap='hsv', vmin=-np.pi, vmax=np.pi)
+plt.axis('scaled')
+plt.colorbar(label='arg ζ(s)', shrink=0.7)
+plt.xlabel('Re s')
+plt.ylabel('Im s')
+</pre>
+
+<figure><img src="img/zeta-arg.png" alt="ゼータ関数の偏角を色で表した図。自明なゼロ点と非自明なゼロ点に全部の色が集まる"></figure>
+
+<p>実軸の負の側に自明なゼロ点が、$\mathrm{Re}\,s = 1/2$ の縦線の上に非自明なゼロ点が並んでいます。$s = 1$ にも全部の色が集まっていますが、これはゼロ点ではなく極で、色の並ぶ向きが逆です。</p>
+
+<h3>ゼロ点を求める</h3>
+
+<p>mpmath には、$n$ 番目の非自明なゼロ点を求める関数 <code>mp.zetazero(n)</code> があります。もちろん桁数は自由です（ここでは上で設定した50桁）：</p>
+
+<pre class="cell">
+for n in range(1, 6):
+    print(mp.zetazero(n))
+</pre>
+
+<pre>
+(0.5 + 14.134725141734693790457251983562470270784257115699j)
+(0.5 + 21.022039638771554992628479593896902777334340524903j)
+(0.5 + 25.010857580145688763213790992562821818659549672558j)
+(0.5 + 30.424876125859513210311897530584091320181560023715j)
+(0.5 + 32.935061587739189690662368964074903488812715603517j)
+</pre>
+
+<p>$\mathrm{Re}\,s = 1/2$ の線上でのゼータ関数の様子は、Riemann–Siegel の Z 関数 <code>mp.siegelz(t)</code> で見ることができます。これは実数 $t$ に対して実数の値をとり、絶対値が $|\zeta(1/2 + it)|$ に等しい関数です。グラフが横軸を横切るところがゼロ点です：</p>
+
+<pre class="cell">
+t = np.linspace(0, 50, 1001)
+with mp.workdps(15):
+    z = [float(mp.siegelz(u)) for u in t]
+    t0 = [float(mp.zetazero(n).imag) for n in range(1, 11)]
+
+plt.figure(figsize=(8, 4))
+plt.axhline(0, color='gray', linewidth=0.8)
+plt.plot(t, z)
+plt.plot(t0, np.zeros(10), 'o')
+plt.xlabel('t')
+plt.ylabel('Z(t)')
+</pre>
+
+<figure><img src="img/zeta-z.png" alt="Riemann–Siegel の Z 関数のグラフ。t が 0 から 50 の範囲で横軸と10回交わる"></figure>
+
+<h2>python-flint</h2>
+
+<p>もっと速く、しかも誤差の範囲付きで計算したいなら、<a href="https://pypi.org/project/python-flint/">python-flint</a>（<a href="https://python-flint.readthedocs.io/en/stable/">ドキュメント</a>）があります。C のライブラリ <a href="https://flintlib.org">FLINT</a> を Python から使うためのもので、インストールは <code>pip install python-flint</code>、<code>import</code> するときの名前は <code>flint</code> です。FLINT には、mpmath の作者 Fredrik Johansson さんが作った Arb というライブラリが取り込まれています。</p>
+
+<p>1番目と100万番目の非自明なゼロ点を50桁で求めてみます：</p>
+
+<pre class="cell">
+from flint import acb, arb, ctx
+
+ctx.dps = 50
+
+print(acb.zeta_zero(1))
+print(acb.zeta_zero(1000000))
+</pre>
+
+<pre>
+0.50000000000000000000000000000000000000000000000000 + [14.134725141734693790457251983562470270784257115699 +/- 2.49e-49]j
+0.50000000000000000000000000000000000000000000000000 + [600269.67701244495552123391427049074396819125790619 +/- 3.78e-45]j
+</pre>
+
+<p><code>[… +/- …]</code> は、真の値がこの範囲にあることを表します（区間演算の一種で、ball arithmetic と呼ばれます）。100万番目のゼロ点を求める時間は、mpmath（gmpy2 なし）が約0.4秒、python-flint が約0.01秒でした。</p>
+
+<p>誤差の範囲がわかるありがたさは、<a href="rump.html">Rumpの例題</a>を計算してみるとわかります：</p>
+
+<pre class="cell">
+def f(a, b):
+    return (arb("333.75") * b**6 + a**2 * (11 * a**2 * b**2 - b**6 - 121 * b**4 - 2)
+            + arb("5.5") * b**8 + a / (2 * b))
+
+for dps in [20, 30, 40, 50]:
+    ctx.dps = dps
+    print(dps, f(arb(77617), arb(33096)))
+</pre>
+
+<pre>
+20 [+/- 9.28e+16]
+30 [+/- 3.15e+6]
+40 [-0.8273960599468213681411650954798162919990 +/- 6.04e-41]
+50 [-0.82739605994682136814116509547981629199903311578439 +/- 6.17e-51]
+</pre>
+
+<p>精度が足りないうちは誤差の範囲がとても大きくなるので、間違った答えを信じてしまう心配がありません。</p>
+
+<h2>使い分け</h2>
+
+<ul>
+<li>倍精度でよく、たくさんの点で計算したいなら、SciPy</li>
+<li>桁数を増やしたい、いろいろな関数や数値積分を手軽に使いたいなら、mpmath（できれば gmpy2 も）</li>
+<li>高い精度で速く計算したい、誤差の範囲も知りたいなら、python-flint</li>
+<li>10進の小数を正確に扱いたいだけなら、標準ライブラリの <a href="decimal.html">decimal</a>、分数なら <a href="fractions.html">fractions</a></li>
+</ul>
+</main>
 
 <hr>
 
+<footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-
-<p>
-<!-- hhmts start -->
-Last modified: <time>2022-07-10 21:02:37 JST</time>
-<!-- hhmts end -->
-</p>
+<p>Last modified: <time>2026-12-27 19:30:44 JST</time></p>
+</footer>
 </body>
 </html>
