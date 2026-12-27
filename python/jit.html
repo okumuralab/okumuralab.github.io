@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/jit.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python自身のJITコンパイラ</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<main>
+<h1>Python自身のJITコンパイラ</h1>
+
+<p>JIT（Just In Time）コンパイラは、プログラムの実行中に、よく使われる部分を機械語に直して速くする仕組みです。Pythonでは <a href="numba.html">Numba</a> などの外部のツールがよく使われますが、Python（CPython）自身にも、3.13から実験的なJITコンパイラが入っています。ここでは、その使い方と仕組みを紹介し、Numbaと同じ例で速さを比べます。</p>
+
+<p>ただし、<strong>このJITは、次の Python 3.16 では外される見込みです</strong>（2026年12月27日現在）。詳しくは「<a href="#future">経緯と今後</a>」をご覧ください。Python 3.14 と 3.15 では引き続き試すことができます。</p>
+
+<h2>使い方</h2>
+
+<p>python.org で配布されているMac用・Windows用の Python 3.14 と 3.15 には、JITが組み込まれていますが、デフォルトではオフです。環境変数 <code>PYTHON_JIT</code> を <code>1</code> にしてPythonを起動すると、オンになります。プログラムを書き直す必要はありません。Macのターミナルでは次のようにします：</p>
+
+<pre>
+PYTHON_JIT=1 python3 test.py
+</pre>
+
+<p>WindowsのPowerShellでは次のようにします：</p>
+
+<pre>
+$env:PYTHON_JIT=1
+py test.py
+</pre>
+
+<p>IPythonやJupyterでも、<code>PYTHON_JIT=1 ipython</code> や <code>PYTHON_JIT=1 jupyter lab</code> のように、起動するときに指定します。起動した後で <code>os.environ</code> を書き換えても、オンにはなりません。</p>
+
+<p>JITが使えるか、オンになっているかは、次のようにして調べられます（Python 3.14 以降）：</p>
+
+<pre>
+import sys
+
+print(sys._jit.is_available())  # JITが組み込まれていれば True
+print(sys._jit.is_enabled())    # JITがオンなら True
+</pre>
+
+<p><code>is_available()</code> が <code>False</code> なら、<code>PYTHON_JIT=1</code> としても効果はありません。手元のMacでは、python.org の 3.14.11 は <code>True</code> でしたが、Homebrewの 3.14.11 は <code>False</code> でした。また、GIL（グローバルインタプリタロック）のないフリースレッド版のPythonでは、このJITは使えません。</p>
+
+<aside>
+<p>自分でPythonをビルドする場合は、<code>./configure</code> に <code>--enable-experimental-jit</code> を付けるとJITがオンに、<code>--enable-experimental-jit=yes-off</code> とすると、組み込んだうえでデフォルトではオフになります。何も付けなければ組み込まれません。ビルドにはLLVMが必要ですが、できあがったPythonを使うだけならLLVMは不要です。</p>
+</aside>
+
+<h2>Numbaと比べる</h2>
+
+<p><a href="numba.html">Numbaのページ</a>と同じ例で計測します。環境も同じ M4 Max の Mac Studio、Python 3.15.3、NumPy 2.5.5、Numba 0.68.1 です。</p>
+
+<p>まずは、100万個の乱数を <code>for</code> ループで合計する関数です。NumPyの配列 <code>a</code> のほかに、それを普通のリストに直した <code>b</code> でも試します：</p>
+
+<pre>
+import numpy as np
+
+rng = np.random.default_rng(12345)
+a = rng.random(1000000)
+b = a.tolist()
+
+def sum1(a):
+    s = 0
+    for x in a:
+        s += x
+    return s
+</pre>
+
+<p>次は、100万未満の正の整数について、<a href="https://ja.wikipedia.org/wiki/コラッツの問題">コラッツの問題</a>で1になるまでの回数が最も多いものを求める関数です：</p>
+
+<pre>
+def collatz1(n):
+    best = m = 0
+    for i in range(1, n):
+        k, c = i, 0
+        while k != 1:
+            k = k // 2 if k % 2 == 0 else 3 * k + 1
+            c += 1
+        if c > best:
+            best, m = c, i
+    return m, best
+</pre>
+
+<p>Numbaのページにはない例も二つ加えます。再帰でフィボナッチ数を求める関数と、エラトステネスのふるいで素数を数える関数です：</p>
+
+<pre>
+def fib(n):
+    return n if n &lt; 2 else fib(n - 1) + fib(n - 2)
+
+def primes(n):
+    s = [True] * n
+    for i in range(2, int(n ** 0.5) + 1):
+        if s[i]:
+            for j in range(i * i, n, i):
+                s[j] = False
+    return sum(s) - 2
+</pre>
+
+<p>結果は次の通りです。単位はミリ秒で、小さいほど高速です。JITのオフとオンは、例ごとに新しくPythonを起動して計測することを3回繰り返した中央値、Numbaは <code>@jit</code> を付けてコンパイルが済んだ後の時間です。</p>
+
+<table>
+<tr><th></th><th>JITオフ</th><th>JITオン</th><th>JITの効果</th><th>Numba</th></tr>
+<tr><td><code>sum1(a)</code>（NumPy配列）</td><td>29.4</td><td>28.6</td><td>1.03倍</td><td>0.56</td></tr>
+<tr><td><code>sum1(b)</code>（リスト）</td><td>6.95</td><td>5.13</td><td>1.35倍</td><td>—</td></tr>
+<tr><td><code>collatz1(1000000)</code></td><td>4556</td><td>1960</td><td>2.3倍</td><td>91</td></tr>
+<tr><td><code>fib(27)</code></td><td>9.17</td><td>7.16</td><td>1.28倍</td><td>0.48</td></tr>
+<tr><td><code>primes(1000000)</code></td><td>19.4</td><td>17.2</td><td>1.13倍</td><td>1.3</td></tr>
+</table>
+
+<p>整数の計算を繰り返すコラッツの問題では、2倍以上速くなりました。何も書き直さずにこれだけ速くなるのは魅力です。しかし、Numbaはさらに20倍ほど高速です。ほかの例では、JITの効果は1.35倍までで、Numbaとは大差がつきました。</p>
+
+<p>NumPy配列を <code>for</code> で回す <code>sum1(a)</code> は、ほとんど速くなりません。Pythonの組込み関数 <code>sum(a)</code> でも26ミリ秒かかる（リストなら <code>sum(b)</code> は1.8ミリ秒）ことから、時間の大部分は、配列から要素を1個ずつ取り出してPythonのオブジェクトにするところなど、NumPyの側で費やされていると考えられます。そこはPythonのJITでは速くできません。このような計算は、<code>np.sum(a)</code> を使えば0.1ミリ秒で済みます。</p>
+
+<p>リストの <code>sum1(b)</code> は1.35倍速くなりましたが、同じPythonの中で先に <code>sum1(a)</code> を何度も実行しておくと、1.06倍にとどまりました。後で述べるように、このJITは実際に実行した様子を記録して機械語にするので、先に別の型のデータで使うと、それに引きずられるようです。</p>
+
+<p>なお、同じ計測を Python 3.14.11（python.org 版）でも試したところ、コラッツの問題はJITをオンにしても速くならず、リストの合計は25%ほど、素数は14%ほど、かえって遅くなりました。ここで見た効果は、3.15での改良によるものです。</p>
+
+<h2>Numbaとの違い</h2>
+
+<p>Numbaは、<code>@jit</code> を付けた関数の全体を、引数の型に合わせてコンパイルします。整数や浮動小数点数は、Pythonのオブジェクトではなく、CPUがそのまま扱える数として計算するので、とても高速です。その代わり、使えるPythonの機能は限られますし、整数は64ビットなので、桁あふれに注意が必要です。</p>
+
+<p>Python自身のJITは、Pythonのすべてのコードをそのまま受け付け、結果も変わらないように作られています。整数の桁数にも制限はありません（<code>PYTHON_JIT=1</code> で3を2万回掛けて、<code>3 ** 20000</code> と一致することを確かめました）。その代わり、数は基本的にPythonのオブジェクトのままなので、Numbaほどには速くなりません。</p>
+
+<p>両者は一緒に使うこともできます。<code>PYTHON_JIT=1</code> としても、Numbaでコンパイルした関数の速さは変わりませんでした。</p>
+
+<h2>仕組み</h2>
+
+<p>Python 3.15 のJITは、およそ次のように動きます（<a href="https://github.com/python/cpython/blob/3.15/InternalDocs/jit.md">開発者向けの説明</a>による）。</p>
+
+<ol>
+<li>Pythonのプログラムは、まずバイトコードという中間的な命令に直され、インタプリタがそれを実行します。</li>
+<li>ループや関数が何度も実行されると、インタプリタは、実際に実行した命令の列（トレース）を記録します。</li>
+<li>記録した命令を、さらに細かい命令（micro-op、略して uop）の列に直し、型の検査や参照カウントの更新など、省けるものを省きます。</li>
+<li>それぞれの uop に対応する機械語のひな型をつなぎ合わせ、アドレスなどの空欄を埋めて、機械語を作ります。</li>
+<li>次からはその機械語を実行します。記録したときと違う道筋に入ったら、インタプリタに戻るか、別のトレースに移ります。</li>
+</ol>
+
+<p>最後から二つ目の方法は、copy-and-patch（コピーして継ぎを当てる）と呼ばれます。ひな型は、Python自体をビルドするときにLLVMで作っておくので、実行時には重いコンパイラが必要ありません。NumbaはLLVMを実行時に使うので、最初の呼び出しに0.1秒ほど余分にかかりました。</p>
+
+<h2>公式の計測結果</h2>
+
+<p><a href="https://docs.python.org/3.15/whatsnew/3.15.html#whatsnew315-jit">Python 3.15 の新機能の説明</a>によれば、いろいろなプログラムを集めた pyperformance というベンチマークの幾何平均で、x86-64のLinuxでは7〜8%、AArch64（Appleシリコン）のMacでは11〜12%速くなりました。ただし、個々のプログラムで見ると、15%ほど遅くなるものから2倍以上速くなるものまであります。3.14では、<a href="https://docs.python.org/3.14/whatsnew/3.14.html#whatsnew314-jit-compiler">10%遅くなるものから20%速くなるものまで</a>とされていました。</p>
+
+<h2 id="future">経緯と今後</h2>
+
+<ul>
+<li>2024年10月：Python 3.13 に、実験的なJITが入りました（<a href="https://peps.python.org/pep-0744/">PEP 744</a>）。自分でビルドしないと使えませんでした。</li>
+<li>2025年10月：Python 3.14 で、python.org のMac用・Windows用のPythonに組み込まれました（デフォルトではオフ）。</li>
+<li>2026年6月5日：Pythonの運営評議会（Steering Council）が、JITを正式な機能にするためのPEP（提案書）を<a href="https://discuss.python.org/t/an-announcement-from-the-steering-council-regarding-the-jit-project/107638">求めました</a>。期限の目安は6か月で、PEPが認められるまでは、開発版に新しいJITの機能を加えないことになりました。</li>
+<li>2026年7月：JITの開発者たちが <a href="https://peps.python.org/pep-0836/">PEP 836</a> を提案しました。</li>
+<li>2026年10月：Python 3.15 が、改良されたJITとともに公開されました。一方、PEP 836 は10月19日に<a href="https://discuss.python.org/t/pep-836-jit-go-brrr-the-path-to-a-supported-jit-compiler-for-cpython/108010/57">取り下げられました</a>。評議会の求める水準は高く、今の提案を進めるだけの余力がない、という理由です。</li>
+<li>2026年12月15日：運営評議会が、開発版（main）からJITを外す作業を始めるよう<a href="https://discuss.python.org/t/an-announcement-from-the-steering-council-regarding-the-jit-project/107638/45">呼びかけました</a>。<a href="https://github.com/python/cpython/issues/163777">作業</a>はすでに始まっています。</li>
+</ul>
+
+<p>この開発版が Python 3.16（<a href="https://peps.python.org/pep-0826/">2027年10月公開予定</a>）になるので、3.16にはこのJITは入らない見込みです。3.14と3.15からJITを外すという話は、見当たりませんでした。</p>
+
+<p>評議会は、JITの採用をあきらめたわけではなく、今後は別のリポジトリやブランチで開発したうえで、改めてPEPとして提案してほしいとしています。また、外部のJITコンパイラをCPythonにつなぐための共通の仕組みが、<a href="https://peps.python.org/pep-0853/">PEP 853</a> として提案されています（まだ草案です）。</p>
+
+<h2>結局どうすればいいか</h2>
+
+<p>Python 3.14 や 3.15 で <code>PYTHON_JIT=1</code> を試すのは簡単ですが、実験的な機能で、公式には本番環境での使用は勧められていません。次の版で外される見込みでもあるので、これを当てにしたプログラムは作らないほうがいいでしょう。</p>
+
+<p>数値計算を速くしたいなら、これまで通り、まずNumPyの関数で書けないかを考え、書きにくいループには <a href="numba.html">Numba</a> を使うのがよさそうです。</p>
+</main>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-27 16:53:31 JST</time></p>
+</footer>
+</body>
+</html>
