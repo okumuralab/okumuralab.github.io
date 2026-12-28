@@ -98,7 +98,7 @@
    = \frac{n_1 n_2 (\bar{R}_{2\cdot} - \bar{R}_{1\cdot})}{(n_1 + n_2)\sqrt{n_1 S_1^2 + n_2 S_2^2}}
 \]
 
-<p>は、漸近的に（$n_i$ や $n_2$ が大きくなると）、標準正規分布 $N(0,1)$ に近づきます。小標本の場合には、より良い近似として、$W_N^\mathrm{BF}$ を自由度</p>
+<p>は、漸近的に（$n_1$ や $n_2$ が大きくなると）、標準正規分布 $N(0,1)$ に近づきます。小標本の場合には、より良い近似として、$W_N^\mathrm{BF}$ を自由度</p>
 
 \[ \hat{f} = \frac{(\hat{\sigma}_1^2 / n_1 + \hat{\sigma}_2^2 / n_2)^2}
               {\dfrac{(\hat{\sigma}_1^2 / n_1)^2}{n_1 - 1} +
@@ -163,7 +163,7 @@ P(X&lt;Y)+.5*P(X=Y)
 
 <h2>並べ替えBrunner-Munzel検定</h2>
 
-<p>サンプルが非常に小さい場合には、Brunner-Munzelの統計量に並べ替え検定を適用すれば、もっと正確に計算できます。この方法（permuted Brunner-Munzel test）は次の文献で評価されています：</p>
+<p>サンプルが非常に小さい場合には、Brunner-Munzelの統計量に並べ替え検定を適用すれば、もっと正確に計算できます。ただし、$p$ 値が厳密なのは両群の分布が同じ場合で、分布が違えば近似になります。この方法（permuted Brunner-Munzel test）は次の文献で評価されています：</p>
 
 <ul>
   <li lang="en">Karin Neubert and Edgar Brunner,
@@ -192,19 +192,28 @@ mean(abs(z) &gt;= abs(bm))
 <p>新しい<a href="https://CRAN.R-project.org/package=brunnermunzel">brunnermunzel</a>パッケージでは次のように簡単かつ高速にできます：</p>
 
 <pre>
-<code class="prom">brunnermunzel.permutation.test(x, y)</code>
-
-<code>	permuted Brunner-Munzel Test</code>
-
-<code>data:  x and y</code>
-<code>p-value = 0.008038</code>
+brunnermunzel.permutation.test(x, y)
 </pre>
+
+<p>結果：</p>
+
+<pre>
+	permuted Brunner-Munzel Test
+
+data:  x and y
+p-value = 0.008038
+sample estimates:
+P(X&lt;Y)+.5*P(X=Y) 
+        0.788961 
+</pre>
+
+<p>[2026-12-28追記] brunnermunzelパッケージの<a href="https://cran.r-project.org/web/packages/brunnermunzel/news/news.html">更新履歴</a>によれば、2022年8月のバージョン2.0で <code>brunnermunzel.permutation.test()</code> の重大なバグが修正されています。古いバージョンをお使いの場合は更新してください。</p>
 
 <h2>t検定との関係</h2>
 
 <img src="img/081208b.png" alt="graph" class="right">
 
-<p>Brunner-Munzel検定と、Welchの $t$ 検定を順位について適用した場合とでは、右図のように、どちらかといえば前者のほうが小さい $p$ 値が出やすいようです。</p>
+<p>Brunner-Munzel検定と、Welchの $t$ 検定を順位について適用した場合とでは、右図のように、$p$ 値が小さい範囲では、どちらかといえば前者のほうが小さい $p$ 値が出やすいようです。</p>
 
 <p>この図は次のRのプログラムで描きました：</p>
 
@@ -228,13 +237,13 @@ abline(0, 1)
 
 <p>[追記] より詳しいシミュレーション結果→<a href="http://d.hatena.ne.jp/hoxo_m/20150217/p1">マイナーだけど最強の統計的検定 Brunner-Munzel 検定</a></p>
 
-<p>[追記] 並べ替え検定の改良版→ <a href="http://blog.goo.ne.jp/r-de-r/e/83dc811baf41ecfe469fa794a4c51b84?fm=rss&utm_medium=twitter&utm_source=twitterfeed">Brunner-Munzel の並べ替え検定 - 裏 RjpWiki</a></p>
+<p>[追記] 並べ替え検定の改良版→ <a href="http://blog.goo.ne.jp/r-de-r/e/83dc811baf41ecfe469fa794a4c51b84?fm=rss&amp;utm_medium=twitter&amp;utm_source=twitterfeed">Brunner-Munzel の並べ替え検定 - 裏 RjpWiki</a>（←リンク切れ）</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-16 16:35:15 JST</time></p>
+<p>Last modified: <time>2026-12-28 19:17:00 JST</time></p>
 </footer>
 </body>
 </html>

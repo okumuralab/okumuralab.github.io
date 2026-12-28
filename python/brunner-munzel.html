@@ -25,7 +25,7 @@
 
 <p>ノンパラメトリックな<a href="u_test.html">Mann-WhitneyのU検定</a>は、パラメトリックな場合の（等分散を仮定する）$t$ 検定に相当するもので、二つの確率変数が同じ分布に従うという帰無仮説を検定するものでした。Brunner（ブルンナー）とMunzel（ムンツェル）によるBrunner-Munzel検定（Brunner-Munzel test）も、U検定の $U$ を両群の個数の積で割ったものに相当する量</p>
 
-\[ P(X &lt; Y) + \frac{1}{2}P(X = Y) \]
+\[ \theta = P(X &lt; Y) + \frac{1}{2}P(X = Y) \]
 
 <p>が 0.5 より大きいか小さいかについて検定します。その際に、XとYの分散の違いを考慮した補正をする点がMann-Whitneyの $U$ 検定と違うところです。つまり、$U$ 検定とBrunner-Munzel検定の違いは、（等分散を仮定する）$t$ 検定と（等分散を仮定しない）Welchの検定の違いと同じです。なお、不等号の向きは統計ツールによって異なります。</p>
 
@@ -34,12 +34,112 @@
 <p>分布（特に散らばり具合）が等しいと仮定できない場合は、一般に、Mann-WhitneyのU検定よりBrunner-Munzel検定の方を使うべきです。</p>
 
 <aside>
-<p>Brunner-Munzelの $p$ 値の並べ替え検定による定義は次の通りです。まず <code>(x[i] < y[j]) + 0.5 * (x[i] == y[j])</code> を $h(x_i,y_j)$ とすると、最初の式の左辺に相当する量は $\hat{p} = \frac{1}{nm} \sum_{i=1}^{n} \sum_{j=1}^{m} h(x_i,y_j)$ です。それぞれの $x_i$ について $q_i = \frac{1}{m} \sum_{j=1}^{m} h(x_i,y_j)$ を求めます。また、それぞれの $y_j$ について $r_j = \frac{1}{n} \sum_{i=1}^{n} h(x_i,y_j)$ を求めます。$q_i$ と $r_j$ の標本分散をそれぞれ $s_x^2$、$s_y^2$ とします。そして、$T = (\hat{p} - \frac{1}{2}) / \sqrt{s_x^2/n + s_y^2/m}$ と定義します。この $T$ を最初のX、Yについて求めます。XとYを合わせた集合をランダムに元と同じ大きさに2分割したものについて求めた $T$ が最初の $T$ と等しいかまたはより極端な値になる確率が、求める $p$ 値です。</p>
-</aside>
-
-<aside>
 <p>$\delta = P(X &gt; Y) - P(X &lt; Y)$ またはその逆をCliffのデルタと呼ぶことがあります。これも本質的には上の量と同じことですが、範囲が $-1$ から $1$ に線形変換されたものです。</p>
 </aside>
+
+<p>この検定には、サンプルや有意水準が小さいと有意になりすぎることがある、信頼区間が0〜1の範囲をはみ出すことがある、という弱点があります。これを改良した $C^2$ 検定については、<a href="c2-test.html">$C^2$ 検定（Brunner-Munzel検定の改良版）</a>をご覧ください。</p>
+
+<h2 id="math">数学的な説明</h2>
+
+<p>原論文は Brunner and Munzel (2000) です（→<a href="#references">参考文献</a>）。順位を使った原論文に沿った式は<a href="../stat/brunner-munzel.html">R版のページ</a>にあります。ここでは、意味のわかりやすい「勝率の表」から出発し、後で順位による式と結びつけます。</p>
+
+<h3>勝率の推定</h3>
+
+<p>Xの標本を $x_1, \ldots, x_m$、Yの標本を $y_1, \ldots, y_n$ とします。すべての組 $(x_i, y_j)$ について、$y_j$ の「勝ち」を1、引き分けを0.5、負けを0とした</p>
+
+\[ h(x_i, y_j) = \begin{cases} 1 &amp; (x_i &lt; y_j) \\ \frac{1}{2} &amp; (x_i = y_j) \\ 0 &amp; (x_i &gt; y_j) \end{cases} \]
+
+<p>を考えます。$h(X, Y)$ の期待値は $\theta$ なので、全部の組の平均</p>
+
+\[ \hat{\theta} = \frac{1}{mn} \sum_{i=1}^m \sum_{j=1}^n h(x_i, y_j) \]
+
+<p>は $\theta$ の不偏推定量です。また、行ごとの平均 $q_i$ と、列ごとの平均 $r_j$ を</p>
+
+\[ q_i = \frac{1}{n} \sum_{j=1}^n h(x_i, y_j), \qquad r_j = \frac{1}{m} \sum_{i=1}^m h(x_i, y_j) \]
+
+<p>とします。$q_i$ は $x_i$ に対するY全体の勝率、$r_j$ はX全体に対する $y_j$ の勝率です。$q_i$ の平均も $r_j$ の平均も $\hat{\theta}$ です。</p>
+
+<p>例えば $x = (1, 2, 4)$、$y = (2, 3, 5, 6)$ なら、次のようになります。</p>
+
+\[ \begin{array}{c|cccc|c}
+ h(x_i, y_j) &amp; y_1 = 2 &amp; y_2 = 3 &amp; y_3 = 5 &amp; y_4 = 6 &amp; q_i \\ \hline
+ x_1 = 1 &amp; 1 &amp; 1 &amp; 1 &amp; 1 &amp; 1 \\
+ x_2 = 2 &amp; 0.5 &amp; 1 &amp; 1 &amp; 1 &amp; 0.875 \\
+ x_3 = 4 &amp; 0 &amp; 0 &amp; 1 &amp; 1 &amp; 0.5 \\ \hline
+ r_j &amp; 0.5 &amp; 0.667 &amp; 1 &amp; 1 &amp; \hat{\theta} = 0.792
+\end{array} \]
+
+<h3>推定値の分散</h3>
+
+<p>$\hat{\theta}$ は $mn$ 個の値の平均ですが、これらは独立ではありません。同じ行の値は同じ $x_i$ を、同じ列の値は同じ $y_j$ を共有しているからです。そこで、$h(X, Y)$ のばらつきを、Xによる部分、Yによる部分、残りの部分に分けます。</p>
+
+\[ h(X, Y) = \theta + a(X) + b(Y) + e(X, Y) \]
+
+<p>ここで</p>
+
+\[ a(x) = E[h(x, Y)] - \theta, \qquad b(y) = E[h(X, y)] - \theta \]
+
+<p>で、$e$ は残りです。$a$、$b$、$e$ はどれも平均が0で、互いに相関がありません。それぞれの分散を $\sigma_a^2$、$\sigma_b^2$、$\sigma_e^2$ とします。表全体で平均すると、$a$ の部分は $m$ 個の平均、$b$ の部分は $n$ 個の平均、$e$ の部分は $mn$ 個の平均になり、$e$ は別のマスどうしでも相関がないので、</p>
+
+\[ V(\hat{\theta}) = \frac{\sigma_a^2}{m} + \frac{\sigma_b^2}{n} + \frac{\sigma_e^2}{mn} \]
+
+<p>となります。$m$、$n$ が大きければ最後の項は無視できます。さらに、$\sigma_a^2$ は $q_i$ のばらつき、$\sigma_b^2$ は $r_j$ のばらつきから推定できます。そこで、不偏分散（標本分散）</p>
+
+\[ s_x^2 = \frac{1}{m-1} \sum_{i=1}^m (q_i - \hat{\theta})^2, \qquad s_y^2 = \frac{1}{n-1} \sum_{j=1}^n (r_j - \hat{\theta})^2 \]
+
+<p>を使って、$\hat{\theta}$ の分散を次のように見積もります。</p>
+
+\[ \hat{\sigma}^2 = \frac{s_x^2}{m} + \frac{s_y^2}{n} \]
+
+<p>両群の分布が同じだとは、どこにも仮定していません。ここがMann-Whitneyの $U$ 検定と違うところです。$U$ 検定は、両群の分布が同じだとして分散を求めるので（タイがなければ $(m + n + 1)/(12mn)$）、分布が違うと誤差の見積もりがずれます。</p>
+
+<aside>
+<p>$q_i$ は限られた個数の $y_j$ から求めた値なので、$s_x^2$ の期待値は $\sigma_a^2$ ちょうどではなく $\sigma_a^2 + \sigma_e^2/n$ です。同様に、$s_y^2$ の期待値は $\sigma_b^2 + \sigma_e^2/m$ です。したがって、$\hat{\sigma}^2$ の期待値は、本当の分散 $V(\hat{\theta})$ より $\sigma_e^2/(mn)$ だけ大きくなります。<a href="c2-test.html">$C^2$ 検定</a>では、この偏りを除いた推定値を使います。</p>
+</aside>
+
+<h3>検定統計量と自由度</h3>
+
+<p>帰無仮説 $\theta = \frac{1}{2}$ からの外れを、標準誤差 $\hat{\sigma}$ で割ったものが検定統計量です。</p>
+
+\[ W = \frac{\hat{\theta} - \frac{1}{2}}{\hat{\sigma}} = \frac{\hat{\theta} - \frac{1}{2}}{\sqrt{s_x^2/m + s_y^2/n}} \]
+
+<p>帰無仮説が正しければ、$m$、$n$ が大きくなると $W$ の分布は標準正規分布に近づきます。$m$、$n$ があまり大きくない場合は、$\hat{\sigma}$ 自体の誤差も考えて、自由度</p>
+
+\[ f = \frac{(s_x^2/m + s_y^2/n)^2}{\dfrac{(s_x^2/m)^2}{m-1} + \dfrac{(s_y^2/n)^2}{n-1}} \]
+
+<p>の $t$ 分布で近似します。両側 $p$ 値は、自由度 $f$ の $t$ 分布で絶対値が $|W|$ 以上になる確率です。</p>
+
+<p>この自由度はWelchの $t$ 検定と同じ考え方で決めたものです。正規分布のデータなら、自由度 $\nu$ の不偏分散 $s^2$ の分散は $2\sigma^4/\nu$ です。これにならって、$s_x^2/m$ と $s_y^2/n$ の分散をそれぞれ $2(s_x^2/m)^2/(m-1)$、$2(s_y^2/n)^2/(n-1)$ と見積もり、その和が、自由度 $f$ の一つの不偏分散とみなしたときの $2(s_x^2/m + s_y^2/n)^2/f$ に等しいとして $f$ を解けば、上の式になります。ただし、$q_i$ や $r_j$ は正規分布に従わず、互いに独立でもないので、これはあくまで近似です。</p>
+
+<p>上の小さな例では $s_x^2/m = 0.0226$、$s_y^2/n = 0.0156$、$W = 0.2917/\sqrt{0.0382} = 1.49$、$f = 4.34$、$p = 0.20$ となります。</p>
+
+<aside>
+<p>もっと直接的に、Welchの $t$ 検定との関係を示すこともできます。X側の勝率 $1 - q_i$ と、Y側の勝率 $r_j$ を2群のデータとみなすと、平均の差は $\hat{\theta} - (1 - \hat{\theta}) = 2(\hat{\theta} - \frac{1}{2})$、その標準誤差は $\hat{\sigma}$ です。したがって、Welchの $t$ 統計量はちょうど $2W$ になり、自由度は $f$ と一致します。2倍になるのは、一方の勝ちが他方の負けなので、同じ差を両側から二重に数えているためです。</p>
+</aside>
+
+<h3>信頼区間</h3>
+
+<p>$\theta$ の95%信頼区間は、自由度 $f$ の $t$ 分布の上側2.5%点を $t_{0.025}$ として</p>
+
+\[ \hat{\theta} \pm t_{0.025}\,\hat{\sigma} \]
+
+<p>です。0.5がこの区間に入らないことと、両側検定で $p &lt; 0.05$ となることは同じです。ただし、$\hat{\theta}$ の両側に同じ幅をとるので、$\hat{\theta}$ が0や1に近いと、区間が0〜1をはみ出すことがあります。</p>
+
+<h3>順位による計算</h3>
+
+<p>$mn$ 個の比較をしなくても、順位から同じ値が求められます。両群を合わせた $N = m + n$ 個の中での $x_i$ の順位を $R(x_i)$、Xの中だけでの順位を $R_x(x_i)$ とします（同順位は順位の平均）。$y_j$ についても同様に $R(y_j)$、$R_y(y_j)$ とします。両者の差は、相手の群の中で自分より小さいものの個数（等しいものは0.5個と数える）なので、</p>
+
+\[ R(x_i) - R_x(x_i) = n(1 - q_i), \qquad R(y_j) - R_y(y_j) = m r_j \]
+
+<p>です。Y全体の平均をとれば、群内の順位の平均は $(n+1)/2$ なので、</p>
+
+\[ \hat{\theta} = \frac{1}{m} \left( \bar{R}_y - \frac{n+1}{2} \right) = \frac{\bar{R}_y - \bar{R}_x}{N} + \frac{1}{2} \]
+
+<p>となります。ここで $\bar{R}_x$、$\bar{R}_y$ は、$R(x_i)$、$R(y_j)$ それぞれの群ごとの平均です。また、$R(x_i) - R_x(x_i)$ の不偏分散は $n^2 s_x^2$、$R(y_j) - R_y(y_j)$ の不偏分散は $m^2 s_y^2$ です。Mann-Whitneyの $U$ との関係は $U = mn\hat{\theta}$ です（$x_i &gt; y_j$ の方を数える流儀なら $mn(1 - \hat{\theta})$）。</p>
+
+<h3>完全に分離した場合</h3>
+
+<p>Xのすべての値がYのすべての値より小さいと、$q_i$ も $r_j$ もすべて1なので、$\hat{\theta} = 1$、$\hat{\sigma} = 0$ となり、$W = +\infty$ です。逆向きなら $-\infty$ です。このとき自由度 $f$ は 0/0 で決まらず、<code>scipy.stats.brunnermunzel()</code> の $p$ 値は <code>nan</code> になります。このような場合は、後で説明する<a href="#permutation">並べ替え検定</a>が使えます。</p>
 
 <h2>Pythonでの計算</h2>
 
@@ -61,7 +161,7 @@ BrunnerMunzelResult(statistic=np.float64(3.1374674823029505), pvalue=np.float64(
 
 <p>つまり $p = 0.006$ 程度です。<code>statistic</code> は近似的に $t$ 分布に従う統計量 $W$ です。</p>
 
-<p>効果量 $P(X &lt; Y) + \frac{1}{2}P(X = Y)$ の推定値と95%信頼区間は次のようにして求められます：</p>
+<p>効果量 $P(X &lt; Y) + \frac{1}{2}P(X = Y)$ の推定値と95%信頼区間は、<a href="#math">上の説明</a>の順位による式を使って、次のようにして求められます（<code>p_hat</code> が $\hat{\theta}$、<code>v1</code> が $n^2 s_x^2$、<code>v2</code> が $m^2 s_y^2$、<code>se</code> が $\hat{\sigma}$ です）：</p>
 
 <pre class="cell">
 import numpy as np
@@ -86,13 +186,67 @@ P(X&lt;Y) + 0.5P(X=Y) = 0.789
 
 <p><a href="https://www.statsmodels.org/stable/generated/statsmodels.stats.nonparametric.rank_compare_2indep.html">statsmodels.stats.nonparametric.rank_compare_2indep</a> でもBrunner-Munzel検定ができます。</p>
 
-<h2>並べ替えBrunner-Munzel検定</h2>
+<h2 id="permutation">並べ替えBrunner-Munzel検定</h2>
 
-<p>サンプルが小さい場合には、並べ替え検定を使えば、厳密な計算ができます。</p>
+<p>サンプルが小さい場合には、並べ替え検定を使えば、厳密な計算ができます。ただし、$p$ 値が厳密なのは「両群の分布が同じ」という帰無仮説の下でのことです。勝率が 0.5 でも分布が違う場合は近似になり、サンプルが小さく、両群の個数も散らばりも違うときは、5%からかなり外れることがあります。</p>
 
-<p>Pythonでは <a href="https://pypi.org/project/permutations-stats/">permutations-stats</a> パッケージが使えます。あらかじめ <code>pip install permutations-stats</code> しておきます。パッケージのGitHubリポジトリは <a href="https://github.com/trevismd/permutations-stats">ここ</a> にあります。純Pythonで書かれていながら、JITコンパイラ <a href="numba.html">numba</a> を使っているので高速です。</p>
+<h3>並べ替え検定の考え方</h3>
 
-<p>さきほどと同じデータでやってみましょう。</p>
+<p>$t$ 分布で近似する代わりに、手元のデータを並べ替えて $W$ の分布を作ります。</p>
+
+<ol>
+  <li>元のデータから、<a href="#math">上の式</a>で $W$ を求めます。これを $W_0$ とします。</li>
+  <li>両群を合わせた $N = m + n$ 個の値から $m$ 個を選んでXとし、残りの $n$ 個をYとします。選び方は全部で $M = {}_N C_m$ 通りあります。</li>
+  <li>それぞれの選び方 $k = 1, 2, \ldots, M$ について、$q_i$、$r_j$、$s_x^2$、$s_y^2$ をすべて計算し直して、$W_k$ を求めます。</li>
+  <li>$W_0$ と同じかそれより極端な $W_k$ の割合が $p$ 値です。両側検定なら
+  \[ p = \frac{|W_k| \geqq |W_0| \text{ となる } k \text{ の個数}}{M} \]
+  とします。</li>
+</ol>
+
+<p>片側検定なら、$|W_k| \geqq |W_0|$ の代わりに $W_k \geqq W_0$ または $W_k \leqq W_0$ とします。なお、二つの片側 $p$ 値の小さい方を2倍したものを両側 $p$ 値とする流儀もあり、$W_k$ の分布が左右対称でなければ値が少し違います。</p>
+
+<p>両群の分布が同じなら、どの値がXでどの値がYかは偶然に決まっただけなので、合わせた $N$ 個の値が与えられたとき、$M$ 通りの分け方はどれも同じ確率で起こります。したがって、どんな分布でも、タイがあっても、$p \leqq \alpha$ となる確率は $\alpha$ を超えません。これが「厳密」の意味です。元の分け方も $M$ 通りの中に入っているので、$p$ 値が0になることはなく、$1/M$ 以上です。</p>
+
+<p>両群の分布が違うときは、$\theta = \frac{1}{2}$ であっても、分け方が同じ確率で起こるとは言えません。それでも、標準誤差で割った $W$ を使えば、$m$、$n$ が大きくなると、並べ替えによる $W_k$ の分布も、帰無仮説の下での本来の $W$ の分布も、同じ標準正規分布に近づくので、近似的に正しい検定になります。$\hat{\theta}$ をそのまま使うと、こうはなりません。$\hat{\theta}$ を並べ替えたものは、厳密なMann-Whitneyの $U$ 検定にほかならず、両群の分布の違いに反応してしまいます。この方法は Neubert and Brunner (2007) が提案しました。</p>
+
+<p>完全に分離している場合は $|W_0| = \infty$ で、同じ値になるのは、普通は完全に分離する2通りだけなので、両側 $p$ 値は $2/M$ です。例えば5個ずつなら $2/252 \approx 0.0079$ です。</p>
+
+<p>分け方の数 $M$ は急激に増えます。次の例の14個と11個では約446万通りです。全部を調べるのが難しければ、ランダムに $B$ 回分けて、$|W_k| \geqq |W_0|$ となった回数を $b$ とし、$p = (b + 1)/(B + 1)$ とします。1を足すのは、元の分け方も含めて数えるためです。</p>
+
+<h3>SciPyによる計算</h3>
+
+<p>SciPyの <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.permutation_test.html"><code>permutation_test()</code></a> を使えば、上の定義の通りに計算できます。さきほどと同じデータでやってみましょう。</p>
+
+<pre class="cell">
+import numpy as np
+from scipy import stats
+
+x = [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 1, 1]
+y = [3, 3, 4, 3, 1, 2, 3, 1, 1, 5, 4]
+
+def abs_W(x, y, axis):
+    return np.abs(stats.brunnermunzel(x, y, axis=axis).statistic)
+
+res = stats.permutation_test((x, y), abs_W, alternative="greater", vectorized=True,
+                             n_resamples=np.inf, batch=100000)
+print(res.pvalue)
+</pre>
+
+<pre>
+0.008037645264055279
+</pre>
+
+<p><code>n_resamples=np.inf</code> で全部の分け方を調べます。手元のMacで十数秒かかりました。完全に分離する分け方も含まれるので警告が出ますが、結果には影響しません。例えば <code>n_resamples=99999</code> とすれば、ランダムに99999回分けた近似値が、1秒もかからずに求められます。</p>
+
+<aside>
+<p>この方法は、元のデータが完全に分離しているときには使えません。$|W_0| = \infty$ の比較がうまくいかず、$p$ 値が0になってしまいます（SciPy 1.18.1）。正しい値は、上に書いたように $2/M$ です。</p>
+</aside>
+
+<h3>permutations-statsによる計算</h3>
+
+<p>専用の <a href="https://pypi.org/project/permutations-stats/">permutations-stats</a> パッケージもあります。あらかじめ <code>pip install permutations-stats</code> しておきます。パッケージのGitHubリポジトリは <a href="https://github.com/trevismd/permutations-stats">ここ</a> にあります。純Pythonで書かれていながら、JITコンパイラ <a href="numba.html">numba</a> を使っているので高速です。</p>
+
+<p>同じデータでやってみましょう。</p>
 
 <pre class="cell">
 from permutations_stats.permutations import permutation_test
@@ -165,11 +319,18 @@ repeated_permutation_test(
 
 <p><code>test</code> は <code>"friedman"</code>、<code>"friedman_t2"</code>、<code>"wilcoxon"</code> が指定できます。それぞれFriedman検定、タイがある場合にConoverのT2統計量を使うFriedman検定、Wilcoxonの符号つき順位検定です。</p>
 
+<h2 id="references">参考文献</h2>
+
+<ul>
+  <li>E. Brunner and U. Munzel, <a href="https://doi.org/10.1002/(SICI)1521-4036(200001)42:1%3C17::AID-BIMJ17%3E3.0.CO;2-U">The Nonparametric Behrens-Fisher Problem: Asymptotic Theory and a Small-Sample Approximation</a>, <i>Biometrical Journal</i>, 42, 17–25 (2000).</li>
+  <li>K. Neubert and E. Brunner, <a href="https://doi.org/10.1016/j.csda.2006.05.024">A Studentized Permutation Test for the Non-parametric Behrens-Fisher Problem</a>, <i>Computational Statistics &amp; Data Analysis</i>, 51, 5192–5204 (2007).</li>
+</ul>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-28 16:31:01 JST</time></p>
+<p>Last modified: <time>2026-12-28 21:12:31 JST</time></p>
 </footer>
 </body>
 </html>

@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/c2-test.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C²検定（Brunner-Munzel検定の改良版）</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/load-mathjax.js" async></script>
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<h1>$C^2$ 検定（Brunner-Munzel検定の改良版）</h1>
+
+<p><a href="brunner-munzel.html">Brunner-Munzel検定</a>には、サンプルが小さいときや有意水準が小さいときに有意になりすぎる、信頼区間が0〜1の範囲をはみ出すことがある、という弱点があります。考案者の一人Brunnerを含むSchüürhuis, Konietschke, Brunner (2025) の <a href="https://doi.org/10.1002/bimj.70096">A New Approach to the Nonparametric Behrens–Fisher Problem With Compatible Confidence Intervals</a> は、これを改良した $C^2$ 検定を提案しています。ここではその考え方を説明し、Pythonで実装して、通常のBrunner-Munzel検定と比べます。</p>
+
+<h2>要約</h2>
+
+<ul>
+  <li>調べる量はBrunner-Munzel検定と同じ勝率 $\theta = P(X &lt; Y) + \frac{1}{2}P(X = Y)$ で、帰無仮説も同じ $\theta = 0.5$ です。違うのは、推定値 $\hat{\theta}$ の誤差の見積もり方です。</li>
+  <li>Brunner-Munzel検定と $C^2$ 検定の関係は、割合の信頼区間でいえば、$\hat{\theta} \pm 1.96 \times \text{標準誤差}$ とする素朴な方法と、<a href="binom-coverage.html">Wilsonの方法</a>の関係に似ています。</li>
+  <li>各群15個以上では、第1種の誤りの確率が有意水準に近くなり、特に0.5%のような小さい有意水準で改善が目立ちます。信頼区間は0〜1をはみ出さず、検定の結果とも必ず一致します。</li>
+  <li>各群15個未満では、$C^2$ 検定もあまり正確ではありません。著者たちも、その場合は<a href="brunner-munzel.html#permutation">並べ替えBrunner-Munzel検定</a>を勧めています。</li>
+</ul>
+
+<h2>Brunner-Munzel検定の信頼区間がはみ出す例</h2>
+
+<p>論文のTable 2のデータです。論文のGroup 2を <code>x</code>、Group 1を <code>y</code> とします。<a href="brunner-munzel.html">Brunner-Munzel検定</a>のページの方法で信頼区間を求めます。ここでは後で使うために、$\theta$ の推定値と信頼区間を返す関数にしておきます。</p>
+
+<pre class="cell">
+import numpy as np
+from scipy import stats
+
+def bm_ci(x, y, conf=0.95):
+    """Brunner-Munzel検定に対応する信頼区間"""
+    x = np.asarray(x)[..., :, None]
+    y = np.asarray(y)[..., None, :]
+    m, n = x.shape[-2], y.shape[-1]
+    h = (x &lt; y) + 0.5 * (x == y)
+    theta = h.mean(axis=(-2, -1))
+    vx = h.mean(axis=-1).var(axis=-1, ddof=1) / m
+    vy = h.mean(axis=-2).var(axis=-1, ddof=1) / n
+    with np.errstate(invalid="ignore"):
+        df = (vx + vy)**2 / (vx**2 / (m - 1) + vy**2 / (n - 1))
+    d = stats.t.ppf((1 + conf) / 2, df) * np.sqrt(vx + vy)
+    return theta, theta - d, theta + d
+
+x = [820, 3364, 1957, 1851, 2984, 744, 2044]
+y = [1956, 3828, 2051, 3721, 3233, 2000, 4000, 4428, 2603, 2370]
+
+print(f"p = {stats.brunnermunzel(x, y).pvalue:.4f}")
+print("θ = {:.3f}, 95%信頼区間 [{:.3f}, {:.3f}]".format(*bm_ci(x, y)))
+</pre>
+
+<pre>
+p = 0.0239
+θ = 0.800, 95%信頼区間 [0.548, 1.052]
+</pre>
+
+<p>$\theta$ は確率なので1を超えるはずがないのに、信頼区間の上限が1を超えています。</p>
+
+<aside>
+<p>コードの <code>h</code> は、すべての $x_i$ と $y_j$ の組について、$x_i &lt; y_j$ なら1、$x_i = y_j$ なら0.5、$x_i &gt; y_j$ なら0とした $m \times n$ の表です。その全体の平均が $\hat{\theta}$ です。順位を使った計算と結果は同じです。<code>...</code> や負の <code>axis</code> は、後のシミュレーションで、たくさんのデータをまとめて計算するためのものです。</p>
+</aside>
+
+<h2>考え方</h2>
+
+<p>$\hat{\theta}$ の分散の推定値を $\hat{\sigma}^2$ とします。Brunner-Munzel検定は、$(\hat{\theta} - \frac{1}{2}) / \hat{\sigma}$ が $t$ 分布に近いことを使います。このとき、$\hat{\sigma}$ はデータだけから決まり、仮説 $\theta = \frac{1}{2}$ が正しいかどうかは考えていません。</p>
+
+<p>ところが、$\hat{\theta}$ の分散は $\theta$ と無関係ではありません。Birnbaum-Kloseの不等式によれば、分散 $\sigma^2$ には、小さい方の群の個数を $\min(m, n)$ として、次の上限があります。</p>
+
+\[ \sigma^2 \leqq \frac{\theta(1-\theta)}{\min(m, n)} \]
+
+<p>つまり、分散の上限は $\theta = 0.5$ で最も大きく、$\theta$ が0や1に近づくと0に近づきます。そのため、$\theta = 0.5$ が正しくても、たまたま $\hat{\theta}$ が0.5から離れると、$\hat{\sigma}^2$ も小さくなりがちです。離れた上に誤差も小さく見積もるので、有意になりすぎるわけです。</p>
+
+<p>そこで、分散そのものではなく、分散と $\theta(1-\theta)$ の比</p>
+
+\[ q = \frac{\sigma^2}{\theta(1-\theta)} \]
+
+<p>をデータから推定します。$\hat{q} = \hat{\sigma}^2 / (\hat{\theta}(1-\hat{\theta}))$ です。すると、$\theta$ が正しいとしたときの分散は $\hat{q}\,\theta(1-\theta)$ と見積もれるので、</p>
+
+\[ C^2 = \frac{(\hat{\theta} - \theta)^2}{\hat{q}\,\theta(1-\theta)} \]
+
+<p>が自由度1のカイ2乗分布（標準正規分布に従う量の2乗の分布）にほぼ従うと考えます。$\theta = 0.5$ を代入すると、論文の検定統計量になります。</p>
+
+\[ C^2 = 4\hat{\theta}(1-\hat{\theta}) \times \frac{(\hat{\theta} - \frac{1}{2})^2}{\hat{\sigma}^2} \]
+
+<p>右側の分数は、Brunner-Munzel検定の統計量の2乗と（分散の推定方法を除いて）同じものです。それに $4\hat{\theta}(1-\hat{\theta})$ を掛けています。これは $\hat{\theta} = 0.5$ なら1で、0.5から離れるほど小さくなります。例えば $\hat{\theta} = 0.8$ なら0.64です。$p$ 値が小さくなるような場合ほど強く割り引くので、小さい有意水準で特に効きます。</p>
+
+<p>信頼区間は、$C^2$ がカイ2乗分布の上側5%点 $c = 3.84$ 以下になる $\theta$ の範囲です。$\theta$ の2次不等式を解けば</p>
+
+\[ \frac{1}{1 + \hat{q}c} \left( \hat{\theta} + \frac{\hat{q}c}{2} \pm \sqrt{\hat{q}c \left( \hat{\theta}(1-\hat{\theta}) + \frac{\hat{q}c}{4} \right)} \right) \]
+
+<p>となります。<a href="binom-coverage.html">2項分布の信頼区間</a>のページのWilsonの信頼区間の式で、$1/n$ を $\hat{q}$ に置き換えたものにほかなりません。0〜1をはみ出さず、0.5を含まないことと $p &lt; 0.05$ とが必ず一致します。</p>
+
+<h3>分散の推定</h3>
+
+<p>分散の推定値も、Brunner-Munzel検定のものとは少し違います。それぞれの $x_i$ について <code>h</code> の行の平均を求め、その不偏分散を $s_x^2$ とします。同様に、それぞれの $y_j$ についての列の平均の不偏分散を $s_y^2$ とします。Brunner-Munzel検定では</p>
+
+\[ \hat{\sigma}_{\mathrm{BM}}^2 = \frac{s_x^2}{m} + \frac{s_y^2}{n} \]
+
+<p>を使います。$C^2$ 検定では、偏りのない次の推定値を使います。</p>
+
+\[ \hat{\sigma}^2 = \frac{n}{n-1} \cdot \frac{s_x^2}{m} + \frac{m}{m-1} \cdot \frac{s_y^2}{n} - \frac{s_h^2}{(m-1)(n-1)} \]
+
+<p>ここで $s_h^2$ は、<code>h</code> の $mn$ 個の値の分散（$mn$ で割るもの）です。論文では順位を使って書かれていますが、整理すればこの式と同じになります。</p>
+
+<aside>
+<p>論文によれば、$\hat{\sigma}_{\mathrm{BM}}^2$ は、連続分布なら平均して大きすぎる方に偏っていて、それが有意になりすぎるのを少し抑えています。そのため、Brunner-Munzel検定の分散だけを偏りのないものに置き換えると、かえって有意になりすぎるそうです。改善の主役は、分散の推定値ではなく $4\hat{\theta}(1-\hat{\theta})$ の方です。</p>
+</aside>
+
+<h3>完全に分離した場合</h3>
+
+<p><code>x</code> のすべての値が <code>y</code> のすべての値より小さいと、$\hat{\theta} = 1$、$\hat{\sigma}^2 = 0$ となって、$\hat{q}$ が 0/0 になります。逆向きに分離したときも同様です。このときは、$q$ の代わりにその上限 $1/\min(m, n)$ を使います。すると、$C^2$ は $\min(m, n)$ そのものになります。</p>
+
+<h2>Pythonによる実装</h2>
+
+<p>以上をそのままコードにします。</p>
+
+<pre class="cell">
+from collections import namedtuple
+
+C2Result = namedtuple("C2Result", "theta statistic pvalue low high")
+
+def c2_test(x, y, theta0=0.5, conf=0.95):
+    """Schüürhuis, Konietschke, Brunner (2025) のC²検定（両側）"""
+    x = np.asarray(x)[..., :, None]
+    y = np.asarray(y)[..., None, :]
+    m, n = x.shape[-2], y.shape[-1]
+    h = (x &lt; y) + 0.5 * (x == y)
+    theta = h.mean(axis=(-2, -1))
+    vx = h.mean(axis=-1).var(axis=-1, ddof=1) / m
+    vy = h.mean(axis=-2).var(axis=-1, ddof=1) / n
+    var = (n / (n - 1) * vx + m / (m - 1) * vy
+           - h.var(axis=(-2, -1)) / ((m - 1) * (n - 1)))
+    # q = var / (theta * (1 - theta))。完全に分離していれば 1 / min(m, n)
+    t = theta * (1 - theta)
+    q = np.full(np.shape(t), 1 / min(m, n))
+    np.divide(var, t, out=q, where=(t &gt; 0))
+    c2 = (theta - theta0)**2 / (q * theta0 * (1 - theta0))
+    qc = q * stats.chi2.ppf(conf, 1)
+    d = np.sqrt(qc * (t + qc / 4))
+    return C2Result(theta, c2, stats.chi2.sf(c2, 1),
+                    (theta + qc / 2 - d) / (1 + qc),
+                    (theta + qc / 2 + d) / (1 + qc))
+</pre>
+
+<p>さきほどのデータで試してみましょう。</p>
+
+<pre class="cell">
+r = c2_test(x, y)
+print(f"θ = {r.theta:.3f}, C² = {r.statistic:.3f}, p = {r.pvalue:.4f}")
+print(f"95%信頼区間 [{r.low:.3f}, {r.high:.3f}]")
+</pre>
+
+<pre>
+θ = 0.800, C² = 4.817, p = 0.0282
+95%信頼区間 [0.533, 0.933]
+</pre>
+
+<p>論文の値（$p = 0.0282$、95%信頼区間 [0.53, 0.93]）と一致し、信頼区間も1を超えません。</p>
+
+<aside>
+<p>著者たちのRのコードが <a href="https://github.com/SteSchueuerhuis/C2-Test-Code">C2-Test-Code</a> で公開されています。論文の結果を再現するためのもので、パッケージではありません。論文の例などに加え、乱数で作った300組のデータ（2〜12個ずつ、タイのあるものもないものも含む）についても、上の関数の結果がこのコードの結果と一致することを確かめました。</p>
+<p>すべての値が等しいデータでは、$C^2$ も $p$ 値も <code>nan</code> になります。論文でも、1点に集中した分布は対象外です。</p>
+</aside>
+
+<h2>同じデータで比べる</h2>
+
+<p>三つのデータで、Brunner-Munzel検定と比べます。Aは上のデータ、Bは論文の例にもなっているLumley (1996) の術後の痛みのデータ全体、Cはその一部で、<a href="brunner-munzel.html">Brunner-Munzel検定</a>のページで使ったものです。</p>
+
+<pre class="cell">
+data = {
+    "A": (x, y),
+    "B": ([1]*16 + [2]*5 + [4], [1]*4 + [2] + [3]*5 + [4]*7 + [5]*2),
+    "C": ([1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 1, 1],
+          [3, 3, 4, 3, 1, 2, 3, 1, 1, 5, 4])}
+
+for name, (a, b) in data.items():
+    theta, low, high = bm_ci(a, b)
+    p = stats.brunnermunzel(a, b).pvalue
+    r = c2_test(a, b)
+    print(f"{name}: {len(a)}個と{len(b)}個、θ = {theta:.3f}")
+    print(f"  Brunner-Munzel  p = {p:.6f}  [{low:.3f}, {high:.3f}]")
+    print(f"  C²              p = {r.pvalue:.6f}  [{r.low:.3f}, {r.high:.3f}]")
+</pre>
+
+<pre>
+A: 7個と10個、θ = 0.800
+  Brunner-Munzel  p = 0.023948  [0.548, 1.052]
+  C²              p = 0.028180  [0.533, 0.933]
+B: 22個と19個、θ = 0.837
+  Brunner-Munzel  p = 0.000019  [0.704, 0.970]
+  C²              p = 0.000116  [0.677, 0.927]
+C: 14個と11個、θ = 0.789
+  Brunner-Munzel  p = 0.005786  [0.595, 0.983]
+  C²              p = 0.009965  [0.571, 0.913]
+</pre>
+
+<p>どれも、$C^2$ 検定の方が $p$ 値が大きく、信頼区間は全体に0.5の側に寄っています。Bでは $p$ 値が6倍ほど違います。Cについては、並べ替えBrunner-Munzel検定（全組合せ）の $p$ 値は 0.0080 で、両者の間です。</p>
+
+<h2>第1種の誤り</h2>
+
+<p>$\theta = 0.5$ のデータを乱数でたくさん作り、有意になる割合を調べます。有意水準に近いほどよい検定です。次の三つの場合を考えます。</p>
+
+<ul>
+  <li>両群とも標準正規分布</li>
+  <li>標準偏差が1と3の正規分布</li>
+  <li>両群とも、小さい値に偏った5段階の回答（1〜5の割合が約 34%、42%、19%、4%、0.2%）</li>
+</ul>
+
+<p>最後のものは、論文で $C^2$ 検定が有意水準を少し超える例とされている分布です（ベータ分布 $\mathrm{Beta}(2, 5)$ を5等分したもの）。</p>
+
+<pre class="cell">
+rng = np.random.default_rng(20261228)
+prob = np.diff(stats.beta.cdf(np.arange(6) / 5, 2, 5))
+
+settings = {
+    "正規 1:1": (lambda s: rng.normal(0, 1, s), lambda s: rng.normal(0, 1, s)),
+    "正規 1:3": (lambda s: rng.normal(0, 1, s), lambda s: rng.normal(0, 3, s)),
+    "5段階": (lambda s: rng.choice(5, s, p=prob), lambda s: rng.choice(5, s, p=prob))}
+
+N, batch = 200000, 10000
+
+print("        有意水準5%      有意水準0.5%")
+print(" m  n   BM     C²       BM     C²")
+for name, (gx, gy) in settings.items():
+    print(name)
+    for m, n in [(15, 15), (30, 15), (15, 30), (50, 50)]:
+        count = np.zeros(4)
+        for _ in range(N // batch):
+            a, b = gx((batch, m)), gy((batch, n))
+            p1 = stats.brunnermunzel(a, b, axis=1).pvalue
+            p2 = c2_test(a, b).pvalue
+            count += [np.sum(p &lt; alpha) for alpha in (0.05, 0.005)
+                                        for p in (p1, p2)]
+        f = count / N
+        print(f"{m:2} {n:2}  {f[0]:.4f} {f[1]:.4f}   {f[2]:.4f} {f[3]:.4f}")
+</pre>
+
+<pre>
+        有意水準5%      有意水準0.5%
+ m  n   BM     C²       BM     C²
+正規 1:1
+15 15  0.0549 0.0487   0.0087 0.0049
+30 15  0.0542 0.0512   0.0082 0.0060
+15 30  0.0540 0.0509   0.0082 0.0060
+50 50  0.0520 0.0501   0.0058 0.0048
+正規 1:3
+15 15  0.0521 0.0467   0.0086 0.0047
+30 15  0.0545 0.0504   0.0088 0.0061
+15 30  0.0507 0.0474   0.0065 0.0044
+50 50  0.0509 0.0492   0.0060 0.0051
+5段階
+15 15  0.0556 0.0491   0.0081 0.0054
+30 15  0.0543 0.0517   0.0083 0.0064
+15 30  0.0544 0.0519   0.0081 0.0062
+50 50  0.0511 0.0492   0.0061 0.0051
+</pre>
+
+<p>乱数による誤差は、有意水準5%の列で 0.0005、0.5%の列で 0.0002 ほどです。</p>
+
+<p>有意水準5%では、Brunner-Munzel検定がわずかに有意になりすぎる程度で、大きな違いはありません。$C^2$ 検定は、15個ずつでは少し控えめです。差がはっきりするのは有意水準0.5%です。15個ずつの場合、Brunner-Munzel検定では 0.8〜0.9% と、本来の1.7倍ほどになりますが、$C^2$ 検定ではほぼ 0.5% です。個数が違う場合の $C^2$ 検定は 0.4〜0.65% ほどです。50個ずつあれば、Brunner-Munzel検定も 0.6% ほどに収まります。</p>
+
+<p>5段階の回答の場合、$C^2$ 検定も 0.5% をやや超えますが、Brunner-Munzel検定よりは近い値です。著者たちのシミュレーションでは、有意水準をさらに小さく0.1%にすると、15個ずつの場合に $C^2$ 検定で 0.16%、Brunner-Munzel検定で 0.30% となっています。</p>
+
+<p>なお、$C^2$ 検定は有意になりにくい分、検出力（差があるときに有意になる確率）は少し下がります。著者たちのシミュレーション結果によれば、標準偏差の等しい正規分布で15個ずつ、有意水準5%のとき、$\theta = 0.7$ ではBrunner-Munzel検定が 49.4%、$C^2$ 検定が 47.3%、$\theta = 0.8$ ではそれぞれ 87.4%、86.3% です。</p>
+
+<h2>信頼区間の被覆率</h2>
+
+<p>95%信頼区間が本当の $\theta$ を含む割合（被覆率）も比べます。15個ずつの正規分布のデータで、平均値の差を変えて、$\theta$ を0.5から0.95まで動かします。</p>
+
+<pre class="cell">
+import matplotlib.pyplot as plt
+
+m = n = 15
+N, batch = 100000, 10000
+thetas = np.linspace(0.5, 0.95, 19)
+
+fig, axes = plt.subplots(1, 2, figsize=(9, 3.8), sharey=True,
+                         layout="constrained")
+for ax, sd in zip(axes, [1, 3]):
+    cover = np.zeros((len(thetas), 2))
+    for i, theta in enumerate(thetas):
+        mu = stats.norm.ppf(theta) * np.sqrt(1 + sd**2)
+        for _ in range(N // batch):
+            a = rng.normal(0, 1, (batch, m))
+            b = rng.normal(mu, sd, (batch, n))
+            _, low, high = bm_ci(a, b)
+            r = c2_test(a, b)
+            cover[i] += [np.sum((low &lt;= theta) &amp; (theta &lt;= high)),
+                         np.sum((r.low &lt;= theta) &amp; (theta &lt;= r.high))]
+    cover /= N
+    ax.axhline(0.95, color="gray", linewidth=1)
+    ax.plot(thetas, cover[:, 1], "o-", markersize=4, label="C²")
+    ax.plot(thetas, cover[:, 0], "s--", markersize=4, label="Brunner-Munzel")
+    ax.set_title(f"標準偏差 1 と {sd}")
+    ax.set_xlabel("本当のθ")
+axes[0].set_ylabel("95%信頼区間の被覆率")
+axes[0].legend(loc="lower left")
+fig.savefig("261228d.svg")
+</pre>
+
+<figure><img src="img/261228d.svg" alt="15個ずつの正規分布のデータで、本当のθを0.5から0.95まで変えたときの95%信頼区間の被覆率。θが0.7くらいまではどちらも95%に近いが、θが大きくなると下がる。C²の方がBrunner-Munzelよりも下がり方が緩やか"></figure>
+
+<p>$\theta$ が0.5に近ければ、どちらもほぼ95%です。$\theta$ が大きくなるとどちらも95%を下回りますが、$C^2$ 検定の方が下がり方が緩やかです。標準偏差が等しい場合（左）、$\theta = 0.9$ でBrunner-Munzel検定が約88%、$C^2$ 検定が約92%、$\theta = 0.95$ ではそれぞれ約81%、約89%です。改善はしますが、$\theta$ が1に近いときの信頼区間は、$C^2$ 検定でも割り引いて見る必要があります。</p>
+
+<h2>サンプルが小さい場合</h2>
+
+<p>論文のシミュレーションは各群15個以上に限られています。それより小さいとどうなるでしょうか。両群が同じ連続分布に従うなら、$m + n$ 個の順位の並びはどれも同じ確率で起こるので、すべての並びを調べれば、有意になる確率が正確に求められます。並べ替えBrunner-Munzel検定も加えて比べます。</p>
+
+<pre class="cell">
+import warnings
+from itertools import combinations
+
+warnings.simplefilter("ignore")    # 完全に分離した場合のSciPyの警告を抑える
+
+def exact_size(m, n, alphas=(0.05, 0.005)):
+    a = np.array(list(combinations(range(m + n), m)))   # xの順位
+    mask = np.ones((len(a), m + n), dtype=bool)
+    np.put_along_axis(mask, a, False, axis=1)
+    b = np.nonzero(mask)[1].reshape(-1, n)              # yの順位
+    bm = stats.brunnermunzel(a, b, axis=1)
+    sep = np.isnan(bm.pvalue)                           # 完全に分離
+    p1 = np.where(sep, 0, bm.pvalue)
+    p2 = c2_test(a, b).pvalue
+    t = np.where(sep, np.inf, np.abs(bm.statistic)).round(9)
+    p3 = 1 - np.searchsorted(np.sort(t), t) / len(t)    # 並べ替え
+    return [np.mean(p &lt;= alpha + 1e-12) for alpha in alphas
+                                        for p in (p1, p2, p3)]
+
+print("          有意水準5%              有意水準0.5%")
+print(" m  n   BM     C²     並べ替え   BM     C²     並べ替え")
+for m, n in [(4, 4), (5, 5), (7, 7), (10, 10), (5, 10), (7, 14)]:
+    f = exact_size(m, n)
+    print(f"{m:2} {n:2}  {f[0]:.4f} {f[1]:.4f} {f[2]:.4f}     "
+          f"{f[3]:.4f} {f[4]:.4f} {f[5]:.4f}")
+</pre>
+
+<pre>
+          有意水準5%              有意水準0.5%
+ m  n   BM     C²     並べ替え   BM     C²     並べ替え
+ 4  4  0.0571 0.1143 0.0286     0.0571 0.0286 0.0000
+ 5  5  0.0794 0.0794 0.0397     0.0317 0.0238 0.0000
+ 7  7  0.0577 0.0536 0.0490     0.0152 0.0087 0.0041
+10 10  0.0552 0.0479 0.0499     0.0106 0.0061 0.0050
+ 5 10  0.0699 0.0646 0.0493     0.0213 0.0153 0.0047
+ 7 14  0.0595 0.0539 0.0500     0.0139 0.0093 0.0050
+</pre>
+
+<p>各群が5個くらいだと、$C^2$ 検定も有意水準を大きく超えます。4個ずつの有意水準5%では、Brunner-Munzel検定よりも悪く、11%になります。並べ替え検定は、両群の分布が同じなら有意水準を超えることはありません（個数が少なすぎると、0.5%では決して有意になりません）。著者たちも、各群15個未満なら並べ替え検定で $p$ 値と信頼区間を求めることを勧めています。</p>
+
+<h3>完全に分離したときの不連続</h3>
+
+<p>サンプルが小さいときは、完全に分離した場合の扱いにも注意が必要です。5個ずつのデータで、完全に分離した場合と、隣り合う一組だけが入れ替わった場合を比べてみましょう。</p>
+
+<pre class="cell">
+for a, b in [([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]),
+             ([1, 2, 3, 4, 6], [5, 7, 8, 9, 10])]:
+    r = c2_test(a, b)
+    print(a, b)
+    print(f"  θ = {r.theta:.2f}, C² = {r.statistic:.2f}, p = {r.pvalue:.6f}, "
+          f"[{r.low:.3f}, {r.high:.3f}]")
+</pre>
+
+<pre>
+[1, 2, 3, 4, 5] [6, 7, 8, 9, 10]
+  θ = 1.00, C² = 5.00, p = 0.025347, [0.566, 1.000]
+[1, 2, 3, 4, 6] [5, 7, 8, 9, 10]
+  θ = 0.96, C² = 20.31, p = 0.000007, [0.800, 0.993]
+</pre>
+
+<p>完全に分離した方が差ははっきりしているはずなのに、$p$ 値はずっと大きくなります。完全に分離すると分散の見積もりが上限の値に切り替わるのに対し、一組だけ入れ替わった場合は、データから推定したごく小さい分散を使うからです。著者のRのコードでも同じ結果になります。どちらの $p$ 値も、このような小さいデータでは文字通りに受け取らない方がよいでしょう。並べ替え検定なら、完全に分離した場合の両側 $p$ 値は $2/{}_{10}C_5 \approx 0.0079$ です。</p>
+
+<p>なお、SciPyの <code>brunnermunzel()</code> は、完全に分離したデータでは <code>nan</code> を返します。</p>
+
+<h2>どれを使えばよいか</h2>
+
+<ul>
+  <li><b>各群15個以上</b>: $C^2$ 検定は、Brunner-Munzel検定の代わりに使える有力な候補です。特に、0.5%のような小さい有意水準を使うとき、多重比較の補正をするとき、$\theta$ が0.5から離れていて信頼区間を示したいときに利点があります。有意水準5%で有意かどうかだけなら、違いはわずかです。</li>
+  <li><b>各群15個未満</b>: 並べ替えBrunner-Munzel検定を使います。ただし、両群の分布が違うときは、これも近似です。</li>
+  <li><b>5段階の回答がごく少数の値に集中しているとき</b>: $C^2$ 検定も有意になりすぎることがあります。</li>
+</ul>
+
+<p>まだ新しい方法で、広く使われているわけではありません。使うときは、方法の名前と論文を書いておくのがよいでしょう。</p>
+
+<h2>パッケージの状況</h2>
+
+<p>2026年12月28日現在、調べた範囲では次の通りです。</p>
+
+<ul>
+  <li><a href="https://cran.r-project.org/package=rankFD">rankFD</a>（R、<a href="rankFD.html">説明</a>）: 著者たちは論文で、出版後に組み込む予定だと書いていますが、CRANにあるのは2022年の0.1.1のままで、まだ入っていません。</li>
+  <li><a href="https://cran.r-project.org/package=hce">hce</a>（R）: 0.9.0の<a href="https://cran.r-project.org/web/packages/hce/news/news.html">更新履歴</a>によれば、<code>calcWINS()</code> で <code>SE_WP_Type = "unbiased"</code> とすると、この論文に基づく信頼区間が求められます（試していません）。</li>
+  <li><a href="https://github.com/Lakens/TOSTER">TOSTER</a>（R）: $C^2$ 検定を加える<a href="https://github.com/Lakens/TOSTER/issues/123">提案</a>が2026年9月に登録されていますが、まだ完了していません。</li>
+  <li>Pythonのパッケージは見つかりませんでした。</li>
+</ul>
+
+<h2>参考文献</h2>
+
+<ul>
+  <li>S. Schüürhuis, F. Konietschke and E. Brunner, <a href="https://doi.org/10.1002/bimj.70096">A New Approach to the Nonparametric Behrens–Fisher Problem With Compatible Confidence Intervals</a>, <i>Biometrical Journal</i>, 67(6), e70096 (2025). オープンアクセスです。<a href="https://arxiv.org/abs/2504.01796">arXiv:2504.01796</a> はその前の版です。</li>
+  <li>E. Brunner and U. Munzel, <a href="https://doi.org/10.1002/(SICI)1521-4036(200001)42:1%3C17::AID-BIMJ17%3E3.0.CO;2-U">The Nonparametric Behrens-Fisher Problem: Asymptotic Theory and a Small-Sample Approximation</a>, <i>Biometrical Journal</i>, 42, 17–25 (2000).</li>
+</ul>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-28 21:12:31 JST</time></p>
+</footer>
+</body>
+</html>
