@@ -29,7 +29,7 @@
 
 <p>が 0.5 より大きいか小さいかについて検定します。その際に、XとYの分散の違いを考慮した補正をする点がMann-Whitneyの $U$ 検定と違うところです。つまり、$U$ 検定とBrunner-Munzel検定の違いは、（等分散を仮定する）$t$ 検定と（等分散を仮定しない）Welchの検定の違いと同じです。なお、不等号の向きは統計ツールによって異なります。</p>
 
-<p>ちなみに、上の量は、Xを負例のスコア、Yを正例のスコアとしたときの、ROC曲線下の面積（AUC）にも相当します。<a href="intransitive_dice.html">非推移的さいころ</a>の勝率とも同じで、推移率を満たしません。</p>
+<p>ちなみに、上の量は、Xを負例のスコア、Yを正例のスコアとしたときの、ROC曲線下の面積（AUC）にも相当します。<a href="intransitive_dice.html">非推移的さいころ</a>の勝率とも同じで、推移律を満たしません。</p>
 
 <p>分布（特に散らばり具合）が等しいと仮定できない場合は、一般に、Mann-WhitneyのU検定よりBrunner-Munzel検定の方を使うべきです。</p>
 
@@ -88,7 +88,7 @@ P(X&lt;Y) + 0.5P(X=Y) = 0.789
 
 <h2>並べ替えBrunner-Munzel検定</h2>
 
-<p>サンプルが小さい場合には，並べ替え検定を使えば，厳密な計算ができます。</p>
+<p>サンプルが小さい場合には、並べ替え検定を使えば、厳密な計算ができます。</p>
 
 <p>Pythonでは <a href="https://pypi.org/project/permutations-stats/">permutations-stats</a> パッケージが使えます。あらかじめ <code>pip install permutations-stats</code> しておきます。パッケージのGitHubリポジトリは <a href="https://github.com/trevismd/permutations-stats">ここ</a> にあります。純Pythonで書かれていながら、JITコンパイラ <a href="numba.html">numba</a> を使っているので高速です。</p>
 
@@ -169,7 +169,7 @@ repeated_permutation_test(
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-16 17:16:35 JST</time></p>
+<p>Last modified: <time>2026-12-28 16:31:01 JST</time></p>
 </footer>
 </body>
 </html>
