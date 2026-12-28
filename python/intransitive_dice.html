@@ -42,11 +42,24 @@ print(sum([i > j for i in C for j in A]) / 36)  # CのAに対する勝率
 
 <p>引き分けのときは0.5勝とするには、<code>i > j</code> を <code>(i > j) + (i == j)/2</code> とします。このようにすれば、<a href="u_test.html">Mann-WhitneyのU検定</a>や<a href="brunner-munzel.html">Brunner-Munzel検定</a>で使われる判断基準 probability of superiority と同じになります。</p>
 
+<p>統計学者Thomas Lumleyのブログ記事 <a href="https://notstatschat.rbind.io/2013/10/06/rock-paper-scissors-wilcoxon-test/">Rock, paper, scissors, Wilcoxon test</a>（2013年）は、じゃんけんから始めて、非推移的さいころと順位に基づく検定の関係を説明しています。そこで紹介されているのは、Bradley Efronの四つのさいころです。</p>
+
+<pre>
+A = [4, 4, 4, 4, 0, 0]
+B = [3, 3, 3, 3, 3, 3]
+C = [6, 6, 2, 2, 2, 2]
+D = [5, 5, 5, 1, 1, 1]
+</pre>
+
+<p>AはBに、BはCに、CはDに、DはAに、どれも確率 2/3 で勝ちます。</p>
+
+<p>この記事によれば、順位に基づく検定はほとんどすべて非推移的です。順位に基づく検定は、データにどんな増加関数を施しても結果が変わらないことが長所とされますが、Lumleyはこれをむしろ欠点と見ています。例えば、ある治療で良くなる人も悪くなる人もいるなら、その治療の良し悪しは、人数だけでなく、どれくらい良くなり、どれくらい悪くなるかによるはずだからです。この問題については、<a href="t_u_test.html">t検定、Mann-WhitneyのU検定、Brunner-Munzel検定</a>もご覧ください。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-28 16:31:01 JST</time></p>
+<p>Last modified: <time>2026-12-28 21:33:05 JST</time></p>
 </footer>
 </body>
 </html>
