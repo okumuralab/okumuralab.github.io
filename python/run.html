@@ -26,10 +26,9 @@
 
 <p>以下ではパソコンに Python 3 が<a href="install.html">インストール</a>されていることを前提に説明します。Python 3 を起動するコマンドは <code>python3</code> だと仮定します（環境によっては <code>python</code> でよいかもしれません）。</p>
 
-<p>念のため、<code>python</code> あるいは <code>python3</code> で起動する Python のバージョンを確認しておきましょう：</p>
+<p>念のため、起動する Python のバージョンを確認しておきましょう：</p>
 
 <pre>
-python --version
 python3 --version
 </pre>
 
@@ -49,30 +48,32 @@ python3
 
 <p>あとは<a href="first.html">Pythonの初歩</a>を見ながらいろいろ試してください。</p>
 
-<p>ターミナルに戻るには、<code>quit()</code> または <code>exit()</code> と打ち込みます。</p>
+<p>ターミナルに戻るには、<code>exit</code> または <code>quit</code> と打ち込みます（Python 3.12 以前では <code>exit()</code> のように括弧が必要です）。</p>
 
-<div class="note">
+<p>Python 3.13 からは、この対話環境が使いやすくなりました。色が付き、↑ キーで前に打ち込んだ関数やループをまとめて呼び出して直せます。<span class="keytop">F1</span> でヘルプ、<span class="keytop">F2</span> で履歴、<span class="keytop">F3</span> で長いコードを貼り付けるためのモードになります（<a href="https://docs.python.org/ja/3/tutorial/appendix.html">公式の説明</a>）。</p>
+
+<aside>
 <p>REPL（Read-Eval-Print Loop）は対話的にコードを実行することを指す語です。</p>
-</div>
+</aside>
 
 <h2>IDLE</h2>
 
-<p>オマケに付いている IDLE という IDE（統合開発環境）を起動すれば、上記「python コマンド」と同じように使えます。あまり使いやすくないかもしれません。</p>
+<p>Python に付いている <a href="https://docs.python.org/ja/3/library/idle.html">IDLE</a> という簡単な IDE（統合開発環境）を起動すれば、上記「python コマンド」と同じように使えます。スクリプト（後述）を編集して実行することもできます。あまり使いやすくないかもしれません。</p>
 
 <h2>IPython</h2>
 
-<p>IPython なら、もう少し対話的に（interactive に）Python を使えます。ターミナル（Windows ならコマンドプロンプトか PowerShell）に</p>
+<p><a href="https://ipython.org">IPython</a> なら、もう少し対話的に（interactive に）Python を使えます。後述の JupyterLab をインストールすれば一緒に入ります。IPython だけなら <code>python3 -m pip install ipython</code> でインストールします。ターミナル（Windows ならコマンドプロンプトか PowerShell）に</p>
 
 <pre>
 ipython
 </pre>
 
-<p>と打ち込みます（もし古い Python 2 が出てくるようなら <code>ipython3</code> としてみてください）。</p>
+<p>と打ち込みます。</p>
 
 <p>実際には、いくつかオプションを付けて起動することが多いと思います。例えば、matplotlib を使い、文字に色を付けたくないなら</p>
 
 <pre>
-ipython --matplotlib --colors=NoColor
+ipython --matplotlib --colors=nocolor
 </pre>
 
 <p>とします。</p>
@@ -123,18 +124,6 @@ chmod 755 test.py
 
 <p>と打ち込めば実行されます。便利なスクリプトなら、拡張子を付けないで <code>/usr/local/bin</code> のようなパスの通った場所に置いておくといいかもしれません。その際、自前のコマンドであることをわかりやすくするために、ファイル名の先頭にコンマ（<code>,</code>）を付けると便利かもしれません（<a href="https://rhodesmill.org/brandon/2009/commands-with-comma/">Start all of your commands with a comma</a>）。</p>
 
-<p>もしどうしても別の文字コード、例えば Shift JIS にしたいなら、</p>
-
-<pre>
-#! /usr/bin/env python3
-# -*- coding: shift_jis -*-
-
-for i in range(3):
-    print("大事なので3回言います")
-</pre>
-
-<p>のようにします。</p>
-
 <p>スクリプトとして実行する場合は、コマンドライン引数が <code>sys.argv</code> というリストに入ります。次のような簡単なスクリプトで実験できます：</p>
 
 <pre>
@@ -145,7 +134,7 @@ import sys
 print(sys.argv)
 </pre>
 
-<p>もし Python 2 で書かれたスクリプト <code>filename.py</code> があれば、Python 3.12 以前に付いているコマンド <code>2to3 -w filename.py</code> で Python 3 の文法に書き直してくれます（Python 3.13 で廃止されました）。オリジナルは <code>filename.py.bak</code> にリネームされます。詳しくはマニュアルの <a href="https://docs.python.org/3.12/library/2to3.html">2to3</a> 参照。</p>
+<p>必要なパッケージをスクリプト自身に書き込んでおき、<a href="uv.html">uv</a> で実行する方法もあります。「uvを使おう」の「1ファイルだけのプログラム」をご覧ください。</p>
 
 <h2>One-Liner</h2>
 
@@ -156,77 +145,75 @@ $ python3 -c 'x=2;y=32;print(x**y)'
 4294967296
 </pre>
 
-<h2>Jupyter Notebook</h2>
-
-<p><a href="https://jupyter.org">Jupyter Notebook</a>（ジュピター・ノートブック）はブラウザ上で使える Mathematica Notebook のような環境です。もともと Julia、Python、R をサポートするということで Jupyter という名前になったようですが、今は40以上の言語に対応しています。もしインストールされていなかったなら、<code>pip install notebook</code> でインストールできます。</p>
-
-<p>ターミナルに</p>
-
-<pre>
-jupyter notebook
-</pre>
-
-<p>と打ち込むと、Web ブラウザが立ち上がって、カレントディレクトリのファイル名一覧が表示されます（Mac や Linux なら <code>jupyter notebook &amp;</code> と打ち込めばバックグラウンド動作になります）。もし拡張子が ipynb のファイルがあれば、それを開けば前回の続きの計算ができます。新しいノートブックを開くには、この画面で [New ▼] ボタンを押し Python 3 を選びます。一番上の Untitled をクリックすると、ノートブックの名前が変えられます。最初からノートブックのファイル名がわかっていれば</p>
-
-<pre>
-jupyter notebook ファイル名
-</pre>
-
-<p>と打ち込むほうが楽です。ちなみに、拡張子 ipynb は、Jupyter Notebook が IPython Notebook と呼ばれていたころの名残りです。</p>
-
-<p>In [ ]: の右の箱に Python のプログラムを打ち込みます。何行かまとめて入れることもできます。最後の行の値が（<code>print()</code> を使わないでも）表示されます。<span class="keytop">Shift</span> + <span class="keytop">Enter</span> で、実行し次の箱に移動します（または <span class="keytop">Ctrl</span> + <span class="keytop">Enter</span> で、実行し次の箱に移動しません）。</p>
-
-<p>[Code ↕︎] ボタンを [Markdown ↕︎] に切り替えれば、Markdown 形式で説明が書けます。<code>$E = mc^2$</code> のように <code>$</code> で挟んで数式を書くこともできます。</p>
-
-<p>終了は File → Close and Halt です。右上の [Quit] で Web サーバが終了します。</p>
-
-<p>拡張子 ipynb のファイルを GitHub にプッシュすれば、ドキュメントとコードと実行結果が公開できます。この方法によるドキュメント作成は GitHub 上で数式を表示するための便利な方法でもあります（最近は GitHub の Markdown でも数式がサポートされるようになりました。ただ、地の文ではうまくいくのですが、箇条書きの中などではうまく表示できないようです）。</p>
-
-<p>次のようにいろいろなオプションを指定できます：</p>
-
-<pre>
-jupyter notebook --no-browser --no-mathjax --port=8888 &amp;
-jupyter notebook list
-jupyter notebook stop
-</pre>
-
-<p>オプション <code>--ip='*'</code> を付ければ別ホストからのアクセスも許可します。</p>
-
 <h2>JupyterLab</h2>
 
-<p>Jupyter Notebook の新しい顔です。<code>pip install jupyterlab</code> で入ります。ターミナルに</p>
+<p><a href="https://jupyter.org">JupyterLab</a>（ジュピターラボ）は、Web ブラウザの中でプログラムと実行結果と説明文を一つの「ノートブック」にまとめられる環境です。Jupyter は Julia、Python、<a href="../stat/ipynb.html">R</a> にちなむ名前ですが、今はほかにもたくさんの言語に対応しています。インストールされていなければ、ターミナルに</p>
+
+<pre>
+python3 -m pip install jupyterlab
+</pre>
+
+<p>と打ち込んでインストールします。起動するには</p>
 
 <pre>
 jupyter lab
 </pre>
 
-<p>と打てば立ち上がります。</p>
+<p>と打ち込みます。Web ブラウザが開き、左側にカレントディレクトリのファイル一覧、右側に Launcher（ローンチャーだけれど日本ではよくランチャーと呼ぶ）という画面が出ます。Launcher の Notebook の「Python 3 (ipykernel)」をクリックすると、新しいノートブックができます。</p>
 
-<p>使い方は Jupyter Notebook とほぼ同様です。最初に Launcher（ローンチャーだけれど日本ではよくランチャーと呼ぶ）という画面が出ますので、Notebook の Python 3 を選びます。</p>
+<p>左側の一覧で拡張子が ipynb のファイルをダブルクリックすれば、前回の続きができます（変数の値は残っていないので、セルを実行し直します）。最初からファイル名がわかっていれば <code>jupyter lab ファイル名</code> と打ち込むほうが楽です。ちなみに、拡張子 ipynb は、IPython Notebook と呼ばれていたころの名残りです。</p>
+
+<p><code>[ ]:</code> の右の箱（セル）に Python のプログラムを打ち込みます。何行かまとめて入れることもできます。最後の行の値が（<code>print()</code> を使わないでも）表示されます。<span class="keytop">Shift</span> + <span class="keytop">Enter</span> で、実行し次のセルに移動します（または <span class="keytop">Ctrl</span> + <span class="keytop">Enter</span> で、実行し次のセルに移動しません）。</p>
+
+<p>ノートブックの上にある「Code」を「Markdown」に切り替えれば、そのセルには Markdown 形式で説明が書けます。<code>$E = mc^2$</code> のように <code>$</code> で挟んで数式を書くこともできます。</p>
+
+<p>最初は <code>Untitled.ipynb</code> のような名前になっています。File メニューの「Rename Notebook…」で変えられます。終了するには、File メニューの「Shut Down」を選びます。ブラウザを閉じただけでは終了しません。</p>
+
+<p>メニューを日本語にするには、<code>python3 -m pip install jupyterlab-language-pack-ja-JP</code> としてから JupyterLab を起動し直し、Settings メニューの Language で日本語を選びます（一部は英語のまま残ります）。</p>
+
+<p>できたノートブックを人に見せる方法は<a href="ipynb.html">ipynbを公開する方法</a>をご覧ください。</p>
+
+<p>次のように、ブラウザを開かずに起動したり、ポート番号を指定したり、動いているサーバの一覧を見たり、止めたりできます：</p>
+
+<pre>
+jupyter lab --no-browser --port=8888
+jupyter server list
+jupyter server stop 8888
+</pre>
+
+<aside>
+<p>以前からある <a href="https://jupyter-notebook.readthedocs.io/en/latest/">Jupyter Notebook</a> も、なくなったわけではありません。バージョン 7 で JupyterLab の部品を使って作り直され、今も JupyterLab に合わせて更新されています。画面が簡素なこと以外は JupyterLab とほぼ同じで、ipynb ファイルも共通ですので、これから始めるなら JupyterLab だけで十分でしょう。使いたい場合は <code>python3 -m pip install notebook</code> でインストールし、<code>jupyter notebook</code> で起動します。</p>
+</aside>
+
+<h2>marimo</h2>
+
+<p><a href="marimo.html">marimo</a>（マリモ）は新しいノートブック環境です。ノートブックが普通の Python スクリプトとして保存されます。値を変えると、それを使っているほかのセルも自動的に計算し直されます。</p>
 
 <h2>Spyder</h2>
 
-<p><a href="https://www.spyder-ide.org">Spyder</a> は Anaconda に付いている IDE（統合開発環境）です。R の RStudio に似ています。</p>
-
-<p>Anaconda を入れなくても <code>pip install spyder</code> でインストールすることができます（詳しくは<a href="https://docs.spyder-ide.org/installation.html">こちら</a>参照）。</p>
+<p><a href="https://www.spyder-ide.org">Spyder</a> は科学技術計算向けの IDE（統合開発環境）です。R の RStudio に似ています。Windows、Mac、Linux 用のインストーラがあり、普通のアプリと同様にインストールできます（詳しくは<a href="https://docs.spyder-ide.org/current/installation.html">こちら</a>参照）。</p>
 
 <h2>VS Code</h2>
 
-<p><a href="https://code.visualstudio.com">Visual Studio Code</a>（VS Code）を使う場合、まず最初に Extension ボタン（正方形が3+1個）をクリックして「Japanese」と入れ、Japanese Language Pack for ... を Install し、「Restart Now」のボタンを押して VS Code を再起動すると、メニューが日本語になります。「基本設定」→「配色テーマ」で自分好みの配色を選びます。</p>
+<p><a href="https://code.visualstudio.com">Visual Studio Code</a>（VS Code）を使う場合、まず最初に Extension ボタン（正方形が3+1個）をクリックして「Japanese」と入れ、Japanese Language Pack for ... を Install し、表示されるボタンを押して VS Code を再起動すると、メニューが日本語になります。「基本設定」→「配色テーマ」で自分好みの配色を選びます。</p>
 
 <p>Extensions ボタンをクリックして「Python」というエクステンション（拡張機能）をインストールします（→ <a href="https://code.visualstudio.com/docs/python/python-tutorial">Getting Started with Python in VS Code</a>）。</p>
 
-<p>VS Codeのエクスプローラーで作業用のフォルダを開き、フォルダ名のすぐ右にある「新しいファイル」をクリックしてファイル名として例えば <code>test.py</code> を入力します。Python のプログラムを入力し、保存します。右上の ▷ をクリックすると実行されます。</p>
+<p>VS Code のエクスプローラーで作業用のフォルダを開き、フォルダ名のすぐ右にある「新しいファイル」をクリックしてファイル名として例えば <code>test.py</code> を入力します。Python のプログラムを入力し、保存します。右上の ▷ をクリックすると実行されます。</p>
 
-<div class="note">
-<p>「Linter pylint is not installed」と言ってくるなら、念のためインストールしておきます。pylint（パイリント）は Python の文法チェックツールです。</p>
-</div>
+<aside>
+<p>コードの問題点を指摘してくれるツール（linter）を使いたいなら、Ruff や Pylint などのエクステンションを追加します（→ <a href="https://code.visualstudio.com/docs/python/linting">Linting Python in VS Code</a>）。</p>
+</aside>
 
-<p>拡張子 <code>ipynb</code> のファイルを開く（新規作成する）と、裏で Jupyter サーバが立ち上がり、Jupyter Notebook になります。<code>%matplotlib</code> と書かなくても matplotlib がインラインで使えます。</p>
+<p>「Jupyter」というエクステンションも入れておけば、拡張子 <code>ipynb</code> のファイルを開く（新規作成する）と、VS Code の中でノートブックが使えます（→ <a href="https://code.visualstudio.com/docs/datascience/jupyter-notebooks">Jupyter Notebooks in VS Code</a>）。右上の「カーネルの選択」で、使う Python を選びます。その Python には ipykernel というパッケージが必要ですが、JupyterLab をインストールしてあれば一緒に入っています。</p>
 
-<div class="note">
-<p>上記以外のVS Codeの拡張機能では、Markdown Preview Enhanced、LaTeX Workshopがお薦めです。</p>
-</div>
+<aside>
+<p>上記以外の VS Code の拡張機能では、Markdown Preview Enhanced、LaTeX Workshopがお薦めです。</p>
+</aside>
+
+<h2>Positron</h2>
+
+<p><a href="https://positron.posit.co/">Positron</a>（ポジトロン）は、RStudio の開発元の Posit 社が無料で公開している、Python と R の両方に対応したデータ解析用の IDE です。VS Code のオープンソース部分をもとに作られているので、画面は VS Code によく似ています。</p>
 
 <h2>Emacs 内で IPython を動かす</h2>
 
@@ -239,21 +226,17 @@ jupyter lab
       python-shell-interpreter-args "--matplotlib --no-automagic -i")
 </pre>
 
-<div class="note">
+<aside>
 <p>今までは <code>--simple-prompt</code> オプションも付けていましたが、macOS Sonoma でバックエンド <code>MacOSX</code> で Matplotlib の表示ができなくなったので、外しました。</p>
-</div>
+</aside>
 
 <p>拡張子 <code>py</code> のファイルを開くと、自動的に Python モードになります。まずは C-c C-p (run-python) で IPython プロセスを起動します（拡張子 <code>py</code> のファイルを開かなくても直接 M-x run-python でも起動できます）。バッファ全体を実行するには C-c C-c (python-shell-send-buffer)、選択したリージョンを実行するには C-c C-r (python-shell-send-region) とします。詳しくは、M-x help の次に m と打つと、モードのヘルプが現れます。</p>
-
-<h2>Emacs で EIN（アイン）を動かす</h2>
-
-<p><a href="EIN.html">EIN（アイン）</a>をご覧ください。</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-24 11:04:01 JST</time></p>
+<p>Last modified: <time>2026-12-28 09:55:57 JST</time></p>
 </footer>
 </body>
 </html>

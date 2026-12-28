@@ -36,7 +36,7 @@ marimo edit test.py
 
 <p>のような計算式を書き込んで、Jupyter や Google Colaboratory と同様に <span class="keytop">Ctrl</span> + <span class="keytop">Enter</span>（Macでは <span class="keytop">⌘</span> + <span class="keytop">Enter</span>）すると、セルが実行され、計算結果 <code>7</code> が現れます。</p>
 
-<p>ノートブックの下には「PYTHON」「MARKDOWN」「SQL」「GENERATE WITH AI」というボタンがあります。「PYTHON」をクリックすると、Pythonコードを書き込むためのセルが追加されます（あるいは実行する際に <span class="keytop">Shift</span> + <span class="keytop">Enter</span> とすれば、実行後に新しいセルができ、そこにカーソルが移ります）。</p>
+<p>ノートブックの下には「PYTHON」「MARKDOWN」「SQL」というボタンがあります。「PYTHON」をクリックすると、Pythonコードを書き込むためのセルが追加されます（あるいは実行する際に <span class="keytop">Shift</span> + <span class="keytop">Enter</span> とすれば、実行後に新しいセルができ、そこにカーソルが移ります）。</p>
 
 <p>もう一つやってみましょう。</p>
 
@@ -55,27 +55,28 @@ plt.plot([-1, 1])
 plt.title("グラフ")
 </pre>
 
-<p>でグラフが出ます。日本語もちゃんと表示されることをご確認ください。</p>
+<p>でグラフが出ます。日本語が □ のように化ける場合は、<a href="plot.html">プロット</a>のページの「コマンドでの利用」のところにあるように、設定ファイル <code>matplotlibrc</code> で日本語フォントを指定してください。</p>
 
 <p>セルに書き込んだ内容は、最初に指定した <code>test.py</code> に自動保存されるはずです（あるいは右側の下にある 💾 のアイコンをクリックすると保存されます）。上の例は、おおよそ次のような感じで保存されます。</p>
 
 <pre>
 import marimo
 
-__generated_with = "0.17.7"
+__generated_with = "0.26.1"
 app = marimo.App(width="medium")
+
 
 @app.cell
 def _():
     3+4
-    return
+
 
 @app.cell
 def _():
     import sys
 
     sys.version
-    return
+
 
 @app.cell
 def _():
@@ -83,7 +84,7 @@ def _():
 
     plt.plot([-1, 1])
     plt.title("グラフ")
-    return
+
 
 if __name__ == "__main__":
     app.run()
@@ -98,10 +99,9 @@ slider = mo.ui.slider(1, 10, value=1, label="n")
 slider
 </pre>
 
-<p>スライダーの値を他のセルで使うと、インタラクティブな図が作れます。</p>
+<p>スライダーの値を他のセルで使うと、インタラクティブな図が作れます。<code>plt</code> は上のグラフのセルでインポート済みですので、ここでもう一度 <code>import matplotlib.pyplot as plt</code> と書くとエラーになります（後で述べるように、同じ名前を複数のセルで定義できないためです）。</p>
 
 <pre class="cell">
-import matplotlib.pyplot as plt
 import numpy as np
 
 x = np.linspace(0, 2 * np.pi, 201)
@@ -112,12 +112,12 @@ plt.title(f"sin {slider.value}x")
 <p>OpenAI APIなどを設定すると、AIにコードを書いてもらうこともできます。設定内容は、設定ファイル <code>~/.config/marimo/marimo.toml</code> に保存されます。</p>
 
 <aside>
-<p>ローカルLLMを使うには、例えばLM StudioならOpenAIを指定し、⚙️User settingsでBase URLに http://127.0.0.1:1234/v1 を設定すると良さそうです。</p>
+<p>ローカルLLMを使うには、例えばLM Studioなら、⚙️→「User settings」→「AI」→「AI providers」の「Custom providers」で「Add provider」をクリックし、Base URLに http://127.0.0.1:1234/v1 を設定します。次に「AI models」でモデルを追加します。詳しくは <a href="https://docs.marimo.io/guides/configuration/llm_providers/">LLM Providers</a> をご覧ください。</p>
 </aside>
 
 <p>終わったら、ノートブックの右上にある×ボタン（Shutdown）で閉じます。シャットダウンせずにブラウザのページを閉じた場合は、最初に打ち込んだコマンド <code>marimo edit test.py</code> は <span class="keytop">Ctrl</span> + <span class="keytop">C</span> で停止します。</p>
 
-<p>既存の*.ipynbファイルは <code>marimo convert foo.ipynb -o foo.py</code> でmarimo用Pythonファイルに変換できます。逆は <code>marimo export ipynb foo.py -o foo.ipynb</code> です。<code>marimo convert foo.py -o bar.py</code> で一般のPythonファイルをmarimo用Pythonファイルにすることもできます。</p>
+<p>既存の*.ipynbファイルは <code>marimo convert foo.ipynb -o foo.py</code> でmarimo用Pythonファイルに変換できます。逆は <code>marimo export ipynb foo.py -o foo.ipynb</code> です（<code>pip install nbformat</code> が必要です）。<code>marimo convert foo.py -o bar.py</code> で一般のPythonファイルをmarimo用Pythonファイルにすることもできます。</p>
 
 <p>グローバル変数はセルをまたいで意味を持ちますが、JupyterやGoogle Colabと違って、別のセルで再定義することはできません。例えば</p>
 
@@ -156,19 +156,19 @@ marimo convert notebook.ipynb > notebook.py
 
 <p>とします。</p>
 
-<p>最後にuv環境での利用について。uvのドキュメントの <a href="https://docs.astral.sh/uv/guides/integration/marimo/">Using uv with marimo</a> に詳しいのですが、marimoはプロジェクトに含めずツールとしてインストール（<code>uv tool install marimo</code>）しておいて</p>
+<p>最後にuv環境での利用について。uvのドキュメントの <a href="https://docs.astral.sh/uv/guides/integration/marimo/">Using uv with marimo</a> に詳しいのですが、marimoをプロジェクトに含めずに使うには</p>
 
 <pre>
 uv run --with marimo marimo edit notebook.py
 </pre>
 
-<p>のようにするのが一つの方法です。</p>
+<p>のようにするのが一つの方法です（marimoをあらかじめインストールしておく必要はありません）。プロジェクトに含める方法は「<a href="uv.html">uvを使おう</a>」をご覧ください。</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-12-16 22:04:16 JST</time></p>
+<p>Last modified: <time>2026-12-28 10:02:47 JST</time></p>
 </footer>
 </body>
 </html>
