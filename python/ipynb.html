@@ -18,25 +18,43 @@
 
 <h1>ipynbを公開する方法</h1>
 
-<p>Google Colaboratory や Jupyter Notebook，JupyterLab で作った ipynb（IPython Notebook）形式のファイルを公開する方法：</p>
+<p>Google Colaboratory や JupyterLab などで作った ipynb（IPython Notebook）形式のファイルを公開する方法です。</p>
 
 <h3>Google Colaboratory のリンクを共有する</h3>
 
-<p>右上の「共有」で，URLを知っている者に公開することができます。変更は保存されません。</p>
+<p>右上の「共有」で、URLを知っている者に公開することができます。権限を「閲覧者」にしておけば、見た人が変更しても元のノートブックには保存されません（自分の Google ドライブにコピーを保存すれば続きができます）。</p>
+
+<p>コードと文章だけでなく、出力やコメントも共有されます。出力を含めたくないなら、「編集」メニューの「ノートブックの設定」で、保存の際にコードセルの出力を除外するように設定します（<a href="https://research.google.com/colaboratory/intl/ja/faq.html">公式のFAQ</a>）。</p>
 
 <h3>GitHub または Gist にアップロードする</h3>
 
-<p>HTML に変換された形で表示されます。</p>
+<p>HTML に変換された形で表示されます。ただし、JavaScript を使った対話的なグラフなどは動きません（<a href="https://docs.github.com/ja/repositories/working-with-files/using-files/working-with-non-code-files">GitHub の説明</a>）。そのようなノートブックは、公開されている ipynb ファイルの URL を <a href="https://nbviewer.org/">nbviewer</a> に入れて表示する方法があります。</p>
+
+<p>Google Colaboratory からは、「ファイル」メニューで GitHub に直接保存することもできます。</p>
 
 <h3>nbconvert で HTML に変換する</h3>
 
-<p><a href="https://ipython.org/ipython-doc/1/interactive/nbconvert.html">Converting notebooks to other formats</a> 参照。要 pandoc。念のため <code>pip install jupyterlab</code> しておく。ターミナルに次を打ち込む：</p>
+<p>JupyterLab なら、File メニューの「Save and Export Notebook As」で「HTML」を選ぶだけです。</p>
+
+<p>ターミナルで変換するには <a href="https://nbconvert.readthedocs.io/en/latest/usage.html">nbconvert</a> を使います。JupyterLab をインストールすれば一緒に入ります。HTML への変換だけなら pandoc は不要です。ターミナルに次を打ち込みます：</p>
 
 <pre>
-jupyter nbconvert --to html --template full *.ipynb
+jupyter nbconvert --to html *.ipynb
 </pre>
 
-<p>テンプレートは <code>full</code>（デフォルト）と <code>basic</code> があります。後者は他の HTML ファイルに挿入する形式です。</p>
+<p>見かけは <code>--template</code> というオプションで選べます。<code>lab</code>（デフォルト）は JupyterLab 風、<code>classic</code> は昔の Jupyter Notebook 風です。<code>basic</code> は <code>&lt;html&gt;</code> や <code>&lt;head&gt;</code> の付かない簡素な形式で、他の HTML ファイルに挿入するのに使えます。</p>
+
+<p>ほかに次のようなオプションがあります：</p>
+
+<ul>
+<li><code>--no-input</code>：コードを省き、文章と出力だけにします。</li>
+<li><code>--execute</code>：すべてのセルを実行し直してから変換します。</li>
+<li><code>--embed-images</code>：Markdown のセルから参照している画像ファイルも HTML に埋め込みます（コードが出力した画像は、このオプションがなくても埋め込まれます）。</li>
+</ul>
+
+<aside>
+<p>以前はここに <code>--template full</code> と書いていましたが、今の nbconvert では非推奨です。2026年12月に nbconvert 7.18.0 で試したところ、<code>classic</code> と同じ見かけになり、HTML の先頭に <code>None</code> という余計な文字が入りました。</p>
+</aside>
 
 <!--
 <p>私の環境（Mac，公式サイトからインストール）では上のコマンドがエラーになったので，次のようにして逃げました：</p>
@@ -55,7 +73,7 @@ ln -s ../../Python/3.9/share/jupyter/nbconvert/templates .
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 <p>
 <!-- hhmts start -->
-Last modified: <time>2022-10-10 17:30:55 JST</time>
+Last modified: <time>2026-12-28 10:12:57 JST</time>
 <!-- hhmts end -->
 </p>
 </footer>
