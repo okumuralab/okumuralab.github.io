@@ -213,11 +213,17 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
   <li>2026-12-27に報告: <a href="https://github.com/JuliaStats/HypothesisTests.jl/issues/408">FisherExactTest with method=:minlike gives a p-value that is too small</a> — <code>pvalue(FisherExactTest(7, 16, 16, 7); method=:minlike)</code> が正しい値 0.017369701897 ではなく 0.010069955699 になりました。本来等しい確率が浮動小数点数では2 ULP（隣り合う値の間隔の2倍）ずれていて、<code>nextfloat()</code> による1 ULPの許容誤差では足りないためです。Julia 1.13.5、HypothesisTests 0.12.3、Distributions 0.25.137 で確認しました。</li>
 </ul>
 
+<p>Javaについても：</p>
+
+<ul>
+  <li>2026-12-28にChatGPTが発見・確認（開発元には未報告）：Apache Commons Statistics 1.3 の <code>FisherExactTest</code> で、<code>{{0,4},{4,7}}</code> と <code>{{2,2},{2,9}}</code> の両側 p 値はともに 705/1365（約0.516484）のはずが、前者は約0.274725になりました。<a href="https://commons.apache.org/proper/commons-statistics/commons-statistics-inference/javadocs/api-1.3/src-html/org/apache/commons/statistics/inference/FisherExactTest.html">実装</a>では対数確率を比較していますが、それでも等しいはずの確率を取りこぼしています。また、<code>{{1,2},{1,6}}</code> は約0.533333、転置した <code>{{1,1},{2,6}}</code> は1になりました（正解はともに1）。<a href="https://github.com/okumuralab/numerical-errors-in-statistics#december-2026-java">詳細・再現コード</a>。OpenJDK 21.0.13.1（Linux）で確認。</li>
+</ul>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-27 14:19:08 JST</time></p>
+<p>Last modified: <time>2026-12-28 15:14:29 JST</time></p>
 </footer>
 </body>
 </html>
