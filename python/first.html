@@ -13,7 +13,7 @@
     /* 列数は引数から指定 */
     grid-template-columns: repeat(4, 1fr);
     /* 行数は計算結果を指定 */
-    grid-template-rows: repeat(18, auto);
+    grid-template-rows: repeat(19, auto);
     grid-auto-flow: column; /* ここが縦並びの肝 */
      gap: 0;
     border-top: 1px solid #000;
@@ -28,8 +28,23 @@
     text-align: left;
     /* min-width: 100px; */
 }
+/* 狭い画面では3列、2列にし、余った空のセルを隠す */
+@media (max-width: 720px) {
+    .v-table {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(25, auto);
+    }
+    .v-cell:last-child { display: none; }
+}
+@media (max-width: 540px) {
+    .v-table {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(37, auto);
+    }
+    .v-cell { padding: 0.2em 0.4em; }
+    .v-cell:nth-last-child(2) { display: none; }
+}
 </style>
-<script src="../js/copypre.js"></script>
 <script src="../js/copypre.js"></script>
 </head>
 <body>
@@ -45,7 +60,7 @@
 
 <p>Python に慣れるため、当分の間は電卓がわりに Python を使ってみましょう。<a href="run.html">実行</a>を見て、お好きな方法で Python を起動してください。</p>
 
-<p>まず足し算です。生の Python（<code>python</code> または <code>python3</code> コマンド）ならプロンプト <code>&gt;&gt;&gt;</code> の右側に、IPython（<code>ipython</code> または <code>ipython3</code> コマンド）ならプロンプト <code>In [1]:</code> の右側に <code>123 + 456</code> と打ち込んで <span class="keytop">Enter</span> キーを打ちます。Jupyter Notebook（Google Colaboratory を含む）なら最初の枠内に <code>123 + 456</code> と打ち込んで <span class="keytop">Shift</span> + <span class="keytop">Enter</span> です。次の行に答えが出ます。以下では Jupyter Notebook 風に表示しています。</p>
+<p>まず足し算です。生の Python（<code>python</code> または <code>python3</code> コマンド）ならプロンプト <code>&gt;&gt;&gt;</code> の右側に、IPython（<code>ipython</code> または <code>ipython3</code> コマンド）ならプロンプト <code>In [1]:</code> の右側に <code>123 + 456</code> と打ち込んで <span class="keytop">Enter</span> キーを打ちます。JupyterLab や Google Colaboratory のノートブックなら最初の枠（セル）内に <code>123 + 456</code> と打ち込んで <span class="keytop">Shift</span> + <span class="keytop">Enter</span> です。次の行に答えが出ます。以下では JupyterLab のノートブック風に表示しています。</p>
 
 <pre class="cell">
 123 + 456
@@ -137,7 +152,7 @@ X
 <pre>
 ---------------------------------------------------------------------------
 NameError                                 Traceback (most recent call last)
-&lt;ipython-input-45-b5fec669aca1&gt; in &lt;module&gt;
+Cell In[10], line 1
 ----&gt; 1 X
 
 NameError: name 'X' is not defined
@@ -174,7 +189,7 @@ print("Hello")
 Hello
 </pre>
 
-<p>関数は <code>print()</code> 以外に、数値のリストの和を求める <code>sum()</code>、最大値や最小値を求める <code>max()</code> や <code>min()</code> などが定義されています。念のため組み込み関数のリストを挙げておきますが、覚える必要はありません。詳しくは<a href="https://docs.python.org/ja/3/library/functions.html">こちら</a>をみてください。</p>
+<p>関数は <code>print()</code> 以外に、数値のリストの和を求める <code>sum()</code>、最大値や最小値を求める <code>max()</code> や <code>min()</code> などが定義されています。念のため組み込み関数のリストを挙げておきますが、覚える必要はありません。詳しくは<a href="https://docs.python.org/ja/3/library/functions.html">こちら</a>をみてください。このリストは Python 3.15 のものです。<code>frozendict()</code> と <code>sentinel()</code> は 3.15 で追加されたもので、それより前の版では使えません。</p>
 
 <div class="v-table">
     <div class="v-cell"><code>abs()</code></div>
@@ -203,6 +218,7 @@ Hello
     <div class="v-cell"><code>filter()</code></div>
     <div class="v-cell"><code>float()</code></div>
     <div class="v-cell"><code>format()</code></div>
+    <div class="v-cell"><code>frozendict()</code></div>
     <div class="v-cell"><code>frozenset()</code></div>
     <div class="v-cell"><code>getattr()</code></div>
     <div class="v-cell"><code>globals()</code></div>
@@ -235,6 +251,7 @@ Hello
     <div class="v-cell"><code>repr()</code></div>
     <div class="v-cell"><code>reversed()</code></div>
     <div class="v-cell"><code>round()</code></div>
+    <div class="v-cell"><code>sentinel()</code></div>
     <div class="v-cell"><code>set()</code></div>
     <div class="v-cell"><code>setattr()</code></div>
     <div class="v-cell"><code>slice()</code></div>
@@ -248,6 +265,8 @@ Hello
     <div class="v-cell"><code>vars()</code></div>
     <div class="v-cell"><code>zip()</code></div>
     <div class="v-cell"><code>__import__()</code></div>
+    <div class="v-cell"></div>
+    <div class="v-cell"></div>
     <div class="v-cell"></div>
 </div>
 
@@ -334,7 +353,7 @@ math.e    # 自然対数の底
 2.718281828459045
 </pre>
 
-<p>IPython や Jupyter Notebook での浮動小数点表示の精度は、例えば <code>%precision 4</code> と打ち込めば小数第4位までの表示になります。 <code>%precision</code> だけ打てばデフォルトに戻ります。より一般的には、<code>print()</code> の中で <code>f"{式:.桁数f}"</code> のような方法で表示を制御します：</p>
+<p>IPython や JupyterLab での浮動小数点表示の精度は、例えば <code>%precision 4</code> と打ち込めば小数第4位までの表示になります。 <code>%precision</code> だけ打てばデフォルトに戻ります。より一般的には、<code>print()</code> の中で <code>f"{式:.桁数f}"</code> のような方法で表示を制御します：</p>
 
 <pre class="cell">
 print(f"{math.pi:.4f}")
@@ -400,22 +419,25 @@ for x in dir():
 
 <h2>ヘルプを読む</h2>
 
-<p>例えば <code>print()</code> という関数のヘルプを読むには、生の Python では <code>help(print)</code> としますが、IPython や Jupyter Notebook では <code>?print</code> または <code>print?</code> と打ち込みます（うまくいかない場合は <code>help(print)</code> も試してください）：</p>
+<p>例えば <code>print()</code> という関数のヘルプを読むには、生の Python では <code>help(print)</code> としますが、IPython や JupyterLab では <code>?print</code> または <code>print?</code> と打ち込みます（うまくいかない場合は <code>help(print)</code> も試してください）：</p>
 
 <pre class="cell">
 ?print
 </pre>
 
 <pre>
+Signature: print(*objects, sep=' ', end='\n', file=None, flush=False)
 Docstring:
-print(value, ..., sep=' ', end='\n', file=sys.stdout, flush=False)
-
 Prints the values to a stream, or to sys.stdout by default.
-Optional keyword arguments:
-file:  a file-like object (stream); defaults to the current sys.stdout.
-sep:   string inserted between values, default a space.
-end:   string appended after the last value, default a newline.
-flush: whether to forcibly flush the stream.
+
+sep
+  string inserted between values, default a space.
+end
+  string appended after the last value, default a newline.
+file
+  a file-like object (stream); defaults to the current sys.stdout.
+flush
+  whether to forcibly flush the stream.
 Type:      builtin_function_or_method
 </pre>
 
@@ -452,7 +474,7 @@ The argument must be an iterable if specified.
 
 <h2>終了のしかた</h2>
 
-<p>Python は <code>quit()</code> または <code>exit()</code> で終了します。IPythonは <code>quit</code> または <code>exit</code> でも終了します。Google Colaboratory は単にブラウザの窓を閉じるだけでかまいません。</p>
+<p>Python は <code>quit()</code> または <code>exit()</code> で終了します。IPython や、Python 3.13 以降の対話型環境（REPL）は、括弧を付けない <code>quit</code> または <code>exit</code> でも終了します。JupyterLab は、File メニューの「Shut Down」で終了します（ブラウザを閉じただけでは終了しません）。Google Colaboratory は単にブラウザの窓を閉じるだけでかまいません。</p>
 
 <h2>ひつじがnひき</h2>
 
@@ -478,7 +500,7 @@ for i in range(1, 11):
 ひつじが 10 ひき
 </pre>
 
-<p>もしもプログラムを間違えて止まらなくなったら、Ctrl + C を入力します（Emacs 環境なら Ctrl + C を2回入力します）。</p>
+<p>もしもプログラムを間違えて止まらなくなったら、Ctrl + C を入力します（Emacs 環境なら Ctrl + C を2回入力します）。JupyterLab では、ノートブックの上にある ■ ボタンを押します。</p>
 
 <p>眠れない夜がまだまだ続くときは、ひつじを数える関数を作りましょう。</p>
 
@@ -584,7 +606,7 @@ for i in range(2, 100):
 </aside>
 
 <aside>
-<p>高速な数値計算には <a href="https://www.numpy.org">NumPy</a>（ナムパイ）というライブラリを使います（<code>pip install numpy</code> でインストールします）。NumPy は <code>import numpy as np</code> のようにして省略名 <code>np</code> でインポートします（この逆は <code>del np</code> です）。よく使うライブラリには<a href="https://import-as.github.io">伝統的な省略名がある</a>ので，それに従いましょう。NumPy を使えば、例えば 0 で初期化した長さ 100 の浮動小数点数の配列なら <code>a = np.zeros(100)</code>、同じく整数の配列なら <code>a = np.zeros(3, dtype=int)</code> のようにして作成・初期化できます。</p>
+<p>高速な数値計算には <a href="https://www.numpy.org">NumPy</a>（ナムパイ）というライブラリを使います（<code>pip install numpy</code> でインストールします）。NumPy は <code>import numpy as np</code> のようにして省略名 <code>np</code> でインポートします（この逆は <code>del np</code> です）。よく使うライブラリには<a href="https://import-as.github.io">伝統的な省略名がある</a>ので、それに従いましょう。NumPy を使えば、例えば 0 で初期化した長さ 100 の浮動小数点数の配列なら <code>a = np.zeros(100)</code>、同じく整数の配列なら <code>a = np.zeros(100, dtype=int)</code> のようにして作成・初期化できます。</p>
 </aside>
 
 <hr>
@@ -593,7 +615,7 @@ for i in range(2, 100):
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-12-19 11:13:19 JST</time>
+Last modified: <time>2026-12-28 10:21:12 JST</time>
 <!-- hhmts end -->
 </p>
 </body>
