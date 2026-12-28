@@ -34,7 +34,7 @@
 
 <p>R では、<code>1 / 0</code> と打ち込むと <code>Inf</code>（Infinity = 無限大）と返ってきます。<code>0 / 0</code> は <code>NaN</code>（Not a Number = 非数）になります。いずれにしても、エラーで止まることはありません。</p>
 
-<p>Ruby では、<code>1 / 0</code> や <code>0 / 0</code> は ZeroDivisionError になって止まりますが <code>1.0 / 0.0</code> は <code>Infinity</code>、<code>0.0 / 0.0</code> は <code>NaN</code> になります。C言語でも同じです。</p>
+<p>Ruby では、<code>1 / 0</code> や <code>0 / 0</code> は ZeroDivisionError になって止まりますが <code>1.0 / 0.0</code> は <code>Infinity</code>、<code>0.0 / 0.0</code> は <code>NaN</code> になります。C言語でも、浮動小数点数の <code>1.0 / 0.0</code> や <code>0.0 / 0.0</code> は同じです。ただし、C言語の整数の <code>1 / 0</code> や <code>0 / 0</code> は未定義動作で、どうなるかは決まっていません（実行時エラーで止まる環境もあれば、止まらずに 0 などの値が返る環境もあります）。</p>
 
 <p>ところが Python では <code>0</code> で割っても <code>0.0</code> で割っても ZeroDivisionError になり、そこで実行が止まってしまいます。これでは不便です。もちろん</p>
 
@@ -49,6 +49,16 @@ except ZeroDivisionError:
 </pre>
 
 <p>のようなことはできますが、面倒です。</p>
+
+<aside>
+<p>上の例では、<code>a</code> が負のときも <code>-inf</code> ではなく <code>inf</code> になってしまいます。<code>a</code> の符号も考えるなら、<code>except</code> の中を次の1行にします（0 × 無限大は非数なので、<code>a</code> が 0 なら <code>nan</code> になります）。</p>
+
+<pre>
+    x = a * float("inf")
+</pre>
+
+<p>さらに <code>b</code> が <code>0.0</code> か <code>-0.0</code> かも区別するなら、<code>import math</code> して <code>x = a * math.copysign(float("inf"), b)</code> とします。</p>
+</aside>
 
 <p>Python でゼロで割って止まらないようにするには、NumPy を使います：</p>
 
@@ -112,7 +122,7 @@ with np.errstate(divide="ignore", invalid="ignore"):
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2024-06-21 10:24:38 JST</time></p>
+<p>Last modified: <time>2026-12-28 10:33:38 JST</time></p>
 </footer>
 </body>
 </html>
