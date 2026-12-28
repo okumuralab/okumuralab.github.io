@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/binom-coverage.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2項分布の信頼区間と被覆率</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/load-mathjax.js" async></script>
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<h1>2項分布の信頼区間と被覆率</h1>
+
+<p><a href="binomtest.html">2項検定</a>のページで、2項分布の信頼区間にはClopper-Pearsonの信頼区間とWilsonの信頼区間があることに触れました。ここでは、そもそも「95%信頼区間」とは何が95%なのかを考え、二つの信頼区間の被覆率をグラフにして比べます。</p>
+
+<h2>要約</h2>
+
+<p>硬貨を $n$ 回投げて表が $r$ 回出たとき、表の出る確率 $\theta$ の「95%信頼区間」には、次の二つの意味があります。</p>
+
+<ol>
+  <li><b>$p$ 値による意味</b>: 観測値 $r$ についての片側 $p$ 値が、左右どちらも 0.025 以上になる $\theta$ の範囲。2項分布の確率をそのまま使ってこれを求めたものが、Clopper-Pearsonの信頼区間です。</li>
+  <li><b>被覆率による意味</b>: 同じ方法で区間を求めることを何度も繰り返したとき、そのうち約95%が真の $\theta$ を含むような区間。Wilsonの信頼区間は、この意味での95%信頼区間の一つです。</li>
+</ol>
+
+<p>2項分布は離散分布なので、この二つは一致しません。Clopper-Pearsonの信頼区間の被覆率は、どんな $\theta$ でも95%以上ですが、たいてい95%よりかなり大きくなります。Wilsonの信頼区間の被覆率は、平均すれば95%に近いのですが、$\theta$ によっては95%を下回ります。</p>
+
+<h2>$p$ 値から決める信頼区間</h2>
+
+<p>10回投げて2回表が出たとします（$n = 10$、$r = 2$）。表の出る確率が $\theta$ のとき、表の回数 $X$ は2項分布 $B(10, \theta)$ に従います。片側 $p$ 値は次の二つです。</p>
+
+<ul>
+  <li>観測値以上の値が出る確率 $P(X \geqq 2)$。$\theta$ が小さいほど小さくなります。</li>
+  <li>観測値以下の値が出る確率 $P(X \leqq 2)$。$\theta$ が大きいほど小さくなります。</li>
+</ul>
+
+<p>$\theta$ を小さくしていくと、2回も表が出るのは珍しいことになり、やがて $P(X \geqq 2)$ が 0.025 になります。これが下限です。逆に $\theta$ を大きくしていくと、2回しか表が出ないのは珍しいことになり、やがて $P(X \leqq 2)$ が 0.025 になります。これが上限です。つまり、データと矛盾しない $\theta$ を集めたものが信頼区間だという考え方です。</p>
+
+<pre class="cell">
+from scipy import stats
+
+lo, hi = stats.binomtest(2, 10).proportion_ci()
+print(lo, hi)
+</pre>
+
+<pre>
+0.025210726326833386 0.5560954623076415
+</pre>
+
+<p>この下限・上限で、片側 $p$ 値は確かに 0.025 になります。<code>stats.binom.sf(1, 10, lo)</code> は、1より大きい、つまり2以上の値が出る確率です。</p>
+
+<pre class="cell">
+print(stats.binom.sf(1, 10, lo), stats.binom.cdf(2, 10, hi))
+</pre>
+
+<pre>
+0.02500000000000002 0.025000000000000015
+</pre>
+
+<p>なお、$r = 0$ のときは、$P(X \geqq 0)$ が常に1なので、下限は0とします。同様に、$r = n$ のときの上限は1です。</p>
+
+<aside>
+<p>$\theta$ を動かしながら $p$ 値が変わる様子は、<a href="../stat/binom.html">2項分布の信頼区間の説明</a>（JavaScriptのプログラム）で試せます。</p>
+<p><code>binomtest()</code> が返す両側 $p$ 値は、片側 $p$ 値の2倍ではなく、観測値と同じかそれより珍しい値の確率の合計です。そのため、$p$ 値が 0.05 より小さいのに、信頼区間がその $\theta$ を含むことがあります。Rの <code>binom.test()</code> も同じです。詳しくは<a href="../stat/tests_and_CI.html">検定と区間推定</a>をご覧ください。</p>
+</aside>
+
+<h2>Wilsonの信頼区間</h2>
+
+<p>$B(n, \theta)$ の平均は $n\theta$、分散は $n\theta(1-\theta)$ なので、$n$ が大きければ、割合 $\hat{\theta} = r/n$ を標準化した</p>
+
+\[ z = \frac{\hat{\theta} - \theta}{\sqrt{\theta(1-\theta)/n}} \]
+
+<p>は、ほぼ標準正規分布に従います。そこで、$|z| \leqq 1.96$ を満たす $\theta$ の範囲を求めたものが、Wilsonの信頼区間です。$\theta$ の2次不等式を解けば、次のようになります（$z_0 = 1.96$ と置きます）。</p>
+
+\[ \frac{1}{1 + z_0^2/n} \left( \hat{\theta} + \frac{z_0^2}{2n} \pm z_0 \sqrt{\frac{\hat{\theta}(1-\hat{\theta})}{n} + \frac{z_0^2}{4n^2}} \right) \]
+
+<p>SciPyでは <code>method="wilson"</code> と指定します。</p>
+
+<pre class="cell">
+print(*stats.binomtest(2, 10).proportion_ci(method="wilson"))
+</pre>
+
+<pre>
+0.056682151454375274 0.5098375284633583
+</pre>
+
+<p>$|z| \leqq 1.96$ は、正規分布で近似した片側 $p$ 値が左右どちらも 0.025 以上だということです。つまり、Wilsonの信頼区間も、作り方だけを見れば1番目の意味の信頼区間です。違うのは、2項分布の $p$ 値をそのまま使うか、正規分布で近似した $p$ 値を使うかです。</p>
+
+<p>二つの $p$ 値を比べてみましょう。それぞれ、左右の片側 $p$ 値のうち小さい方を描きます。縦軸は対数目盛です。</p>
+
+<pre class="cell">
+import numpy as np
+import matplotlib.pyplot as plt
+
+n, r = 10, 2
+theta = np.linspace(0.001, 0.8, 800)
+p_exact = np.minimum(stats.binom.sf(r - 1, n, theta),
+                     stats.binom.cdf(r, n, theta))
+z = (r / n - theta) / np.sqrt(theta * (1 - theta) / n)
+p_normal = stats.norm.sf(abs(z))
+
+plt.plot(theta, p_exact, label="2項分布（Clopper-Pearson）")
+plt.plot(theta, p_normal, "--", label="正規分布で近似（Wilson）")
+plt.axhline(0.025, color="gray", linewidth=1)
+plt.yscale("log")
+plt.ylim(0.001, 1)
+plt.yticks([0.001, 0.01, 0.025, 0.1, 1], ["0.001", "0.01", "0.025", "0.1", "1"])
+plt.xlabel("θ")
+plt.ylabel("片側p値（左右の小さい方）")
+plt.legend()
+plt.savefig("261228a.svg", bbox_inches="tight")
+</pre>
+
+<figure><img src="img/261228a.svg" alt="10回中2回表が出たときの、θに対する片側p値のグラフ。2項分布の曲線が0.025以上になる範囲は0.025から0.556まで、正規分布で近似した曲線では0.057から0.510まで"></figure>
+
+<p>曲線が 0.025 の横線より上にある範囲が、それぞれの95%信頼区間です。Wilsonの区間 [0.057, 0.510] の方が、Clopper-Pearsonの区間 [0.025, 0.556] より狭くなっています。では、狭くても「95%」と言えるのでしょうか。それを調べるのが被覆率です。</p>
+
+<h2>被覆率</h2>
+
+<p>今度は $\theta$ を一つの値に固定します。$X$ は $B(n, \theta)$ に従って偶然変動し、$X$ から求めた区間も変動します。その区間が $\theta$ を含む確率を、被覆率（<span lang="en">coverage</span>、<span lang="en">coverage probability</span>）といいます。$X$ は0から $n$ までの $n + 1$ 通りしかないので、$\theta$ を含む区間を与える $r$ について確率を合計すれば、乱数を使わなくても正確に求められます。</p>
+
+\[ \text{被覆率}(\theta) = \sum_{r:\ r \text{ から求めた区間が } \theta \text{ を含む}} {}_nC_r \theta^r (1-\theta)^{n-r} \]
+
+<p>例えば $n = 10$、$\theta = 0.5$ では、Clopper-Pearsonの区間もWilsonの区間も、$r = 2, 3, \ldots, 8$ のときに 0.5 を含みます。したがって、被覆率はどちらも次のようになります。</p>
+
+<pre class="cell">
+print(sum(stats.binom.pmf(range(2, 9), 10, 0.5)))
+</pre>
+
+<pre>
+0.9785156250000003
+</pre>
+
+<p>$r = 1$ や $r = 9$ のときも 0.5 を含むように区間を広げれば、被覆率はもっと大きくなります。逆に $r = 2$ と $r = 8$ を外せば約89%に下がります。確率がとびとびなので、ちょうど95%にはできません。</p>
+
+<aside>
+<p>被覆率は、区間の<b>求め方</b>の性質です。10回中2回というデータから求めた [0.025, 0.556] という一つの区間について、「真の $\theta$ が95%の確率でこの中にある」と言っているわけではありません。<a href="../stat/what_is_CI.html">信頼区間って何？</a>もご覧ください。</p>
+</aside>
+
+<h2>二つの意味の関係</h2>
+
+<p>検定と信頼区間の間には、次の関係があります。「$\theta$ が区間に含まれる」とは「$\theta$ という仮説が棄却されない」ことなので、</p>
+
+\[ \text{被覆率}(\theta) = 1 - (\theta \text{ が真の値なのに棄却される確率}) \]
+
+<p>です。連続分布で正確な $p$ 値が求められるなら、棄却される確率をちょうど5%にできるので、1番目の意味の信頼区間は被覆率がちょうど95%になります。つまり二つの意味は一致し、区別する必要がありません。</p>
+
+<p>2項分布の場合、$\theta$ が棄却されるのは、$P(X \geqq r)$ または $P(X \leqq r)$ が 0.025 より小さくなるような $r$ が出たときです。そのような $r$ が出る確率は、左右それぞれで 0.025 より小さく、合わせて5%より小さくなります。したがって、Clopper-Pearsonの信頼区間の被覆率は必ず95%より大きくなります。特に $\theta$ が0や1に近いと、片側にしか棄却される $r$ がないので、被覆率は97.5%より大きくなります。</p>
+
+<p>そこで、被覆率に何を求めるかで、考え方が二つに分かれます。</p>
+
+<ul>
+  <li><b>どんな $\theta$ でも95%以上</b>: 95%という約束を必ず守ります。離散分布では被覆率をちょうど95%にできないので、信頼区間の定義そのものを「被覆率が95%以上」とすることもあります。この条件を満たす区間を「正確」（<span lang="en">exact</span>）な信頼区間ということがあります。Clopper-Pearsonの信頼区間はその代表です。正規分布で近似せず2項分布から直接求めるので「正確」というのだ、という説明もあります。いずれにしても「被覆率がちょうど95%」という意味ではありません。</li>
+  <li><b>だいたい95%</b>: $\theta$ によっては95%を少し下回ってもよいから、平均して95%に近く、狭い区間を求めます。「近似的」（<span lang="en">approximate</span>）な信頼区間ということがあります。Wilsonの信頼区間はその一つです。</li>
+</ul>
+
+<p>2番目の「だいたい」には決まった基準がなく、この条件だけでは区間は一つに定まりません。区間を実際に作るには、Wilsonの方法のような具体的な手続きが必要です。</p>
+
+<p><a href="https://doi.org/10.1214/ss/1009213286">Brown, Cai and DasGupta (2001)</a>の論文と、それに続く討論でも、「95%」を「少なくとも95%」と「ほぼ95%」のどちらの意味にとるかが論点になっています。著者たちは、統計モデル自体がたいてい近似でしかないことなどを理由に、「ほぼ95%」の立場をとっています。</p>
+
+<h2>被覆率のグラフ</h2>
+
+<p>$n = 10, 30, 100$ について、$\theta$ を0から1まで動かして被覆率を描きます。被覆率は、$\theta$ がどれかの区間の下限・上限をまたぐたびに、不連続に変わります。そこで、等間隔の点のほかに、すべての下限・上限のすぐ左とすぐ右の点も加えます。</p>
+
+<pre class="cell">
+def intervals(n, method):
+    """r = 0, 1, ..., n のそれぞれについての95%信頼区間"""
+    return np.array([stats.binomtest(r, n).proportion_ci(method=method)
+                     for r in range(n + 1)])
+
+def coverage(theta, ci):
+    """それぞれのθの値についての被覆率"""
+    n = len(ci) - 1
+    r = np.arange(n + 1)
+    t = np.reshape(theta, (-1, 1))
+    inside = (ci[:, 0] &lt;= t) &amp; (t &lt;= ci[:, 1])
+    return np.sum(stats.binom.pmf(r, n, t) * inside, axis=1)
+
+def theta_points(ci):
+    """等間隔の点と、すべての下限・上限の直前・直後の点"""
+    t = np.concatenate([np.linspace(0, 1, 1001),
+                        ci.ravel() - 1e-9, ci.ravel() + 1e-9])
+    return np.sort(t[(t &gt; 0) &amp; (t &lt; 1)])
+
+methods = [("exact", "Clopper-Pearson", "C0"), ("wilson", "Wilson", "C1")]
+ns = [10, 30, 100]
+
+fig, axes = plt.subplots(len(ns), 2, figsize=(9, 9), sharex=True, sharey=True,
+                         layout="constrained")
+for i, n in enumerate(ns):
+    for j, (method, name, color) in enumerate(methods):
+        ax = axes[i, j]
+        ci = intervals(n, method)
+        theta = theta_points(ci)
+        ax.axhline(0.95, color="gray", linewidth=1)
+        ax.plot(theta, coverage(theta, ci), color=color, linewidth=1)
+        ax.set_title(f"{name}, n = {n}")
+        ax.set_xlim(0, 1)
+        ax.set_ylim(0.82, 1.005)
+fig.supxlabel("θ")
+fig.supylabel("被覆率")
+fig.savefig("261228b.svg")
+</pre>
+
+<figure><img src="img/261228b.svg" alt="n=10、30、100のときのClopper-Pearsonの信頼区間とWilsonの信頼区間の被覆率のグラフ。Clopper-Pearsonは常に0.95の線より上にあり、Wilsonは0.95の線の上下に振動し、θが0と1に近いところで0.84付近まで下がる"></figure>
+
+<p>左がClopper-Pearson、右がWilsonで、灰色の横線が95%です。どちらもギザギザなのは、$\theta$ が下限・上限をまたぐたびに、合計する $r$ の範囲が変わるためです。</p>
+
+<p>被覆率の最小値と平均を求めてみましょう。ギザギザの一つ一つの区間では、合計する $r$ の範囲が変わらず、その確率は山が一つの関数か単調な関数なので、最小値は区間の端、つまり下限・上限の直前・直後に現れます。したがって、上の <code>theta_points()</code> の点だけ調べれば十分です。平均は、$\theta$ を0から1まで一様に動かしたときの平均です。</p>
+
+<pre class="cell">
+grid = (np.arange(10000) + 0.5) / 10000
+
+print("   n  方法              最小値   最小値(0.1≦θ≦0.9)   平均")
+for n in [10, 30, 100, 1000]:
+    for method, name, _ in methods:
+        ci = intervals(n, method)
+        theta = theta_points(ci)
+        c = coverage(theta, ci)
+        middle = (0.1 &lt;= theta) &amp; (theta &lt;= 0.9)
+        mean = np.mean(coverage(grid, ci))
+        print(f"{n:4}  {name:15}  {min(c):.4f}   "
+              f"{min(c[middle]):.4f}              {mean:.4f}")
+</pre>
+
+<pre>
+   n  方法              最小値   最小値(0.1≦θ≦0.9)   平均
+  10  Clopper-Pearson  0.9610   0.9610              0.9838
+  10  Wilson           0.8350   0.9158              0.9541
+  30  Clopper-Pearson  0.9505   0.9505              0.9734
+  30  Wilson           0.8371   0.9208              0.9524
+ 100  Clopper-Pearson  0.9503   0.9503              0.9646
+ 100  Wilson           0.8379   0.9326              0.9511
+1000  Clopper-Pearson  0.9500   0.9500              0.9553
+1000  Wilson           0.8381   0.9443              0.9502
+</pre>
+
+<p>Clopper-Pearsonの最小値は、どの $n$ でも95%を下回りません。その代わり、平均は $n = 10$ で約98.4%もあり、$n = 100$ でも約96.5%です。つまり、必要以上に広い区間になっています。</p>
+
+<p>Wilsonの平均は、$n = 10$ でも約95.4%で、95%に近い値です。しかし $\theta$ が0や1に近いところに深い谷があり、最小値は約84%です。この谷は、$n$ を大きくしても幅が狭くなるだけで、浅くはなりません。0.1から0.9までに限れば、最小値は $n = 10$ で約91.6%、$n = 100$ で約93.3%です。</p>
+
+<aside>
+<p>谷の深さは簡単に計算できます。$r = 1$ のときのWilsonの下限より $\theta$ がわずかに小さいと、$\theta$ を含むのは $r = 0$ の区間だけなので、被覆率は $(1-\theta)^n$ になります。$n$ が大きいとき、$\lambda = n\theta$ と置けば、$r = 1$ の下限は $(1 - \lambda)^2 = z_0^2 \lambda$ の小さい方の解 $\lambda \approx 0.1765$ に近づくので、被覆率は $e^{-0.1765} \approx 0.838$ に近づきます。<a href="https://doi.org/10.1214/ss/1009213286">Brown, Cai and DasGupta (2001)</a>の4.1.1節にも同じ値が載っていて、0や1に近い $r$ についてだけ下限・上限を修正し、この谷をなくす方法が提案されています。</p>
+<pre class="cell">
+z0 = stats.norm.ppf(0.975)
+lam = 1 + z0**2 / 2 - z0 * np.sqrt(1 + z0**2 / 4)
+print(lam, np.exp(-lam))
+</pre>
+<pre>
+0.17652455493515262 0.8381781974912089
+</pre>
+</aside>
+
+<h2>どちらを使えばよいか</h2>
+
+<ul>
+  <li><b>95%を下回らないことを保証したい</b>なら、Clopper-Pearsonの信頼区間を使います。SciPyの <code>proportion_ci()</code> やRの <code>binom.test()</code> のデフォルトです。</li>
+  <li><b>平均的に95%に近い、狭い区間がほしい</b>なら、Wilsonの信頼区間を使います。ただし、$\theta$ が0や1にごく近いと考えられる場合は、被覆率が95%をかなり下回ることがあります。</li>
+</ul>
+
+<p><a href="https://doi.org/10.1214/ss/1009213286">Brown, Cai and DasGupta (2001)</a>は、Clopper-Pearsonの信頼区間は無駄に保守的で、95%以上であることを厳しく求める場合を除けば実用には向かないとしています。勧めているのは、$n$ が40以下ならWilsonの信頼区間かJeffreysの信頼区間、それより大きければ、これらとほぼ同じ結果になり式が簡単なAgresti-Coullの信頼区間です。</p>
+
+<aside>
+<p>SciPyの <code>proportion_ci()</code> にはAgresti-CoullもJeffreysもありませんが、statsmodelsの <a href="https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.proportion_confint.html"><code>proportion_confint()</code></a> で求められます。</p>
+<pre class="cell">
+from statsmodels.stats.proportion import proportion_confint
+
+print(proportion_confint(2, 10, method="agresti_coull"))
+print(proportion_confint(2, 10, method="jeffreys"))
+</pre>
+<pre>
+(0.045887270483884135, 0.5206324094338495)
+(0.0440594135526308, 0.5027744964399931)
+</pre>
+<p>Jeffreysの区間は、本来はベイズ統計学の信用区間（<span lang="en">credible interval</span>）です。Jeffreysの事前分布 $\mathrm{Beta}(1/2, 1/2)$ を使うと、事後分布は $\mathrm{Beta}(r + 1/2, n - r + 1/2)$ になり、その両側2.5%ずつを除いた範囲です。これを信頼区間として使っても、被覆率は平均すれば95%に近くなります。なお、Brownらは $r = 0$ のときの下限を0、$r = n$ のときの上限を1に直していますが、statsmodels 0.15.0は直さず、例えば10回中0回の下限は約0.00005になります。</p>
+</aside>
+
+<p>どちらを使ったかで値が変わるので、「95%信頼区間（Wilson法）」のように、方法も書いておくとよいでしょう。</p>
+
+<h2>参考文献</h2>
+
+<ul>
+  <li>C. J. Clopper and E. S. Pearson, <a href="https://doi.org/10.1093/biomet/26.4.404">The Use of Confidence or Fiducial Limits Illustrated in the Case of the Binomial</a>, <i>Biometrika</i>, 26, 404–413 (1934).</li>
+  <li>E. B. Wilson, <a href="https://doi.org/10.1080/01621459.1927.10502953">Probable Inference, the Law of Succession, and Statistical Inference</a>, <i>Journal of the American Statistical Association</i>, 22, 209–212 (1927).</li>
+  <li>L. D. Brown, T. T. Cai and A. DasGupta, <a href="https://doi.org/10.1214/ss/1009213286">Interval Estimation for a Binomial Proportion</a>, <i>Statistical Science</i>, 16, 101–133 (2001). いろいろな信頼区間の被覆率と長さを比べた論文です。ほかの研究者による討論と、著者の回答も付いています。</li>
+  <li>M. Thulin, <a href="https://arxiv.org/abs/1303.1288">The cost of using exact confidence intervals for a binomial proportion</a>, arXiv:1303.1288 (2013). Clopper-Pearsonの信頼区間を使うと、近似的な信頼区間に比べてどれだけ広くなるかを調べています。</li>
+</ul>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-28 13:17:44 JST</time></p>
+</footer>
+</body>
+</html>
