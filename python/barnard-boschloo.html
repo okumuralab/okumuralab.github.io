@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/barnard-boschloo.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Barnard検定、Boschloo検定</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/load-mathjax.js" async></script>
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<h1>Barnard検定、Boschloo検定</h1>
+
+<p>2×2の表の検定で、<a href="fishertest.html">Fisherの検定</a>は行と列の合計がどちらも決まっていることを前提とします。しかし、実際には各群の人数だけが決まっていることがほとんどです。このような場合に使えるのがBarnard検定とBoschloo検定で、一般にFisherの検定より検出力が高くなります。考え方や使い分けについては、R版の<a href="../stat/barnard-boschloo.html">Barnard検定、Boschloo検定</a>をご覧ください。ここではPythonでの計算法だけを説明します。</p>
+
+<p>例として、R版と同じ次のデータを使います。</p>
+
+<table>
+  <tbody>
+    <tr><th></th><th>Infected</th><th>Not Infected</th></tr>
+    <tr><th>Vaccine</th><td>7</td><td>8</td></tr>
+    <tr><th>Placebo</th><td>12</td><td>3</td></tr>
+  </tbody>
+</table>
+
+<h2>SciPyの関数</h2>
+
+<p>SciPyには <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.barnard_exact.html">scipy.stats.barnard_exact</a> と <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.boschloo_exact.html">scipy.stats.boschloo_exact</a> があります。Fisherの検定では行と列を入れ替えても結果は同じですが、この2つの関数は<b>列を群とみなす</b>ので、上の表の行と列を入れ替えて、1列目にワクチン群、2列目にプラセボ群を与えます。</p>
+
+<pre class="cell">
+from scipy import stats
+
+stats.barnard_exact([[7, 12], [8, 3]])
+</pre>
+
+<pre>
+BarnardExactResult(statistic=np.float64(-1.8943380760602064), pvalue=np.float64(0.06815343273153582))
+</pre>
+
+<pre class="cell">
+stats.boschloo_exact([[7, 12], [8, 3]])
+</pre>
+
+<pre>
+BoschlooExactResult(statistic=np.float64(0.06406796601699151), pvalue=np.float64(0.06821830932319489))
+</pre>
+
+<p>$p$ 値はどちらも約0.068です。入れ替えずに <code>[[7, 8], [12, 3]]</code> を与えると、<code>barnard_exact()</code> の $p$ 値は0.0598という違う値になってしまいます。片側検定にするには <code>alternative="less"</code> または <code>alternative="greater"</code> を与えます。</p>
+
+<h3>注意点</h3>
+
+<p><code>barnard_exact()</code> は、本来等しいはずの統計量を丸め誤差のために取りこぼし、$p$ 値が小さめに出ることがあります（SciPy 1.18.1で確認）。上の例も、正しくは0.06821831です。<a href="numerical_error.html">数値計算の誤差</a>をご覧ください。</p>
+
+<p><code>boschloo_exact()</code> にはこの問題はありませんが、両側 $p$ 値を「片側 $p$ 値の小さいほうの2倍」としています。これはRのExactパッケージの <code>exact.test()</code> で <code>tsmethod="central"</code> としたものにあたり、デフォルト（<code>tsmethod="square"</code>、Fisherの両側 $p$ 値で並べる）とは、両群の人数が違うと一般に一致しません。このため、Fisherの検定の両側 $p$ 値より大きくなることもあります。例えば11人中0人と7人中2人を比べると、次のようになります：</p>
+
+<pre class="cell">
+stats.boschloo_exact([[0, 2], [11, 5]]).pvalue
+stats.fisher_exact([[0, 2], [11, 5]]).pvalue
+</pre>
+
+<pre>
+np.float64(0.16661995880353167)
+np.float64(0.1372549019607843)
+</pre>
+
+<h2>自分で計算する</h2>
+
+<p>原理は簡単なので、上の2点に対処した関数を自分で書くこともできます。引数はR版のページの <code>pval()</code> と同じく、各群の感染者数 $r_1$、$r_2$ と人数 $n_1$、$n_2$ です。</p>
+
+<pre class="cell">
+import numpy as np
+from scipy import optimize, stats
+
+def exact_test(r1, r2, n1, n2, method="z-pooled"):
+    i, j = np.ogrid[:n1+1, :n2+1]
+    if method == "z-pooled":
+        d = i / n1 - j / n2
+        t = (i + j) / (n1 + n2)
+        v = t * (1 - t)
+        s = np.divide(d**2, v, out=np.zeros_like(d), where=v &gt; 0)
+    elif method == "boschloo":
+        s = np.array([[-stats.fisher_exact([[a, b], [n1-a, n2-b]]).pvalue
+                       for b in range(n2+1)] for a in range(n1+1)])
+    else:
+        raise ValueError(method)
+    extreme = s &gt;= s[r1, r2] - 1e-7 * abs(s[r1, r2])
+
+    def p(theta):
+        q = stats.binom.pmf(i, n1, theta) * stats.binom.pmf(j, n2, theta)
+        return q[extreme].sum()
+
+    grid = np.linspace(0, 1, 1001)
+    k = np.argmax([p(x) for x in grid])
+    res = optimize.minimize_scalar(lambda x: -p(x), method="bounded",
+                                   bounds=(grid[max(k-1, 0)], grid[min(k+1, 1000)]))
+    return float(min(max(p(grid[k]), -res.fun), 1))
+</pre>
+
+<p><code>s</code> がそれぞれの表の「極端さ」、<code>extreme</code> が与えられた表と同じかそれより極端な表です。両群に共通の感染率 <code>theta</code> を動かして、それらの表が得られる確率 <code>p(theta)</code> の最大値を求めています。</p>
+
+<pre class="cell">
+exact_test(7, 12, 15, 15)
+exact_test(7, 12, 15, 15, "boschloo")
+exact_test(0, 2, 11, 7, "boschloo")
+</pre>
+
+<pre>
+0.06821830932319195
+0.06821830932319195
+0.08049607890116806
+</pre>
+
+<p>最初の2つは、Rの <code>exact.test()</code> の0.06822と一致します。最後のものは、先ほどの <code>boschloo_exact()</code> の0.1666とはかなり違い、Fisherの検定の0.1373より小さくなりました。</p>
+
+<aside>
+<p>BarnardのCSM法はSciPyにはありません。RのExactパッケージを<a href="rpy2.html">rpy2</a>でPythonから呼び出すのが簡単です。</p>
+</aside>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2026-12-29 21:50:40 JST</time></p>
+</footer>
+</body>
+</html>

@@ -67,6 +67,7 @@ td, th { padding: 0.2em 0.7em }
 <p>とりあえず各群の感染率を95%信頼区間のエラーバー付きで描いてみます：</p>
 
 <pre class="cell">
+X = matrix(c(7, 8, 12, 3), 2, 2, byrow=TRUE)
 ci = apply(X, 1, function(x) { r = binom.test(x[1],x[1]+x[2]); c(r$estimate, r$conf.int) })
 plot(1:2, ci[1,], xlim=c(0.5,2.5), ylim=range(ci[2:3,]), pch=16, xaxt="n", xlab="", ylab="Infected")
 arrows(1:2, ci[2,], 1:2, ci[3,], angle=90, code=3, length=0.05)
@@ -78,7 +79,6 @@ axis(1, at=1:2, labels=c("Vaccine", "Placebo"))
 <p>この実験がもし「19人が感染したら実験を終了する」というものであったなら、行の和だけでなく列の和も固定されますので、Fisherの検定でいいことになります。</p>
 
 <pre class="cell">
-X = matrix(c(7, 8, 12, 3), 2, 2, byrow=TRUE)
 fisher.test(X)
 </pre>
 
@@ -161,25 +161,74 @@ pval(7, 12, 15, 15, 19/30)
 </pre>
 
 <pre>
-0.06719302
+[1] 0.06719302
 </pre>
 
 <p>さきほどと同様に $\theta$ を動かしてみましょう（次の図の黒丸）：</p>
 
 <figure><img src="img/230630b.svg" alt=""></figure>
 
-<div class="note">
+<aside>
 <p>コードの <code>- 1e-10</code>（適当な小さい値）を最初忘れて、値が微妙に違い、そもそも図が左右対称にならず（図の白丸）、悩みました。Pythonにも <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.barnard_exact.html">scipy.stats.barnard_exact</a> があるのでソースを見てみたら、やっぱり対策してなかったので、<a href="https://github.com/scipy/scipy/issues/18798">issue</a>を出しておきました。</p>
-</div>
+<p>[2026-12-29 追記] SciPy 1.18.1でもまだ直っていません。<code>barnard_exact()</code> は行ではなく列を群とみなすので、上の例は転置して与えます：</p>
+<pre class="cell">
+from scipy import stats
 
-<p>最大値は 0.06820588 ほどです（単純平均は $p=0.04629919$）。Fisherの検定と比べて、$p$ 値は最大値でも半分くらいに減りました。</p>
+stats.barnard_exact([[7, 12], [8, 3]]).pvalue
+</pre>
+<pre>
+np.float64(0.06815343273153582)
+</pre>
+<p>これは図の白丸の最大値に当たり、正しい値 0.06821831 よりわずかに小さくなっています。修正のための<a href="https://github.com/scipy/scipy/pull/26813">プルリクエスト</a>が出ていますが、まだマージされていません。</p>
+</aside>
 
-<p>これがBarnardの方法の概要です。Barnardは上の距離 <code>dst()</code> を求める方法としてより複雑なCSMという方法を提唱しています（しかし、Fisherに反論されてBarnardは自身の方法を引っ込めます）。BoschlooはFisherの検定の $p$ 値を距離として使う提案をしました（$p$ 値が小さいほど距離が大きい）。これらの方法はPeter CalhounによってRのExactパッケージにまとめられています。インストールは次のようにします：</p>
+<p>最大値は 0.06820588 ほどです（単純平均は $p=0.04629919$）。これは $\theta$ を1/90刻みで動かしたときの値で、もっと細かく動かすと最大値は 0.06821831 ほどになります。Fisherの検定と比べて、$p$ 値は最大値でも半分くらいに減りました。</p>
+
+<p>これがBarnardの方法の概要です。まとめると、(1) 起こり得るすべての表を「極端さ」の順に並べ、(2) 与えられた表と同じかそれより極端な表の確率を合計し、(3) それを $\theta$ について最大化して $p$ 値とします。いろいろな方法の違いは、(1) の並べ方だけです。</p>
+
+<h2>表の並べ方：Z-pooled、CSM、Boschloo</h2>
+
+<p>[2026-12-29 追記] この項は最初私が端折って1段落で済ませてしまった部分をClaude Opus 5.6に詳細化してもらったものです。</p>
+
+<p><b>Z-pooled</b>は、上の <code>dst()</code> で並べる方法です。<code>dst()</code> は、2群の比率の差の検定（合併した比率を使うもの）の $z$ の2乗、つまり補正なしの $\chi^2$ 統計量に比例します。SciPyの <code>barnard_exact()</code> やExactパッケージのデフォルトはこれで、今日「Barnard検定」といえばこれを指すことがよくあります。</p>
+
+<p><b>CSM</b>は、Barnardが1947年の<a href="https://doi.org/10.1093/biomet/34.1-2.123">論文</a>で提唱した、より複雑な並べ方です。名前は次の3つの条件の頭文字です。</p>
+
+<ul>
+  <li>Convexity（凸性）：ある表を「極端」とみなすなら、それより両群の差が開いた表（一方の群の度数だけを差の開く向きに動かした表）も「極端」とみなす。</li>
+  <li>Symmetry（対称性）：「感染」と「非感染」を入れ替えた表、つまり $(r_1, r_2)$ と $(n_1 - r_1, n_2 - r_2)$ は同じ極端さとみなす。</li>
+  <li>Maximum（最大）：$\theta$ について最大化した確率を使って順番を決める（ExactのヘルプではMinimizationとなっています）。</li>
+</ul>
+
+<p>距離の式はありません。最も極端な表 $(0, n_2)$、$(n_1, 0)$ から始めて、凸性を満たす候補の中から、加えたときの確率の合計（の $\theta$ についての最大値）が最も小さくて済む表を、対称な相手といっしょに1組ずつ加えていきます。与えられた表が加わった時点での合計の最大値が $p$ 値です。1組加えるごとに候補すべてについて最大化が必要なので、計算量が多くなります。なお、BarnardはFisherに反論されて、1949年に自身の方法を引っ込めています。</p>
+
+<p><b>Boschloo</b>検定（1970年）は、Fisherの検定の $p$ 値で並べる方法です（$p$ 値が小さいほど極端）。Barnardの枠組みのまま、<code>dst()</code> を次のように置き換えたものにあたります：</p>
+
+<pre class="cell">
+dst = function(r1, r2, n1, n2) {
+    X = matrix(c(r1, n1 - r1, r2, n2 - r2), 2, 2, byrow=TRUE)
+    -fisher.test(X)$p.value
+}
+
+max(sapply(0:90/90, function(x) pval(7, 12, 15, 15, x)))
+</pre>
+
+<pre>
+[1] 0.06820588
+</pre>
+
+<p>Fisherの $p$ 値をそのまま答えにするのではなく、並べ方だけに使い、確率は改めて計算しているところがポイントです。Fisherの検定では、感染者の合計がいくつであっても、$p$ 値が $p_0$ 以下になる確率は $p_0$ 以下です。したがって合計を固定しなくても $p_0$ 以下で、Boschloo検定の $p$ 値がFisherの検定の $p$ 値を上回ることはありません。この例でも0.1281が0.0682になりました。ちなみに、この例ではZ-pooledと同じ値ですが、いつもそうなるわけではありません。</p>
+
+<h2>Exactパッケージ</h2>
+
+<p>これらの方法はPeter CalhounによってRのExactパッケージにまとめられています。インストールは次のようにします：</p>
 
 <pre class="cell">
 install.packages('Exact')
-install.packages('ExactData', repos='https://pcalhoun1.github.io/drat/', type='source')  
+install.packages('ExactData', repos='https://pcalhoun1.github.io/drat/', type='source')
 </pre>
+
+<p>ExactDataは約85MBあります。後述のCSM法をデフォルトの設定で使うときに必要ですが、それ以外の方法はExactだけで使えます（<code>library(Exact)</code> のときにExactDataを入れるようにというメッセージが出ますが、かまいません）。</p>
 
 <p>使い方は次のようにします。デフォルトは上に述べた方法と原理的に同じはずです：</p>
 
@@ -200,13 +249,144 @@ difference in proportion
               -0.3333333 
 </pre>
 
-<p>BarnardのCSM法は <code>exact.test(X, method="csm")</code> ですが、$p$ 値は0.083になります。</p>
+<p>Boschloo検定は <code>exact.test(X, method="boschloo")</code> です。この例では $p$ 値は同じ0.06822になります。</p>
+
+<p>BarnardのCSM法は <code>exact.test(X, method="csm")</code> ですが、$p$ 値は0.083になります。この例ではCSMの $p$ 値が最も大きくなりましたが、次に見るように、平均的にはCSMが最も強力です。</p>
+
+<h2>どれを使えばよいか</h2>
+
+<p>[2026-12-29 追記] この項はClaude Opus 5.6に追記してもらった。</p>
+
+<p>有意水準5%で検定したときの、実際の第1種の過誤の確率の最大値（<code>size</code>）と、$\theta_1$、$\theta_2$ をそれぞれ0.01から0.99まで動かしたときの検出力の単純平均（<code>power</code>）を比べてみます：</p>
+
+<pre class="cell">
+compare = function(n1, n2, alpha=0.05) {
+    reject = list(Fisher = outer(0:n1, 0:n2, Vectorize(function(i, j)
+        fisher.test(rbind(c(i, n1-i), c(j, n2-j)))$p.value &lt;= alpha)))
+    for (m in c("z-pooled", "boschloo", "csm"))
+        reject[[m]] = exact.reject.region(n1, n2, "two.sided", alpha, method=m) == 1
+    power = function(R, t1, t2) sum(outer(dbinom(0:n1, n1, t1), dbinom(0:n2, n2, t2))[R])
+    t = 1:99 / 100
+    sapply(reject, function(R) c(
+        size = max(sapply(t, function(x) power(R, x, x))),
+        power = mean(outer(t, t, Vectorize(function(x, y) power(R, x, y))))))
+}
+
+round(compare(15, 15), 3)
+round(compare(10, 50), 3)
+</pre>
+
+<pre>
+      Fisher z-pooled boschloo   csm
+size   0.018    0.043    0.043 0.047
+power  0.393    0.471    0.471 0.471
+      Fisher z-pooled boschloo   csm
+size   0.033    0.032    0.050 0.049
+power  0.472    0.462    0.508 0.516
+</pre>
+
+<p>15人ずつの場合は、Fisherの検定だけが保守的すぎて、ほかの3つはほとんど差がありません。10人と50人の場合は、Z-pooledの検出力がFisherの検定より低くなり、BoschlooとCSMが優ります。ただし、人数の組み合わせによってはZ-pooledがBoschlooを少し上回ることもあります（10人と20人など）。</p>
+
+<p>そこで、使い分けの目安は次のようになるでしょう。</p>
+
+<ul>
+  <li>周辺和が両方とも決まっている実験（紅茶の実験など）では、Fisherの検定を使います。</li>
+  <li>各群の人数だけが決まっている場合は、Boschloo検定が無難です。Fisherの検定より必ず同等以上に強力で、人数が偏っていても大きく損をしません。RでもPythonでも簡単に使えます（ただし <code>scipy.stats.boschloo_exact()</code> の両側 $p$ 値は片側 $p$ 値の2倍なので、Fisherの検定の両側 $p$ 値より大きくなることがあります。<a href="../python/barnard-boschloo.html">Python版</a>参照）。</li>
+  <li>両群の人数がほぼ同じなら、Z-pooledでもほとんど変わりません。$\chi^2$ 検定の正確版と考えればわかりやすいという利点があります。</li>
+  <li>CSMは平均的に最も強力で、Exactの作者も、計算できるならこれを勧めています。ただ、計算が重く、並べ方を直感的に説明しにくいのが難点です。</li>
+</ul>
+
+<p>いずれにしても、どの方法を使うかはデータを見る前に決めておくべきです。いろいろ試して最も小さい $p$ 値を選べば、第1種の過誤の確率が増えてしまいます。</p>
+
+<h2>ベイズではどう考えるか</h2>
+
+<p>[2026-12-29 追記] 以下はClaude Opus 5.6による。</p>
+
+<p>上で見たように、頻度論では「起こり得たほかの表」の確率も足し合わせるので、何が固定されていたかによって検定の方法が分かれます。ベイズ統計学では、実際に得られた表の尤度と事前分布だけを使います。</p>
+
+<p>各群の人数を固定した場合、尤度は $\theta_1^7 (1-\theta_1)^8 \cdot \theta_2^{12} (1-\theta_2)^3$ に比例します。総数 $n$ だけを固定した場合は、これに「各群に何人ずつ入るか」の確率が掛かるだけなので、それが $\theta_1$、$\theta_2$ と無関係なら、結論は同じです。それまでに得られたデータだけを見て止める時期を決めた場合も同様です。</p>
+
+<p>$\theta_1$、$\theta_2$ の事前分布を独立な一様分布 $\mathrm{Beta}(1, 1)$ とすると、事後分布は独立な $\mathrm{Beta}(8, 9)$、$\mathrm{Beta}(13, 4)$ になります。ワクチン群のほうが感染率が低い確率 $P(\theta_1 &lt; \theta_2)$ は、数値積分で求められます：</p>
+
+<pre class="cell">
+prob = function(a1, b1, a2, b2) {
+    integrate(function(x) dbeta(x, a2, b2) * pbeta(x, a1, b1), 0, 1)$value
+}
+
+prob(8, 9, 13, 4)
+</pre>
+
+<pre>
+[1] 0.9670536
+</pre>
+
+<p>感染率の差 $\theta_2 - \theta_1$ は、事後分布から乱数を発生させて調べるのが簡単です：</p>
+
+<pre class="cell">
+set.seed(1)
+d = rbeta(1e6, 13, 4) - rbeta(1e6, 8, 9)
+mean(d)
+quantile(d, c(0.025, 0.975))
+</pre>
+
+<pre>
+[1] 0.2939437
+      2.5%      97.5% 
+-0.0209295  0.5825263 
+</pre>
+
+<p>差の平均は約0.29、95%信用区間は約 $[-0.02, 0.58]$ です。</p>
+
+<h3>残る任意性</h3>
+
+<p>検定の選び方の問題はなくなりますが、代わりに次のような選択が残ります。</p>
+
+<p>まず事前分布です。Jeffreysの事前分布 $\mathrm{Beta}(1/2, 1/2)$ なら、<code>prob(7.5, 8.5, 12.5, 3.5)</code> で0.972になります。</p>
+
+<p>次に問いの立て方です。「どちらが大きいか」ではなく「$\theta_1 = \theta_2$ か」を問うなら、「等しい」（共通の $\theta$ が一様分布）と「異なる」（$\theta_1$、$\theta_2$ が独立な一様分布）の2つのモデルで、データの得られる確率の比（ベイズ因子）を求めます：</p>
+
+<pre class="cell">
+beta(8, 9) * beta(13, 4) / beta(20, 12)
+</pre>
+
+<pre>
+[1] 2.259288
+</pre>
+
+<p>「異なる」が約2.3倍支持されますが、証拠としては弱いものです。両モデルの事前確率を半々とすれば、「等しい」の事後確率は $1/(1+2.26) \approx 0.31$ です。0.967とはずいぶん印象が違いますが、問いが違うので矛盾ではありません。</p>
+
+<h3>周辺和が両方とも決まっている場合</h3>
+
+<p>ベイズでも、データの生成のしかたまで無視できるわけではありません。紅茶の実験では $a$ も $b$ も最初から決まっていて、変わり得るのは $k$ だけですから、2つの確率 $\theta_1$、$\theta_2$ を別々に推定することはできません。例えば、判別能力をオッズ比 $\psi$ で表すモデル $P(k) \propto {}_aC_k \cdot {}_{n-a}C_{b-k} \, \psi^k$（Fisherの非心超幾何分布）を考え、$\psi$ に事前分布を置くことになります。$\psi = 1$ なら上の超幾何分布です。</p>
+
+<p>「19人が感染したら実験を終了する」という場合は、もう少し注意が必要です。</p>
+
+<ul>
+  <li>1人ずつ順に感染の有無を確定させ、感染者が19人になったところで止めたのなら、各群の人数は前もって決まりません。尤度は最初に述べたものと同じ形なので、止め方は結論に影響しません。</li>
+  <li>各群15人を同時に観察し、19人目の感染で止めたのなら、残りの11人は「感染しない人」ではなく「まだ感染していない人」です。感染者の合計19人は最初から決まっていたので、表だけからわかるのは両群の感染しやすさの比だけです。感染のしやすさ（ハザード）の比が時間によらず一定なら、$k$ の分布はWalleniusの非心超幾何分布になり、紅茶のモデルとは少し違います。比が1ならどちらも同じ超幾何分布です。</li>
+</ul>
+
+<h3>Fisherの検定との関係</h3>
+
+<p>事前分布をワクチン群で $\mathrm{Beta}(1, 0)$、プラセボ群で $\mathrm{Beta}(0, 1)$ としてみましょう。どちらも積分が発散する（improperな）分布で、ワクチン群の感染率は1、プラセボ群の感染率は0に寄っています。つまり、データとは逆向きの結論に有利な事前分布です。事後分布は $\mathrm{Beta}(8, 8)$、$\mathrm{Beta}(12, 4)$ になり、$P(\theta_1 \geq \theta_2)$ はFisherの検定の片側 $p$ 値と一致します：</p>
+
+<pre class="cell">
+1 - prob(8, 8, 12, 4)
+fisher.test(X, alternative="less")$p.value
+</pre>
+
+<pre>
+[1] 0.06406797
+[1] 0.06406797
+</pre>
+
+<p>2×2の表の事後確率とFisherの検定の $p$ 値の関係は、<a href="https://doi.org/10.1111/j.2517-6161.1969.tb00786.x">Altham (1969)</a> が導いています。Fisherの検定が保守的（$p$ 値が大きめ）であることの、ベイズ側からの一つの説明とも読めます。ちなみに、一様事前分布での $P(\theta_1 \geq \theta_2) = 0.033$ は、Barnard検定の片側 $p$ 値 <code>exact.test(X, alternative="less")</code> の0.034に近い値です。</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2023-07-02 17:36:32 JST</time></p>
+<p>Last modified: <time>2026-12-29 21:57:16 JST</time></p>
 </footer>
 </body>
 </html>

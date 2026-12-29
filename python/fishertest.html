@@ -140,6 +140,51 @@ print(float(p))  # 0.04304007443998108
 
 <hr>
 
+<p>上記は2x2に限りましたが、一般の場合は次のようにすれば最後の割り算以外は整数演算だけでできます。</p>
+
+<pre class="cell">
+from math import factorial, prod
+
+def fisher_exact(table):
+    r = tuple(map(sum, table))
+    c = tuple(map(sum, zip(*table)))
+
+    def rows(n, caps):
+        if len(caps) == 1:
+            if 0 <= n <= caps[0]:
+                yield (n,)
+        else:
+            lo = max(0, n - sum(caps[1:]))
+            hi = min(n, caps[0])
+            for k in range(lo, hi + 1):
+                for rest in rows(n-k, caps[1:]):
+                    yield (k,) + rest
+
+    def tables(r, c):
+        if len(r) == 1:
+            yield (c,)
+        else:
+            for row in rows(r[0], c):
+                rest = tuple(a-b for a, b in zip(c, row))
+                for t in tables(r[1:], rest):
+                    yield (row,) + t
+
+    def weight(t):
+        return prod(factorial(sum(row)) //
+                    prod(map(factorial, row)) for row in t)
+
+    w_obs = weight(table)
+    numerator = sum(w for t in tables(r, c)
+                    if (w := weight(t)) <= w_obs)
+    denominator = factorial(sum(c)) // prod(map(factorial, c))
+    return numerator / denominator
+
+fisher_exact([[82, 83], [177, 260]])) #==> 0.04304007443998108
+fisher_exact([[4,12,14],[11,10,9],[15,8,7]]) #==> 0.042406953234643475
+</pre>
+
+<hr>
+
 <p>Fisherの検定がいいか、単純なカイ2乗検定がいいか（その場合、連続性の補正はするべきか）といった議論は<a href="../stat/fisher-chisq.html">いろいろあります</a>。カイ2乗検定はPythonでは次のようにして行います（補正なしの場合）：</p>
 
 <pre class="cell">
@@ -156,7 +201,7 @@ Chi2ContingencyResult(statistic=np.float64(1.6666666666666665), pvalue=np.float6
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-29 17:21:47 JST</time></p>
+<p>Last modified: <time>2026-12-29 20:15:29 JST</time></p>
 </footer>
 </body>
 </html>

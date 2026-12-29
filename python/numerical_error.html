@@ -169,7 +169,7 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
 <p>こういう配慮は数値計算の常識、と思っていたのですが、よく調べてみると、配慮不足のパッケージがいろいろ見つかりました。</p>
 
 <ul>
-  <li>2023年に報告: <a href="https://github.com/scipy/scipy/issues/18798">ENH: numerical inaccuracy in scipy.stats.barnard_exact</a> -- 最初BUGと報告したのですがENHにされて無視されてしまっています。最近少し動きがあったようですので修正されるか？ 具体的には、プルリクエスト <a href="https://github.com/scipy/scipy/pull/26813">BUG: stats: count numerically tied outcomes in exact tests</a> で barnard_exact と poisson_means_test が修正されています。</li>
+  <li>2023年に報告: <a href="https://github.com/scipy/scipy/issues/18798">ENH: numerical inaccuracy in scipy.stats.barnard_exact</a> -- 最初BUGと報告したのですがENHにされて無視されてしまっています。最近少し動きがあったようですので修正されるか？ 具体的には、プルリクエスト <a href="https://github.com/scipy/scipy/pull/26813">BUG: stats: count numerically tied outcomes in exact tests</a> で barnard_exact と poisson_means_test の修正が提案されています（2026-12-29現在、まだマージされていません）。</li>
   <li>2026-12-14に報告: <a href="https://github.com/scipy/scipy/issues/27180">BUG: stats.multiscale_graphcorr: p-value is biased low when the data have ties, even as reps grows</a></li>
   <li>2026-12-14に報告: <a href="https://github.com/neurodata/hyppo/issues/461">perm_test: p-value is biased low when the data have ties, because tied null statistics are not counted</a></li>
   <li>2026-12-15に報告: <a href="https://github.com/scipy/scipy/issues/27200">BUG: stats.permutation_test, monte_carlo_test: p-value is 0 when the observed statistic is infinite</a></li>
@@ -240,7 +240,7 @@ print(float(p))  # 0.04304007443998108
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-29 17:07:04 JST</time></p>
+<p>Last modified: <time>2026-12-29 20:33:50 JST</time></p>
 </footer>
 </body>
 </html>
