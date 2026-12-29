@@ -111,6 +111,35 @@ fexact(np.array([[10, 15, 12, 8, 20],
 
 <hr>
 
+<p>Pythonの<a href="fractions.html">有理数</a>を使えば、Fisherの検定を数値計算の誤差なく行うことができます。</p>
+
+<pre class="cell">
+from math import comb
+from fractions import Fraction
+
+def fisher_exact(table):
+    (a, b), (c, d) = table
+    n = a + b
+    K = a + c
+    N = a + b + c + d
+
+    def pmf(k):
+        return Fraction(comb(K, k) * comb(N - K, n - k),
+                        comb(N, n))
+
+    p_obs = pmf(a)
+    ps = [pmf(k) for k in range(max(0, n + K - N),
+                                min(n, K) + 1)]
+    return sum(p for p in ps if p <= p_obs)
+
+p = fisher_exact([[82, 83], [177, 260]])
+print(float(p))  # 0.04304007443998108
+</pre>
+
+<p>Rの <code>fisher.test</code> や上記fexactパッケージでは0.052くらいになりますが0.043が正しい値です（<a href="numerical_error.html">数値計算の誤差</a>参照）。</p>
+
+<hr>
+
 <p>Fisherの検定がいいか、単純なカイ2乗検定がいいか（その場合、連続性の補正はするべきか）といった議論は<a href="../stat/fisher-chisq.html">いろいろあります</a>。カイ2乗検定はPythonでは次のようにして行います（補正なしの場合）：</p>
 
 <pre class="cell">
@@ -127,7 +156,7 @@ Chi2ContingencyResult(statistic=np.float64(1.6666666666666665), pvalue=np.float6
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-16 19:39:28 JST</time></p>
+<p>Last modified: <time>2026-12-29 17:21:47 JST</time></p>
 </footer>
 </body>
 </html>

@@ -19,6 +19,8 @@
 
 <h1>数値計算の誤差</h1>
 
+<p>[追記] 英語版 <a href="https://github.com/okumuralab/numerical-errors-in-statistics">Numerical errors in statistical computing</a> も作りました。</p>
+
 <p>表が出る確率が0.5の硬貨を10枚投げたとき、表が $r$ 枚出る確率 $q_r$ を $r = 0,1,2,\ldots,10$ について求めるには、次のようにします（<a href="binomtest.html">2項検定</a>参照）。</p>
 
 <pre class="cell">
@@ -219,11 +221,26 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
   <li>2026-12-28にChatGPTが発見・確認（開発元には未報告）：Apache Commons Statistics 1.3 の <code>FisherExactTest</code> で、<code>{{0,4},{4,7}}</code> と <code>{{2,2},{2,9}}</code> の両側 p 値はともに 705/1365（約0.516484）のはずが、前者は約0.274725になりました。<a href="https://commons.apache.org/proper/commons-statistics/commons-statistics-inference/javadocs/api-1.3/src-html/org/apache/commons/statistics/inference/FisherExactTest.html">実装</a>では対数確率を比較していますが、それでも等しいはずの確率を取りこぼしています。また、<code>{{1,2},{1,6}}</code> は約0.533333、転置した <code>{{1,1},{2,6}}</code> は1になりました（正解はともに1）。<a href="https://github.com/okumuralab/numerical-errors-in-statistics#december-2026-java">詳細・再現コード</a>。OpenJDK 21.0.13.1（Linux）で確認。</li>
 </ul>
 
+<p>逆に許容誤差が大きすぎて p 値が過大になる例も見つかりました。</p>
+
+<ul>
+  <li>2026-12-29に報告: <a href="https://github.com/boussoffara/fexact/issues/91">Fisher's exact test gives a p-value that is too large</a> — 2×2 の表 <code>[[82,83],[177,260]]</code> に対して fexact 0.2.0 と R 4.6.2 の <code>fisher.test()</code> は約0.052456を返しますが、正確な両側 p 値は約0.043040で、SciPyもこちらの値を返します。表 <code>[[60,105],[199,238]]</code> の確率は観測された表の確率より相対的に約 6.64×10<sup>−8</sup> 大きいのですが、Rの <a href="https://github.com/wch/r-source/blob/R-4-6-branch/src/library/stats/R/fisher.test.R">実装</a> の相対許容誤差 10<sup>−7</sup> ではこれを含めてしまいます。正確な値は整数と有理数を使えば簡単に確認できます。</li>
+</ul>
+
+<pre class="cell">
+from math import comb
+from fractions import Fraction
+
+w = [comb(259, k) * comb(343, 165-k) for k in range(166)]
+p = Fraction(sum(v for v in w if v &lt;= w[82]), sum(w))
+print(float(p))  # 0.04304007443998108
+</pre>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-28 15:14:29 JST</time></p>
+<p>Last modified: <time>2026-12-29 17:07:04 JST</time></p>
 </footer>
 </body>
 </html>
