@@ -31,13 +31,9 @@
 
 <h2>Pythonのsinaplotパッケージ</h2>
 
-<p>Python用に<a href="https://pypi.org/project/sinaplot/">sinaplot</a>というパッケージを作りました（<a href="https://github.com/okumuralab/sinaplot">ソース</a>）。インストール（すでにインストールしてあれば更新）は次のようにします：</p>
+<p>Python用に<a href="https://pypi.org/project/sinaplot/">sinaplot</a>というパッケージを作りました（<a href="https://github.com/okumuralab/sinaplot">GitHub</a>）。<code>pip install sinaplot</code> でインストールできます。</p>
 
-<pre class="cell">
-python3 -m pip install -U sinaplot
-</pre>
-
-<p>以下はバージョン<a href="https://pypi.org/project/sinaplot/0.2.0/">0.2.0</a>での例です。<a href="penguins.html">パーマーペンギン</a>の体重の分布を種別に描いてみましょう。ここではデータを読み込むために<a href="seaborn.html">seaborn</a>を使いますが、sinaplot自体にはseabornは不要です。</p>
+<p><a href="penguins.html">パーマーペンギン</a>の体重の分布を種別に描いてみましょう。ここではデータを読み込むために<a href="seaborn.html">seaborn</a>を使いますが、sinaplot自体にはseabornは不要です。</p>
 
 <pre class="cell">
 import matplotlib.pyplot as plt
@@ -45,8 +41,7 @@ import seaborn as sns
 from sinaplot import sinaplot
 
 penguins = sns.load_dataset("penguins")
-sinaplot(x="species", y="body_mass_g", data=penguins, random_seed=42)
-plt.show()
+sinaplot(x="species", y="body_mass_g", data=penguins)
 </pre>
 
 <figure><img src="img/sinaplot_penguins.svg" alt="Sinaplot: パーマーペンギンの体重分布"></figure>
@@ -56,10 +51,8 @@ plt.show()
 <p>乱数を使うと、たまたま点が重なったり、すき間ができたりします。そこで、縦の位置は変えずに、点どうしがなるべく重ならないように横に動かしたのが次の図です。<code>random_seed</code> は同じ図を再現するために指定したもので、省略できます。</p>
 
 <pre class="cell">
-plt.figure()
 sinaplot(x="species", y="body_mass_g", data=penguins,
          jitter_method="even", random_seed=42)
-plt.show()
 </pre>
 
 <figure><img src="img/sinaplot_penguins_even.svg" alt="Sinaplot: パーマーペンギンの体重分布（一様版）"></figure>
@@ -69,12 +62,10 @@ plt.show()
 <p>ラベル類を日本語にするには次のようにします：</p>
 
 <pre class="cell">
-plt.figure()
 ax = sinaplot(x="species", y="body_mass_g", data=penguins)
 ax.set_xlabel("")
 ax.set_ylabel("体重 (g)")
 ax.set_xticks([0, 1, 2], ["アデリー\nペンギン", "ヒゲ\nペンギン", "ジェンツー\nペンギン"])
-plt.show()
 </pre>
 
 <h2 id="horizontal">横向きに描く</h2>
@@ -82,10 +73,8 @@ plt.show()
 <p>0.2.0からは、<code>x</code> と <code>y</code> を入れ替えるだけで横向きになります。</p>
 
 <pre class="cell">
-plt.figure()
 sinaplot(x="body_mass_g", y="species", data=penguins,
          jitter_method="even", random_seed=42)
-plt.show()
 </pre>
 
 <figure><img src="img/sinaplot_penguins_horizontal.svg" alt="横軸が体重（g）、上からアデリー、ヒゲ、ジェンツーの各ペンギン"></figure>
@@ -97,12 +86,10 @@ plt.show()
 <p>同じ種の中でも体重にかなり幅があります。雄と雌とで違うのでしょうか。0.2.0からは、seabornと同じように <code>hue</code> で色分けできます。</p>
 
 <pre class="cell">
-plt.figure()
 sinaplot(x="species", y="body_mass_g", data=penguins,
          hue="sex", palette={"Male": "tab:blue", "Female": "tab:orange"},
          color="0.6", size=4, alpha=0.8, edgecolor="white", linewidth=0.3,
          jitter_method="even", random_seed=42)
-plt.show()
 </pre>
 
 <figure><img src="img/sinaplot_penguins_sex.svg" alt="種別の体重分布。青が雄、オレンジが雌。どの種でも雄のほうが重い傾向がある"></figure>
@@ -114,6 +101,25 @@ plt.show()
 <p><code>palette</code> には上のような辞書のほか、色のリストやMatplotlibのカラーマップ名（例えば <code>"Set1"</code>）も使えます。<code>color="0.6"</code> はバイオリンを灰色にするためです。</p>
 
 <p>点の大きさはseabornの <code>stripplot</code> や <code>swarmplot</code> と同じように <code>size</code> で指定できます。従来の <code>point_size</code> はMatplotlibの <code>scatter</code> の <code>s</code> と同じくポイントの2乗を単位としますので、<code>size=4</code> は <code>point_size=16</code> と同じです。<code>alpha</code> は点の不透明度、<code>edgecolor</code> と <code>linewidth</code> は点の縁の色と太さです。</p>
+
+<p>0.3.0からは、何も指定しなければ点を縁なしの円板で描きます。従来の縁を含めた大きさとほぼ同じになるように、<code>point_size</code> のデフォルトを10から17に変えました。また、<code>alpha</code> を指定するとバイオリンもいっしょに薄くなります。例えば <code>alpha=0.5</code> とすると、点の不透明度は0.5、バイオリンの不透明度は0.3の半分の0.15になります。点だけを薄くするには <code>scatter_kws={"alpha": 0.5}</code> とします。</p>
+
+<h2 id="mean">平均値と信頼区間を描き込む</h2>
+
+<p><a href="https://pypi.org/project/sinaplot/0.3.0/">0.3.0</a>からは、<code>mean=True</code> とすれば、平均値とその95%信頼区間を描き込むことができます。</p>
+
+<pre class="cell">
+sinaplot(x="species", y="body_mass_g", data=penguins,
+         jitter_method="even", random_seed=42, mean=True)
+</pre>
+
+<figure><img src="img/sinaplot_penguins_mean.svg" alt="種別の平均体重と95%信頼区間。アデリーとヒゲはともに約3.7kg、ジェンツーは約5.1kg"></figure>
+
+<p>「王」の字の真ん中の横棒が平均値、上下の横棒が95%信頼区間の上限と下限です。例えばアデリーペンギン151羽の体重は2850gから4775gまでばらついていますが、平均値は約3701gで、母平均の95%信頼区間は約3627gから3774gまでです。</p>
+
+<p>信頼区間は <i>t</i> 分布を使って求めています。例えば99%信頼区間にするには <code>ci=0.99</code> を追加します。平均値だけを描くには <code>mean=True, ci=None</code> とします。</p>
+
+<p><code>mean=True</code> のときは、平均値と信頼区間が見やすいように、デフォルトで <code>alpha=0.5</code> になります。<code>hue="sex"</code> で色分けした場合も、平均値と信頼区間は雌雄を合わせて種ごとに求めます。</p>
 
 <h2>ほかの方法</h2>
 
@@ -142,7 +148,7 @@ p.show()
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-22 18:22:27 JST</time></p>
+<p>Last modified: <time>2026-12-29 15:23:55 JST</time></p>
 </footer>
 </body>
 </html>
