@@ -236,11 +236,13 @@ p = Fraction(sum(v for v in w if v &lt;= w[82]), sum(w))
 print(float(p))  # 0.04304007443998108
 </pre>
 
+<p>R の <a href="https://cran.r-project.org/package=Exact">Exact</a> パッケージにも微妙なバグがありました。例えば <code>exact.test(rbind(c(3, 1), c(2, 0)), to.plot=FALSE)$p.value</code> が正しくは0.5681なのに0.7834と出力されます。2026-12-30にメールで報告。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-29 20:33:50 JST</time></p>
+<p>Last modified: <time>2026-12-30 09:21:32 JST</time></p>
 </footer>
 </body>
 </html>

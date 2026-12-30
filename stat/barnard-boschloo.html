@@ -253,6 +253,17 @@ difference in proportion
 
 <p>BarnardのCSM法は <code>exact.test(X, method="csm")</code> ですが、$p$ 値は0.083になります。この例ではCSMの $p$ 値が最も大きくなりましたが、次に見るように、平均的にはCSMが最も強力です。</p>
 
+<aside>
+<p>[2026-12-30 追記] Exact 3.3の <code>exact.test()</code> には、両側検定の $p$ 値が大きめに出ることがある不具合が見つかりました。例えば4人中3人と2人中2人を比べると、次のようになりますが、正しくは0.5681192です。</p>
+<pre class="cell">
+exact.test(rbind(c(3, 1), c(2, 0)), to.plot=FALSE)$p.value
+</pre>
+<pre>
+[1] 0.7833956
+</pre>
+<p>原因は丸め誤差ではなく、計算を省くための条件が不十分で、極端でない表まで数えてしまうことです。CSM以外の方法で起こり得ますが、調べた範囲では、$p$ 値が目に見えて変わるのは正しい $p$ 値が0.4を超える場合だけで、このページの結果には影響ありません。2026-12-30に作者に報告しました。</p>
+</aside>
+
 <h2>どれを使えばよいか</h2>
 
 <p>[2026-12-29 追記] この項はClaude Opus 5.6に追記してもらった。</p>
@@ -386,7 +397,7 @@ fisher.test(X, alternative="less")$p.value
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-29 21:57:16 JST</time></p>
+<p>Last modified: <time>2026-12-30 09:16:21 JST</time></p>
 </footer>
 </body>
 </html>
