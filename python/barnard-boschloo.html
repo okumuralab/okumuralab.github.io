@@ -73,49 +73,76 @@ np.float64(0.1372549019607843)
 
 <h2>自分で計算する</h2>
 
-<p>原理は簡単なので、上の2点に対処した関数を自分で書くこともできます。引数はR版のページの <code>pval()</code> と同じく、各群の感染者数 $r_1$、$r_2$ と人数 $n_1$、$n_2$ です。</p>
+<p>原理は簡単なので、上の2点に対処した関数を自分で書くこともできます。引数はR版のページの <code>pval()</code> と同じく、各群の感染者数 $r_1$、$r_2$ と人数 $n_1$、$n_2$ です。どの表が「与えられた表と同じかそれより極端」かの判定は、整数と分数（<code>fractions.Fraction</code>）だけで行うので、丸め誤差がなく、許容誤差を決める必要もありません。</p>
 
 <pre class="cell">
+from fractions import Fraction
+from math import comb
 import numpy as np
 from scipy import optimize, stats
 
-def exact_test(r1, r2, n1, n2, method="z-pooled"):
-    i, j = np.ogrid[:n1+1, :n2+1]
-    if method == "z-pooled":
-        d = i / n1 - j / n2
-        t = (i + j) / (n1 + n2)
-        v = t * (1 - t)
-        s = np.divide(d**2, v, out=np.zeros_like(d), where=v &gt; 0)
-    elif method == "boschloo":
-        s = np.array([[-stats.fisher_exact([[a, b], [n1-a, n2-b]]).pvalue
-                       for b in range(n2+1)] for a in range(n1+1)])
-    else:
-        raise ValueError(method)
-    extreme = s &gt;= s[r1, r2] - 1e-7 * abs(s[r1, r2])
+def z_pooled(r1, r2, n1, n2):
+    s, n = r1 + r2, n1 + n2
+    if s == 0 or s == n:
+        return Fraction(0)
+    return Fraction((r1 * n2 - r2 * n1)**2, s * (n - s))
+
+def boschloo(r1, r2, n1, n2):
+    s = r1 + r2
+    c = [comb(n1, k) * comb(n2, s - k) for k in range(max(0, s - n2), min(n1, s) + 1)]
+    c0 = comb(n1, r1) * comb(n2, r2)
+    return -Fraction(sum(x for x in c if x &lt;= c0), comb(n1 + n2, s))
+
+def exact_test(r1, r2, n1, n2, stat=z_pooled):
+    n = n1 + n2
+    t0 = stat(r1, r2, n1, n2)
+    count = [0] * (n + 1)
+    for i in range(n1 + 1):
+        for j in range(n2 + 1):
+            if stat(i, j, n1, n2) &gt;= t0:
+                count[i + j] += comb(n1, i) * comb(n2, j)
+    s = np.arange(n + 1)
+    w = np.array([count[k] / comb(n, k) for k in range(n + 1)])
 
     def p(theta):
-        q = stats.binom.pmf(i, n1, theta) * stats.binom.pmf(j, n2, theta)
-        return q[extreme].sum()
+        return np.sum(w * stats.binom.pmf(s, n, theta))
 
-    grid = np.linspace(0, 1, 1001)
-    k = np.argmax([p(x) for x in grid])
-    res = optimize.minimize_scalar(lambda x: -p(x), method="bounded",
-                                   bounds=(grid[max(k-1, 0)], grid[min(k+1, 1000)]))
-    return float(min(max(p(grid[k]), -res.fun), 1))
+    x = np.linspace(0, 1, 1001)
+    y = np.array([p(t) for t in x])
+    pmax = y.max()
+    for k in range(1, 1000):
+        if y[k-1] &lt;= y[k] &gt;= y[k+1]:
+            res = optimize.minimize_scalar(lambda t: -p(t), bounds=(x[k-1], x[k+1]),
+                                           method="bounded")
+            pmax = max(pmax, -res.fun)
+    return float(min(pmax, 1))
 </pre>
 
-<p><code>s</code> がそれぞれの表の「極端さ」、<code>extreme</code> が与えられた表と同じかそれより極端な表です。両群に共通の感染率 <code>theta</code> を動かして、それらの表が得られる確率 <code>p(theta)</code> の最大値を求めています。</p>
+<p><code>z_pooled()</code> と <code>boschloo()</code> は、表の「極端さ」を分数で返します。</p>
+
+<ul>
+  <li><code>z_pooled()</code> は、$z^2$ から表によらない係数を除いた $(r_1 n_2 - r_2 n_1)^2 / (s(n - s))$ です。ここで $s = r_1 + r_2$、$n = n_1 + n_2$ です。</li>
+  <li><code>boschloo()</code> は、Fisherの検定の両側 $p$ 値にマイナスを付けたものです。確率の大小も整数の比較になるので、<a href="numerical_error.html">数値計算の誤差</a>に書いた、<code>fisher.test()</code> の許容誤差が大きすぎる問題も起こりません。</li>
+</ul>
+
+<p>両群に共通の感染率を $\theta$ とすると、感染者の合計が $s$ になる確率は2項分布 ${}_nC_s \theta^s (1-\theta)^{n-s}$ です。合計が $s$ のとき極端な表になる条件付き確率 $w_s$ は $\theta$ によらず、整数の比 <code>count[s] / comb(n, s)</code> になります。したがって、極端な表が得られる確率は</p>
+
+\[ p(\theta) = \sum_{s=0}^n w_s \cdot {}_nC_s \theta^s (1-\theta)^{n-s} \]
+
+<p>です。この最大値が求める $p$ 値です。</p>
+
+<p>厳密なのは $w_s$ を整数の比で表すところまでで、$p(\theta)$ の計算と $\theta$ についての最大化は通常の浮動小数点数で行っています。ただ、ここでの誤差は、結果の最後の数桁に影響するだけです。極端な表を数え落としたり余分に数えたりして $p$ 値が大きく変わることはありません。</p>
 
 <pre class="cell">
 exact_test(7, 12, 15, 15)
-exact_test(7, 12, 15, 15, "boschloo")
-exact_test(0, 2, 11, 7, "boschloo")
+exact_test(7, 12, 15, 15, boschloo)
+exact_test(0, 2, 11, 7, boschloo)
 </pre>
 
 <pre>
-0.06821830932319195
-0.06821830932319195
-0.08049607890116806
+0.06821830932319185
+0.06821830932319185
+0.08049607890116811
 </pre>
 
 <p>最初の2つは、Rの <code>exact.test()</code> の0.06822と一致します。最後のものは、先ほどの <code>boschloo_exact()</code> の0.1666とはかなり違い、Fisherの検定の0.1373より小さくなりました。</p>
@@ -128,7 +155,7 @@ exact_test(0, 2, 11, 7, "boschloo")
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-29 21:50:40 JST</time></p>
+<p>Last modified: <time>2026-12-30 08:25:57 JST</time></p>
 </footer>
 </body>
 </html>
