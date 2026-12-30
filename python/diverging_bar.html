@@ -27,70 +27,95 @@
 
 <p>この “diverging stacked bar chart” は、直訳すれば「発散型積み上げ棒グラフ」となりますが、“stacked bar chart” は日本では「<a href="obi.html">帯グラフ</a>」と呼ぶのが一般的ですし、両側に伸びるという意味の “diverging” を「発散型」と訳してもわかりにくいので、ここでは「中央揃え帯グラフ」と呼んでみました。特に中央が「どちらでもない」を表すLikert尺度の可視化に向いています。</p>
 
+<p>pandasの <code>plot.barh()</code> で <code>stacked=True</code> とすると普通の帯グラフになりますが、さらに <code>left=</code> で各行の左端の位置を与えると、中央揃えになります。</p>
+
 <pre class="cell">
-import numpy as np
 import pandas as pd
-from collections import Counter
 import matplotlib.pyplot as plt
-from matplotlib.ticker import MaxNLocator
 
-# データの例
-x = [3]*200 + [4]*600 + [5]*200
-y = [1]*50 + [2]*100 + [3]*150 + [4]*290 + [5]*410
+# データの例（各段階の人数）
+df = pd.DataFrame([[0, 0, 200, 600, 200],
+                   [50, 100, 150, 290, 410]],
+                  index=["x", "y"], columns=[1, 2, 3, 4, 5])
 
-df = pd.DataFrame([Counter(x), Counter(y)], index=["x", "y"])
-df = df.fillna(0).astype(int)
-df = df.reindex(columns=range(min(x+y), max(x+y)+1), fill_value=0)
-df = df[::-1] 
-
-n = len(df.columns)
-
-def get_offset(row):
-    mid_idx = n // 2
-    if n % 2 == 1:
-        return -(row.iloc[:mid_idx].sum() + row.iloc[mid_idx] / 2)
-    else:
-        return -row.iloc[:mid_idx].sum()
-
-offsets = df.apply(get_offset, axis=1)
-
-fig, ax = plt.subplots(figsize=(6.4, 2))
-cmap = plt.get_cmap("coolwarm_r")
-colors = cmap(np.linspace(0, 1, n))
-y_pos = np.arange(len(df.index))
-
-for i, col in enumerate(df.columns):
-    widths = df[col]
-    lefts = offsets + df.iloc[:, :i].sum(axis=1)
-    ax.barh(y_pos, widths, left=lefts, color=colors[i], edgecolor="black", label=col)
-
-ax.set_yticks(y_pos)
-ax.set_yticklabels(df.index)
-ax.axvline(0, color='gray', linewidth=1, zorder=-1)
-ax.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
-
-min_x = offsets.min()
-max_x = (offsets + df.sum(axis=1)).max()
-ax.set_xlim(1.05 * min_x - 0.05 * max_x, 1.05 * max_x - 0.05 * min_x)
-
-# 目盛を整数に限る
-ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-
-# 見やすい位置に移動
+n = df.shape[1]  # 段階の数
+left = -(df.iloc[:, :n//2].sum(axis=1) + df.iloc[:, :(n+1)//2].sum(axis=1)) / 2
+ax = df.plot.barh(stacked=True, left=left, colormap="coolwarm_r",
+                  edgecolor="black", width=0.8, figsize=(6.4, 2))
+ax.use_sticky_edges = False  # 左端にも余白を付ける
+ax.margins(x=0.05)
+ax.invert_yaxis()            # 最初の行を上にする
+ax.axvline(0, color="gray", linewidth=1, zorder=-1)
+ax.legend(bbox_to_anchor=(1.05, 1), loc="upper left")
 plt.tight_layout()
 plt.show()
 </pre>
 
-<p>ここでは帯の長さを数にしましたが、割合にすることもできます。</p>
+<p><code>left</code> の式は、段階の数が奇数なら中央の段階の真ん中を、偶数なら中央の境目を 0 に揃えます。</p>
+
+<p>集計前の回答データがある場合は、次のようにして <code>df</code> を作ります。</p>
+
+<pre class="cell">
+from collections import Counter
+
+x = [3]*200 + [4]*600 + [5]*200
+y = [1]*50 + [2]*100 + [3]*150 + [4]*290 + [5]*410
+df = pd.DataFrame([Counter(x), Counter(y)], index=["x", "y"],
+                  columns=range(1, 6)).fillna(0)
+</pre>
+
+<p>ここでは帯の長さを人数にしましたが、割合にするには、<code>left</code> を求める前に次の行を入れます。</p>
+
+<pre class="cell">
+df = df.div(df.sum(axis=1), axis=0)
+</pre>
+
+<p>人数が少なくて横軸に小数の目盛が出てしまうときは、<code>ax.locator_params(axis="x", integer=True)</code> とすれば整数だけになります。</p>
+
+<h2>凡例の位置</h2>
+
+<p>凡例を図の下に横並びで置くには、<code>ax.legend(...)</code> の行を次のようにします。<code>ncols</code> は凡例の列数です。横軸の目盛と重なるときは <code>-0.15</code> を調整してください。</p>
+
+<pre class="cell">
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncols=n)
+</pre>
+
+<figure><img src="img/261230d.svg" alt="凡例を下に置いた中央揃え帯グラフ"></figure>
+
+<p>凡例を囲む灰色の枠を消すには、<code>frameon=False</code> を加えます。</p>
+
+<pre class="cell">
+ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncols=n, frameon=False)
+</pre>
+
+<p>いつも枠なしにしたい場合は、最初に <code>plt.rcParams["legend.frameon"] = False</code> と書いておきます。</p>
+
+<p>凡例全体を消すには、<code>df.plot.barh(...)</code> の引数に <code>legend=False</code> を加え、<code>ax.legend(...)</code> の行を削除します。</p>
+
+<h2>色</h2>
 
 <p>「賛成」側を暖色系にするか寒色系にするかは悩ましいところです。ここでは元論文に合わせて「賛成」側を寒色系にしました。<a href="../misc/260717.html">賛成と反対、どっちが暖色系？</a>もご覧ください。逆の色にするには <code>"coolwarm_r"</code> を <code>"coolwarm"</code> にします。</p>
+
+<h2>パッケージ</h2>
+
+<p>Rには<a href="../stat/likert.html">HHパッケージ</a>などがあります。Pythonにも <a href="https://pypi.org/project/plot-likert/">plot-likert</a> というパッケージがありますが、2023年8月の 0.5.0 を最後に更新が止まっています。pandas 3.1.2 で試したところ、集計前の回答を渡す <code>plot_likert()</code> は、pandas 3 で廃止された <code>applymap</code> を使っているためエラーになりました。集計済みの人数を渡す <code>plot_counts()</code> は使えました。</p>
+
+<pre class="cell">
+import plot_likert
+
+# dfは上の人数のデータ
+plot_likert.plot_counts(df, [1, 2, 3, 4, 5], compute_percentages=False)
+plt.show()
+</pre>
+
+<p><code>compute_percentages=False</code> を省くと割合（%）になります。</p>
 </main>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-07-19 10:30:45 JST</time></p>
+<p>Last modified: <time>2026-12-30 19:13:59 JST</time></p>
 </footer>
 </body>
 </html>

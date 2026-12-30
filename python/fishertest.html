@@ -138,7 +138,7 @@ print(float(p))  # 0.04304007443998108
 
 <h2>Pythonの整数を使った正確な実装</h2>
 
-<p>もっと本格的な2x2に限らない実装を <a href="https://github.com/okumuralab/fisher-exact-integer">Fisher's exact test using integer arithmetic</a> として公開しておきました。簡単な全列挙型の <code>fisher_brute.py</code> と、ネットワークアルゴリズムで効率化した <code>fisher_network.py</code> を置いておきましたので、これらをカレントディレクトリに置いて次のようにしてみてください。</p>
+<p>もっと本格的な2x2に限らない実装を <a href="https://github.com/okumuralab/fisher-exact-integer">Fisher's exact test using integer arithmetic</a> として公開しておきました。簡単な全列挙型の <code>fisher_brute.py</code> と、ネットワークアルゴリズムで効率化した <code>fisher_network.py</code> を置いておきましたので、これらをカレントディレクトリに置いて次のようにしてみてください。数値計算の誤差の心配がないので、他のツールの結果の確認にご利用ください。</p>
 
 <pre class="cell">
 from fisher_network import fisher_exact
@@ -153,7 +153,7 @@ p = fisher_exact([[10,15,12,8,20],
 print(float(p))  # 0.2023726720756687
 </pre>
 
-<p>後者（3x5行列）は2秒ほどでできました。</p>
+<p>後者（3x5行列）はネットワークアルゴリズムなら2秒ほどでできました。</p>
 
 <h2>（参考）カイ2乗検定</h2>
 
@@ -175,7 +175,7 @@ Chi2ContingencyResult(statistic=np.float64(4.129840357757976), pvalue=np.float64
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-30 16:47:54 JST</time></p>
+<p>Last modified: <time>2026-12-30 18:25:50 JST</time></p>
 </footer>
 </body>
 </html>
