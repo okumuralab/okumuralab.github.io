@@ -23,11 +23,11 @@
 
 <p>心理学の分野ではThurstoneが1927年に一対比較法（paired comparison）を提案した。AとBを比較したときに、どちらも分散が等しい正規分布でゆらぐとすれば、AがBより大きいと判断される確率はAとBの差によって定まる。複数の対象について、比較データをたくさん集めれば、最尤法でそれぞれの対象が数量化できる（原点と乗数は任意に定める）。この方法でハッカソンの採点をするツールとして <a href="https://github.com/anishathalye/gavel">Gavel</a>（ギャブル）がある（<a href="https://anishathalye.com/designing-a-better-judging-system/">Designing a Better Judging System</a> に背景が書かれている）。ただし、<a href="https://anishathalye.com/implementing-a-scalable-judging-system/">今の Gavel</a> はThurstoneの方法ではなくCrowd BTモデルに変更されている。</p>
 
-<p>対戦ゲームの勝敗結果から、個々のプレーヤーに点数を付けるのも、同じ考え方が使える。プレーヤー $i$ がプレーヤー $j$ に勝った回数 $w_{ij}$ が与えられたとき、各プレーヤーの点数 $p_i$ はどう付ければいいか、という問題である。これについては有名なZermelo（ツェルメロ）が1929年に論じている。彼はThurstoneとは違って、$i$ が $j$ に勝つ確率が $p_i / (p_i + p_j)$ になるように $w_{ij}$ から $p_i$ を求めることを考えた。この考え方は1952年にBradleyとTerryにより再発見され、Bradley-Terryモデルと呼ばれるようになった。</p>
+<p>対戦ゲームの勝敗結果から、個々のプレーヤーに点数を付けるのも、同じ考え方が使える。プレーヤー $i$ がプレーヤー $j$ に勝った回数 $w_{ij}$ が与えられたとき、各プレーヤーの点数 $p_i$ はどう付ければいいか、という問題である。これについては有名なZermelo（ツェルメロ）が1929年に論じている。彼はThurstoneとは違って、$i$ が $j$ に勝つ確率が $p_i / (p_i + p_j)$ になるように $w_{ij}$ から $p_i$ を求めることを考えた。この考え方は1952年にBradleyとTerryにより再発見され、Bradley-Terryモデルと呼ばれるようになった。$p_i = e^{\beta_i}$ と置けば、勝つ確率は $1 / (1 + e^{-(\beta_i - \beta_j)})$ となり、$\beta_i$ を係数とする（切片なしの）ロジスティック回帰にほかならない。これに対して、Thurstoneの方法はプロビット回帰に相当する。</p>
 
-<p>AIの歴史でAlphaGoなどについて調べた方は、棋士の強さを<a href="elo_rating.html">Elo rating（イロ・レーティング）</a>という数値で表すことをご存じであろう。これはEloという物理学者にしてチェスのマスターだった人が考案したものである。Eloは当初Thurstoneと同じ方法を考えたが、現在使われているのはBradley-Terryモデルに基づくもので、$p_i = \exp(R_i / 400)$ と置いた $R_i$ がElo ratingである。ただし $R_i$ の平均が1500になるように原点を定める。また、試合ごとに全プレーヤーの点数を再計算するのではなく、対戦者間で点数を更新する。</p>
+<p>AIの歴史でAlphaGoなどについて調べた方は、棋士の強さを<a href="elo_rating.html">Elo rating（イロ・レーティング）</a>という数値で表すことをご存じであろう。これはEloという物理学者にしてチェスのマスターだった人が考案したものである。Eloは当初Thurstoneと同じ方法を考えたが、現在使われているのはBradley-Terryモデルに基づくもので、$p_i = 10^{R_i / 400}$ と置いた $R_i$ がElo ratingである。ただし $R_i$ の平均が1500になるように原点を定める。また、試合ごとに全プレーヤーの点数を再計算するのではなく、対戦者間で点数を更新する。</p>
 
-<p><a href="https://lmarena.ai">Chatbot Arena</a> のリーダーボードのスコアは、かつてはElo ratingを用いていたが、現在はBradley-Terryモデルに基づいて毎回再計算している。ただ、以下で紹介するアルゴリズムとは少し異なり、対戦確率の逆数で重み付けている（<a href="https://arxiv.org/abs/2403.04132">Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference</a> 参照）。</p>
+<p>Chatbot Arena（LMArenaを経て、2026年1月に <a href="https://arena.ai">Arena</a> と改称）のリーダーボードのスコアは、かつてはElo ratingを用いていたが、現在はBradley-Terryモデルに基づいて毎回再計算している。ただ、以下で紹介するアルゴリズムとは少し異なり、対戦確率の逆数で重み付けている（<a href="https://arxiv.org/abs/2403.04132">Chatbot Arena: An Open Platform for Evaluating LLMs by Human Preference</a> 参照）。計算に使うPythonパッケージ <a href="https://arena.ai/blog/arena-rank">Arena-Rank</a> も公開されている。</p>
 
 <p>行列 $w_{ij}$ から全プレーヤーの点数 $p_i$ を最尤法で求めるには、対数尤度</p>
 
@@ -58,7 +58,7 @@ def bradley_terry(w, tol=1e-8, max_iter=10000, eps=1e-16):
 
 <p>行列 $w_{ij}$ の対角要素は $w_{ii} = 0$ である。タイ（引き分け）の扱いにはいろいろな方法が考えられるが、最も簡単な方法は、双方に 0.5 の勝ち数を加える。</p>
 
-<p>簡単な例で試してみよう。100人のプレーヤー（0〜99）がいて、0は1に勝ち、1は2に勝ち、…、98は99にかつとする。</p>
+<p>簡単な例で試してみよう。100人のプレーヤー（0〜99）がいて、0は1に勝ち、1は2に勝ち、…、98は99に勝つとする。</p>
 
 <pre class="cell">
 w = np.zeros((100, 100))
@@ -67,9 +67,9 @@ for i in range(99):
 print(bradley_terry(w).argsort())
 </pre>
 
-<p>結果は <code>[99, 98, 97, ..., 2, 1, 0]</code> になるはずである。</p>
+<p>結果は <code>[99, 98, 97, ..., 2, 1, 0]</code> になるはずである（<code>argsort()</code> は点数の低い順に番号を並べる）。</p>
 
-<p>もっとランダムかつ疎なケースで試してみよう。100人の生徒と30人の先生がいる。どの先生も10人の生徒を選んで1位から10位まで順位を付ける（つまり45対の比較をする）。どの生徒もちょうど3人の先生に選ばれる。つまり $45 \times 30 = 1350$ 対の比較が行われる。しかし100人の生徒なら4950対の比較が可能なので、疎な比較であり、おそらく不定である。</p>
+<p>もっとランダムかつ疎なケースで試してみよう。100人の生徒と30人の先生がいる。どの先生も10人の生徒を選んで1位から10位まで順位を付ける（つまり45対の比較をする）。どの生徒もちょうど3人の先生に選ばれる。つまり $45 \times 30 = 1350$ 対の比較が行われる。しかし100人の生徒なら4950対の比較が可能なので、疎な比較である。なお、簡単のため、どの先生も番号の大きい生徒を上位にすると仮定する。</p>
 
 <pre class="cell">
 NUM_STUDENTS = 100
@@ -107,14 +107,48 @@ w = simulate()
 print(bradley_terry(w).argsort())
 </pre>
 
-<p>試してみると、やはり不定で、<code>eps</code> をちょっと変えただけで結果が変わる。</p>
+<p>試してみると、ほぼ番号順にはなるが、<code>eps</code> をちょっと変えただけで結果が変わる。</p>
 
-<p>まったく別の方法として、勝った回数（一般にBorda count）だけに基づく簡単で頑健な方法 Shah and Wainwright (2018), <a href="https://jmlr.org/papers/v18/16-206.html">Simple, Robust and Optimal Ranking from Pairwise Comparisons</a> が提案されている（佐藤竜馬さんのブログ<a href="https://joisino.hatenablog.com/entry/eureka">面白さ優先分類器</a>で紹介されていた）。</p>
+<p>これは、比較が疎だからというより、有限の最尤解が存在しないためである。最尤解が（定数倍を除いて）一意に定まるのは、どの2人 $i$、$j$ についても、$i$ が勝った相手、その相手が勝った相手、…とたどって $j$ に行き着ける場合に限る（勝った側から負けた側に矢印を引いた有向グラフが強連結ということ。Zermeloがすでに論じている）。上の二つの例では、番号順に反する勝敗が一つもないので、点数の比を大きくすればするほど尤度が上がり、反復を打ち切った時点の値が出ているだけである。4950対すべてを比較しても、番号順に反する結果が一つもなければ同じことになる。</p>
+
+<p>対策として、どのプレーヤーも、点数 1 の仮想的なプレーヤーと対戦して1勝1敗だったことにする方法がある。これなら必ず解が一つに定まる。ベイズ統計でいえば、$\log p_i$ の事前分布として標準ロジスティック分布を仮定したMAP推定である。Newman (2023), <a href="https://jmlr.org/papers/v24/22-1086.html">Efficient Computation of Rankings from Pairwise Comparisons</a> は、これを次の反復法で解くことを提案している。</p>
+
+\[ p_i \leftarrow \frac{1 / (p_i + 1) + \sum_j w_{ij} p_j / (p_i + p_j)}{1 / (p_i + 1) + \sum_j w_{ji} / (p_i + p_j)} \]
+
+<p>分子・分母の $1 / (p_i + 1)$ が仮想的な1勝1敗の分で、これを除けば最尤法になる。上で述べた反復法より収束がかなり速い。</p>
+
+<pre class="cell">
+def bradley_terry_map(w, tol=1e-8, max_iter=10000):
+    p = np.ones(w.shape[0])
+    for _ in range(max_iter):
+        p_old = p
+        p_sum = p.reshape(-1, 1) + p.reshape(1, -1)
+        prior = 1 / (p + 1)
+        p = ((prior + np.sum(w * p / p_sum, axis=1))
+             / (prior + np.sum(w.T / p_sum, axis=1)))
+        if np.max(np.abs(np.log(p / p_old))) &lt; tol:
+            break
+    return p
+
+p = bradley_terry_map(w)
+print(p.argsort())
+</pre>
+
+<p>上の例では、元の反復法に同じ仮想的な1勝1敗を加えたものが約1300回の反復を要するのに対し、こちらは約110回で収束する。順位は番号順と完全には一致しないが（順位相関係数は約0.99）、<code>eps</code> のような計算上の都合で変わることはない。</p>
+
+<p>平均1500のElo ratingの尺度に直すには次のようにする。</p>
+
+<pre class="cell">
+R = 400 * np.log10(p)
+R += 1500 - np.mean(R)
+</pre>
+
+<p>まったく別の方法として、勝った回数（一般にBorda count）だけに基づく簡単で頑健な方法 Shah and Wainwright (2018), <a href="https://jmlr.org/papers/v18/16-206.html">Simple, Robust and Optimal Ranking from Pairwise Comparisons</a> が提案されている（佐藤竜馬さんのブログ<a href="https://joisino.hatenablog.com/entry/eureka">面白さ優先分類器</a>で紹介されていた）。上の例なら <code>np.sum(w, axis=1).argsort()</code> だけで済み、番号順との順位相関係数は約0.98になる（同順位があるので多少変わりうる）。ただし、上の例のように全員の比較回数が同じで、相手もほぼランダムに選ばれている場合はよいが、比較回数や相手の強さに偏りがあると、勝った回数だけでは公平に比べられない。</p>
 
 <hr>
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-11-02 10:40:44 JST</time></p>
+<p>Last modified: <time>2026-12-30 09:54:55 JST</time></p>
 </footer>
 </body>
 </html>
