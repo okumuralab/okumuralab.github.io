@@ -21,50 +21,127 @@
 
 <p>Rの<a href="../stat/signtest.html">符号検定とWilcoxonの符号付き順位検定</a>のWilcoxonの符号付き順位検定をPythonにしたものです。</p>
 
-<p>10人の患者にある睡眠薬を飲ませたところ，睡眠時間がそれぞれ次の時間だけ増えました
+<p>10人の患者にある睡眠薬を飲ませたところ、睡眠時間がそれぞれ次の時間だけ増えました
 (Arthur R. Cushny and A. Roy Peebles, <i>The Journal of Physiology</i> <b>32</b>, 501-510 (1905)):</p>
 
 <blockquote>
 <p>1.9,  0.8,  1.1,  0.1, -0.1,  4.4,  5.5,  1.6,  4.6,  3.4</p>
 </blockquote>
 
-<p>このデータで，絶対値の順序関係</p>
+<p>このデータで、絶対値の順序関係</p>
 
 \[ 0.1 = 0.1 < 0.8 < 1.1 < 1.6 < 1.9 < 3.4 < 4.4 < 4.6 < 5.5 \]
 
-<p>に意味があるのであれば，順位（同順位があれば順位の平均をとります）</p>
+<p>に意味があるのであれば、順位（同順位があれば順位の平均をとります）</p>
 
 \[ 1.5, 1.5, 3, 4, 5, 6, 7, 8, 9, 10 \]
 
-<p>に変換してから，符号を戻して，合計した値</p>
+<p>に変換してから、符号を戻して、合計した値</p>
 
 \[ -1.5 + 1.5 + 3 + 4 + 5 + 6 + 7 + 8 + 9 + 10 = 52 \]
 
 <p>を考えます。この符号の付け方は $2^{10} = 1024$
-通りありますが，順位和が 52 以上になるのは全部 $+$ にした場合と二つの $1.5$ のどちらかに $-$
-を付けた場合の3通りです。同様に，順位和が $-52$
-以下になるのも3通りですので，偶然で順位和が $\pm 52$
+通りありますが、順位和が 52 以上になるのは全部 $+$ にした場合と二つの $1.5$ のどちらかに $-$
+を付けた場合の3通りです。同様に、順位和が $-52$
+以下になるのも3通りですので、偶然で順位和が $\pm 52$
 またはそれより極端な値になる確率は $p = 6/1024 = 0.005859$
-です。これがWilcoxon（ウィルコクソン）の符号付き順位検定（符号付き順位和検定，Wilcoxon signed-rank test）です。</p>
+です。これがWilcoxon（ウィルコクソン）の符号付き順位検定（符号付き順位和検定、Wilcoxon signed-rank test）です。</p>
 
-<p>PythonでWilcoxonの符号つき順位検定をするには次のようにします。</p>
+<p>0 があるときは、0 を除いてから順位を付ける<b>Wilcoxonの方法</b>と、0 も含めて順位を付けてから 0 の順位を除く<b>Prattの方法</b>があります。詳しくは<a href="../stat/signtest.html">R版のページ</a>をご覧ください。0 がなければ、二つの方法は同じものです。</p>
+
+<h2>SciPyによる計算</h2>
+
+<p><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.wilcoxon.html">scipy.stats.wilcoxon</a> を使います。以下は SciPy 1.18.1 の結果です。</p>
 
 <pre class="cell">
 from scipy.stats import wilcoxon
 
 x = [1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4]
-wilcoxon(x, method="exact")   # or "asymptotic"
+wilcoxon(x)
 </pre>
 
 <pre>
 WilcoxonResult(statistic=np.float64(1.5), pvalue=np.float64(0.005859375))
 </pre>
 
-<p>$p = 0.005859$ が得られました。</p>
+<p>$p = 0.005859$ が得られました。<code>statistic</code> は、正のデータの順位の和と負のデータの順位の和のうち、小さいほうです。</p>
 
-<p><code>method="exact"</code> が遅い場合は <code>method="asymptotic"</code> にします。</p>
+<p>SciPyのデフォルトはWilcoxonの方法です。Prattの方法にするには <code>zero_method="pratt"</code> とします。</p>
 
-<p><a href="brunner-munzel.html">Brunner-Munzel検定</a>で紹介した <a href="https://pypi.org/project/permutations-stats/">permutations-stats</a> パッケージを使ってもできます。あらかじめ <code>pip install permutations-stats</code> しておきます。こちらの方は2群を比較する場合が想定されているようで、1群の場合は全部0の列を補います。</p>
+<pre class="cell">
+x0 = [0, 0, -1, 2, 3, -4, 5, 6, 7]
+print(wilcoxon(x0))
+print(wilcoxon(x0, zero_method="pratt"))
+</pre>
+
+<pre>
+WilcoxonResult(statistic=np.float64(5.0), pvalue=np.float64(0.15625))
+WilcoxonResult(statistic=np.float64(9.0), pvalue=np.float64(0.1875))
+</pre>
+
+<p>Rの <code>wilcox.test(x0)</code> は、正確な $p$ 値をPrattの方法で求めますので、0.1875 になります。0 があるときは、RとSciPyでデフォルトの結果が違うことに注意してください。</p>
+
+<h2>正確な値か近似値か</h2>
+
+<p>オプション <code>method</code> を指定しないと、$p$ 値の計算法は次のように選ばれます。</p>
+
+<ul>
+  <li>51個以上なら、正規分布による近似計算（連続性の補正なし）</li>
+  <li>50個以下で、同順位（タイ）も 0 もなければ、正確な計算</li>
+  <li>50個以下で、同順位か 0 があれば、13個以下なら符号の付け方をすべて調べる正確な計算、14個以上なら近似計算</li>
+</ul>
+
+<p><code>method="exact"</code> とすると正確な値になりそうですが、これは同順位も 0 もない場合の分布を使うので、同順位や 0 があると正確とは限りません。例えば <code>wilcoxon(x0, zero_method="pratt", method="exact")</code> は、正しい値 0.1875 ではなく 0.25 になります。</p>
+
+<p>同順位や 0 がある14個以上のデータで正確な値を求めるには、<code>PermutationMethod</code> で符号の付け方をすべて調べます。</p>
+
+<pre class="cell">
+import numpy as np
+from scipy.stats import PermutationMethod
+
+x1 = [1, 1, 1, -1, 2, 2, -2, 3, 3, -3, 4, 4, 4, -4, 5, 5, 6, 6]
+print(wilcoxon(x1).pvalue)   # 近似値
+print(wilcoxon(x1, method=PermutationMethod(n_resamples=np.inf)).pvalue)
+</pre>
+
+<pre>
+0.015279470105634933
+0.01383209228515625
+</pre>
+
+<p>ただし、$n$ 個のデータでは $2^n$ 通りを調べるので、個数が多いと時間もメモリーも足りなくなります。次のように、順位を一つずつ加えながら順位和の分布を求めれば、個数が多くてもすぐに計算できます。</p>
+
+<pre class="cell">
+import numpy as np
+from scipy.stats import rankdata
+
+def signed_rank_exact(x, pratt=False):
+    x = np.asarray(x)
+    if not pratt:
+        x = x[x != 0]
+    r = np.rint(2 * rankdata(np.abs(x))).astype(int)  # 順位の2倍（整数）
+    v = r[x &gt; 0].sum()
+    p = np.array([1.0])  # p[k] は順位和（の2倍）が k になる確率
+    for k in r[x != 0]:
+        p = (np.pad(p, (0, k)) + np.pad(p, (k, 0))) / 2
+    return min(1, 2 * min(p[:v+1].sum(), p[v:].sum()))
+
+print(signed_rank_exact(x))
+print(signed_rank_exact(x0), signed_rank_exact(x0, pratt=True))
+print(signed_rank_exact(x1))
+</pre>
+
+<pre>
+0.005859375
+0.15625 0.1875
+0.01383209228515625
+</pre>
+
+<p>対応のある2組のデータの差をとるときは、本来は同じ値が誤差のためにわずかに違う値になり、同順位と見なされないことがあります。<code>np.round(x - y, 6)</code> のように丸めておくと安全です。</p>
+
+<h2>permutations-statsパッケージ</h2>
+
+<p><a href="brunner-munzel.html">Brunner-Munzel検定</a>で紹介した <a href="https://pypi.org/project/permutations-stats/">permutations-stats</a> パッケージを使ってもできます。あらかじめ <code>pip install permutations-stats</code> しておきます。こちらの方は2群を比較する場合が想定されているようで、1群の場合は全部0の列を補います。0 の扱いはPrattの方法で、上の <code>x0</code> では $p = 0.1875$ になります。</p>
 
 <pre class="cell">
 import numpy as np
@@ -86,7 +163,7 @@ PermutationsResults(statistic=52.0, pvalue=0.005859375, permutations=1024, test=
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-06-05 17:56:19 JST</time></p>
+<p>Last modified: <time>2026-12-30 13:02:27 JST</time></p>
 </footer>
 </body>
 </html>
