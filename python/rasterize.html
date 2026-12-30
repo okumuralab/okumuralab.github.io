@@ -18,12 +18,11 @@
 
 <h1>図のラスタライズ</h1>
 
-<p>散布図をPDFやSVGで保存するとき，点が多いと，ファイルサイズが大きくなり，開くのに時間がかかる。軸や文字はベクトルのままで，プロットだけラスタライズ（ビットマップ画像化）したい。</p>
+<p>散布図をPDFやSVGで保存するとき、点が多いと、ファイルサイズが大きくなり、開くのに時間がかかる。軸や文字はベクトルのままで、プロットだけラスタライズ（ビットマップ画像化）したい。</p>
 
-<p><a href="https://matplotlib.org/gallery/misc/rasterization_demo.html">Rasterization Demo</a> を参考に，いろいろやってみた。</p>
+<p><a href="https://matplotlib.org/stable/gallery/misc/rasterization_demo.html">Rasterization for vector graphics</a> を参考に、いろいろやってみた。</p>
 
-<pre>
-<code>import matplotlib.pyplot as plt
+<pre>import matplotlib.pyplot as plt
 import numpy as np
 
 plt.rcParams['svg.fonttype'] = 'none' # SVGの文字をパスにしない
@@ -35,23 +34,70 @@ plt.plot(x[:,0], x[:,1], 'o')
 plt.title('散布図')
 plt.xlabel(r'$x$')
 plt.ylabel(r'$y$')
-plt.savefig('200211a.svg')
-</code></pre>
+plt.savefig('261230a.svg')
+</pre>
 
-<figure><img src="img/200211a.svg" alt="重いSVG"></figure>
+<figure><img src="img/261230a.svg" alt="重いSVG"></figure>
 
-<pre>
-<code>plt.clf()
-plt.plot(x[:,0], x[:,1], 'o', zorder=-10)
+<p>点だけをラスタライズするには、<code>plot()</code> や <code>scatter()</code> に <code>rasterized=True</code> を付ける：</p>
+
+<pre>plt.clf()
+plt.plot(x[:,0], x[:,1], 'o', rasterized=True)
 plt.title('散布図')
 plt.xlabel(r'$x$')
 plt.ylabel(r'$y$')
-# plt.gca().set_rasterized(True) で全部ラスタライズする
-plt.gca().set_rasterization_zorder(0) # zorder &lt; 0 だけラスタライズする
-plt.savefig('200211b.svg')
-</code></pre>
+plt.savefig('261230b.svg')
+</pre>
 
-<figure><img src="img/200211b.svg" alt="軽いSVG"></figure>
+<figure><img src="img/261230b.svg" alt="軽いSVG"></figure>
+
+<p>ファイルサイズは、ラスタライズ前の図が約117KB、ラスタライズ後の図が約34KBである。</p>
+
+<p>ラスタライズした部分の解像度は <code>savefig()</code> の <code>dpi</code> で指定する。デフォルトは <code>plt.rcParams["figure.dpi"]</code> の値（通常は100）で、印刷には粗いので、<code>plt.savefig('filename.svg', dpi=300)</code> のように300程度を指定するとよい。</p>
+
+<p>点の数を変えて、ファイルサイズを比べてみた（Matplotlib 3.11.2、単位はKB）。ラスタライズすれば、点が増えてもファイルサイズはほとんど変わらない。逆に、点が少なければ、ラスタライズするとかえって大きくなることがある。</p>
+
+<table>
+<tr><th>点の数</th><th>SVG</th><th>SVG（300dpi）</th><th>PDF</th><th>PDF（300dpi）</th></tr>
+<tr><td>1000</td><td>116</td><td>104</td><td>24</td><td>54</td></tr>
+<tr><td>10000</td><td>1077</td><td>101</td><td>162</td><td>56</td></tr>
+<tr><td>100000</td><td>10686</td><td>87</td><td>1542</td><td>50</td></tr>
+</table>
+
+<h2>まとめてラスタライズする</h2>
+
+<p>折れ線と散布図を両方含む図でも、散布図のほうにだけ <code>rasterized=True</code> を付ければよい。しかし、<code>scatter()</code> を何度も呼び出す図や、ライブラリの関数が描いた図では、一つ一つ指定する代わりに、重なりの順序 <code>zorder</code> を使って、後からまとめて指定することもできる。</p>
+
+<p><code>zorder</code> は、小さいものほど先に（下に）描かれる。デフォルトの値は、<code>scatter()</code> の点が1、軸の目盛が1.5、<code>plot()</code> の線や点が2、文字が3である。そこで、<code>set_rasterization_zorder(1.2)</code> とすれば、散布図だけがラスタライズされ、軸・直線・文字はベクトルのまま残る：</p>
+
+<pre>plt.clf()
+for i in range(3):
+    x = rng.normal(2 * i, 1, 10000)
+    y = x - 4 * i + rng.normal(0, 1, 10000)
+    plt.scatter(x, y, s=5)
+    b, a = np.polyfit(x, y, 1)  # 回帰直線
+    t = np.array([x.min(), x.max()])
+    plt.plot(t, a + b * t, color='black')
+    plt.text(t[1], a + b * t[1], f' 第{i+1}群')
+plt.xlim(-5, 11)
+plt.xlabel(r'$x$')
+plt.ylabel(r'$y$')
+plt.gca().set_rasterization_zorder(1.2)  # 散布図だけラスタライズする
+plt.savefig('261230c.svg', dpi=300)
+</pre>
+
+<figure><img src="img/261230c.svg" alt="散布図だけラスタライズし、回帰直線と文字はベクトルのままの図"></figure>
+
+<p>ファイルサイズは、ラスタライズしなければ約3.2MB、ラスタライズすれば約0.24MBである。</p>
+
+<p>注意点：</p>
+
+<ul>
+<li><code>set_rasterization_zorder(1.5)</code> とすると、軸の目盛やその数字までラスタライズされてしまう（Matplotlib 3.11.2 で確認）。</li>
+<li><code>plt.rcParams["axes.axisbelow"]</code> が <code>True</code> のとき（seaborn の <code>sns.set_theme()</code> の後など）は、軸の目盛の <code>zorder</code> が0.5になるので、1.2でも目盛や数字がラスタライズされてしまう。この場合は <code>rasterized=True</code> を使うほうがよい。</li>
+<li><code>plot()</code> で描いた点は、線と同じ <code>zorder</code> なので、この方法では区別できない。<code>rasterized=True</code> を付けるか、<code>zorder=-10</code> のような負の値を付けて <code>set_rasterization_zorder(0)</code> とする。</li>
+<li>軸や文字も含めて全部ラスタライズするには <code>plt.gca().set_rasterized(True)</code> とする。</li>
+</ul>
 
 <hr>
 
@@ -59,7 +105,7 @@ plt.savefig('200211b.svg')
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2020-11-24 22:37:55</time>
+Last modified: <time>2026-12-30 14:22:40</time>
 <!-- hhmts end -->
 </p>
 </body>
