@@ -21,67 +21,67 @@
 
 <p>Fisherの（正確）検定の原理については<a href="../stat/fishertest.html">Fisherの正確検定</a>をご覧ください。</p>
 
+<h2>Rのfisher.test</h2>
+
 <p>RでFisherの検定をするには <code>fisher.test()</code> を使います。行列は縦に読んで、行数（または列数）を指定します：</p>
 
 <pre>
-&gt; fisher.test(matrix(c(3, 1, 2, 4), nrow=2))
+&gt; fisher.test(matrix(c(82, 177, 83, 260), nrow=2))
 
 	Fisher's Exact Test for Count Data
 
-data:  matrix(c(3, 1, 2, 4), nrow = 2)
-p-value = 0.5238
+data:  matrix(c(82, 177, 83, 260), nrow = 2)
+p-value = 0.05246
 alternative hypothesis: true odds ratio is not equal to 1
 95 percent confidence interval:
-   0.218046 390.562917
+ 0.9956097 2.1137023
 sample estimates:
 odds ratio 
-  4.918388 
+  1.450282 
 </pre>
+
+<p><i lang="en">p</i> 値は0.05246です。ところが後で述べるように正確な値は0.04304です。</p>
+
+<h2>PythonのSciPyのfisher_exact</h2>
 
 <p>Pythonでは <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.fisher_exact.html">scipy.stats.fisher_exact</a> を使うのが一般に勧められてきました。行列は行ごとに与えます（もっとも、行と列を入れ替えても結果は同じです）：</p>
 
 <pre class="cell">
 from scipy import stats
 
-stats.fisher_exact([[3, 2], [1, 4]])
+stats.fisher_exact([[82, 83], [177, 260]])
 </pre>
 
 <pre>
-SignificanceResult(statistic=np.float64(6.0), pvalue=np.float64(0.5238095238095238))
+SignificanceResult(statistic=np.float64(1.4512286433871078), pvalue=np.float64(0.043040074439981056))
 </pre>
 
 <p>返ってくるのはオッズ比と <i lang="en">p</i> 値です。これらを別々に取り出して変数に代入するには</p>
 
 <pre class="cell">
-oddsratio, pvalue = stats.fisher_exact([[3, 2], [1, 4]])
+oddsratio, pvalue = stats.fisher_exact([[82, 83], [177, 260]])
 </pre>
 
 <p>のようにします。Rの <code>fisher.test()</code> と違って、こちらの <code>[[a, b], [c, d]]</code> のオッズ比は <code>(a/b)/(c/d)</code> と同じです。オッズ比の2通りの求め方については<a href="../stat/2by2.html">2×2の表，オッズ比，相対危険度</a>もご覧ください。オッズ比を報告する際には <code>(a/b)/(c/d)</code> のほうでいいと思います。</p>
 
-<p>また、Rの <code>fisher.test()</code> と違って、この <code>fisher_exact()</code> は2×2行列より大きい行列に対しては乱数を使ったシミュレーションで答えを出しますので、毎回結果が違います。このため、Rと同じことをしたければ <a href="rpy2.html">rpy2</a> 等を使ってPythonからRを呼び出すのが推奨されていました。さらに、私が2026-12-15に報告した <a href="https://github.com/scipy/scipy/issues/27201">BUG: stats.fisher_exact: p-value for R x C tables is biased low because tied tables are not counted</a> というバグもまだ修正されていません。</p>
+<p>また、Rの <code>fisher.test()</code> と違って、この <code>fisher_exact()</code> は2×2行列より大きい行列に対しては乱数を使ったシミュレーションで答えを出しますので、毎回結果が違います。このため、Rと同じことをしたければ <a href="rpy2.html">rpy2</a> 等を使ってPythonからRを呼び出すのが推奨されていました。さらに、私が2026-12-15に報告した <a href="https://github.com/scipy/scipy/issues/27201">BUG: stats.fisher_exact: p-value for R x C tables is biased low because tied tables are not counted</a> というバグもまだ修正されていません。でも、たまたま冒頭の例ではこちらの方が正しい値を返しています。</p>
 
-<hr>
+<h2>Pythonのfexactパッケージ</h2>
 
-<p>Pythonで、この <code>fisher_exact()</code> に代わるものとしては、現時点では <a href="https://pypi.org/project/fexact/">fexact</a> パッケージが候補です（<code>pip install fexact</code>）。これはRと同じアルゴリズムがRustで書かれており、オリジナルのC実装より約2倍速く、しかも32ビットではなく64ビットの整数を使っているのでオーバーフローに強いという利点があります。通常版 <code>fexact()</code>、並列版 <code>fexact_many()</code>、モンテカルロ版 <code>fexact_simulate()</code> があります。</p>
+<p>PythonでRと同じアルゴリズムを実装したものとしては <a href="https://pypi.org/project/fexact/">fexact</a> パッケージがあります（<code>pip install fexact</code>）。これはRustで書かれており、オリジナルのC実装より約2倍速く、しかも32ビットではなく64ビットの整数を使っているのでオーバーフローに強いという利点があります。通常版 <code>fexact()</code>、並列版 <code>fexact_many()</code>、モンテカルロ版 <code>fexact_simulate()</code> があります。</p>
 
 <pre class="cell">
 import numpy as np
 from fexact import fexact
 
-fexact(np.array([[3, 2], [1, 4]]))
+fexact(np.array([[82, 83], [177, 260]]))
 </pre>
 
 <pre>
-0.5238095238095221
+0.05245583350503218
 </pre>
 
-<pre class="cell">
-fexact(np.array([[8, 2, 3], [1, 5, 4]]))
-</pre>
-
-<pre>
-0.057147052705000354
-</pre>
+<p>Rと同じ答え（正しくない値）を返します。</p>
 
 <p>大きい問題ではメモリ不足になることがあります。例：</p>
 
@@ -109,7 +109,7 @@ fexact(np.array([[10, 15, 12, 8, 20],
 
 <p>このあたりの仕様はRの <code>fisher.test()</code> と同じです。</p>
 
-<hr>
+<h2>Pythonの有理数を使った簡単な実装</h2>
 
 <p>Pythonの<a href="fractions.html">有理数</a>を使えば、Fisherの検定を数値計算の誤差なく行うことができます。</p>
 
@@ -136,72 +136,46 @@ p = fisher_exact([[82, 83], [177, 260]])
 print(float(p))  # 0.04304007443998108
 </pre>
 
-<p>Rの <code>fisher.test</code> や上記fexactパッケージでは0.052くらいになりますが0.043が正しい値です（<a href="numerical_error.html">数値計算の誤差</a>参照）。</p>
+<h2>Pythonの整数を使った正確な実装</h2>
 
-<hr>
-
-<p>上記は2x2に限りましたが、一般の場合は次のようにすれば最後の割り算以外は整数演算だけでできます。</p>
+<p>もっと本格的な2x2に限らない実装を <a href="https://github.com/okumuralab/fisher-exact-integer">Fisher's exact test using integer arithmetic</a> として公開しておきました。簡単な全列挙型の <code>fisher_brute.py</code> と、ネットワークアルゴリズムで効率化した <code>fisher_network.py</code> を置いておきましたので、これらをカレントディレクトリに置いて次のようにしてみてください。</p>
 
 <pre class="cell">
-from math import factorial, prod
+from fisher_network import fisher_exact
+# または from fisher_brute import fisher_exact
 
-def fisher_exact(table):
-    r = tuple(map(sum, table))
-    c = tuple(map(sum, zip(*table)))
+p = fisher_exact([[82, 83], [177, 260]])
+print(float(p))  # 0.04304007443998108
 
-    def rows(n, caps):
-        if len(caps) == 1:
-            if 0 <= n <= caps[0]:
-                yield (n,)
-        else:
-            lo = max(0, n - sum(caps[1:]))
-            hi = min(n, caps[0])
-            for k in range(lo, hi + 1):
-                for rest in rows(n-k, caps[1:]):
-                    yield (k,) + rest
-
-    def tables(r, c):
-        if len(r) == 1:
-            yield (c,)
-        else:
-            for row in rows(r[0], c):
-                rest = tuple(a-b for a, b in zip(c, row))
-                for t in tables(r[1:], rest):
-                    yield (row,) + t
-
-    def weight(t):
-        return prod(factorial(sum(row)) //
-                    prod(map(factorial, row)) for row in t)
-
-    w_obs = weight(table)
-    numerator = sum(w for t in tables(r, c)
-                    if (w := weight(t)) <= w_obs)
-    denominator = factorial(sum(c)) // prod(map(factorial, c))
-    return numerator / denominator
-
-fisher_exact([[82, 83], [177, 260]])) #==> 0.04304007443998108
-fisher_exact([[4,12,14],[11,10,9],[15,8,7]]) #==> 0.042406953234643475
+p = fisher_exact([[10,15,12,8,20],
+                  [14,9,11,16,10],
+                  [8,12,15,10,9]])
+print(float(p))  # 0.2023726720756687
 </pre>
 
-<hr>
+<p>後者（3x5行列）は2秒ほどでできました。</p>
+
+<h2>（参考）カイ2乗検定</h2>
 
 <p>Fisherの検定がいいか、単純なカイ2乗検定がいいか（その場合、連続性の補正はするべきか）といった議論は<a href="../stat/fisher-chisq.html">いろいろあります</a>。カイ2乗検定はPythonでは次のようにして行います（補正なしの場合）：</p>
 
 <pre class="cell">
-stats.chi2_contingency([[3, 2], [1, 4]], correction=False)
+stats.chi2_contingency([[82, 83], [177, 260]], correction=False)
 </pre>
 
 <pre>
-Chi2ContingencyResult(statistic=np.float64(1.6666666666666665), pvalue=np.float64(0.1967056024589432), dof=1, expected_freq=array([[2., 3.],
-       [2., 3.]]))
+Chi2ContingencyResult(statistic=np.float64(4.129840357757976), pvalue=np.float64(0.04213332532668033), dof=1, expected_freq=array([[ 70.98837209,  94.01162791],
+       [188.01162791, 248.98837209]]))
 </pre>
+
+<p><i lang="en">p</i> 値は0.042で、Fisher検定の正しい値0.043にほぼ近い値になります。</p>
 </main>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-29 20:15:29 JST</time></p>
+<p>Last modified: <time>2026-12-30 16:47:54 JST</time></p>
 </footer>
 </body>
 </html>
