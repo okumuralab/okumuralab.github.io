@@ -97,6 +97,10 @@ jpmap_build_data(prefecture="三重県")
 
 <p>三重県ではダウンロードが14MB、所要時間が30秒ほどであった。<code>prefecture</code> を指定しなければ全国のデータになるが、ダウンロードだけで600MB以上ある。できたファイルは <code>jpmap_data_dir()</code> で表示されるフォルダに保存される。デフォルトは2024年のデータだが、<code>year=2026</code> を付ければ2026年のデータになる。</p>
 
+<aside>
+<p>jpmap 0.1.3 では、<code>prefecture="北海道"</code> とすると、市区町村ではなく振興局の地図が読み込まれ、市区町村名が空になる（<a href="https://github.com/yhoriuchi/jpmap/issues/1">報告済みのバグ</a>）。全国のデータでも、同じ理由で市区町村の地図にならないおそれがある。</p>
+</aside>
+
 <p><a href="jpndistrict.html">jpndistrictによる地図</a>と同じ、三重県の小中学校普通教室の冷房設置率（2017年）を描いてみる。このデータは島などが1行ずつに分かれていて7500行ほどあるので、市町コードを使って29市町の値に対応付ける：</p>
 
 <pre>
@@ -138,7 +142,7 @@ jp_map_leaflet(data=df, values="x")
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-31 14:40:33 JST</time></p>
+<p>Last modified: <time>2026-12-31 15:19:59 JST</time></p>
 </footer>
 </body>
 </html>

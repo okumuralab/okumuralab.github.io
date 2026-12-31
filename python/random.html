@@ -55,7 +55,7 @@ np.random.randint(1, 7, size=10) # 1以上7未満の整数の乱数10個
 
 <h3>新しい方法</h3>
 
-<p>2013年にリリースされた NumPy 1.17.0 からは Generator を使った新しいインターフェースが推奨されています（NumPy のバージョンは <code>np.__version__</code> でわかります）。デフォルトのアルゴリズムは PCG64 です。これは次のようにして使います：</p>
+<p>2019年にリリースされた NumPy 1.17.0 からは Generator を使った新しいインターフェースが推奨されています（NumPy のバージョンは <code>np.__version__</code> でわかります）。デフォルトのアルゴリズムは PCG64 です。これは次のようにして使います：</p>
 
 <pre>
 import numpy as np
@@ -64,19 +64,24 @@ rng = np.random.default_rng(348309421) # seedの設定（空も可）
 
 rng.random()             # 0以上1未満の一様乱数
 rng.random(10)           # 0以上1未満の一様乱数10個の配列
-rng.normal(5, 3)         # 平均5，標準偏差3の正規分布の乱数
-rng.normal(5, 3, 10)     # 平均5，標準偏差3の正規分布の乱数10個の配列
-rng.standard_normal()    # 標準正規分布（平均0，標準偏差1）の乱数
+rng.normal(5, 3)         # 平均5、標準偏差3の正規分布の乱数
+rng.normal(5, 3, 10)     # 平均5、標準偏差3の正規分布の乱数10個の配列
+rng.standard_normal()    # 標準正規分布（平均0、標準偏差1）の乱数
 rng.standard_normal(10)  # 標準正規分布の乱数10個の配列
 rng.integers(1, 7)       # 1以上7未満の整数の乱数
 rng.integers(1, 7, 10)   # 1以上7未満の整数の乱数10個の配列
 rng.exponential(3)       # 平均3の指数分布の乱数
 rng.exponential(3, 10)   # 平均3の指数分布の乱数10個の配列
+rng.choice(10, 5)        # 0から9までの整数から重複を許して5個選ぶ
+rng.choice(10, 5, replace=False)  # 0から9までの整数から重複なしに5個選ぶ
+rng.permutation(10)      # 0から9までの整数をランダムに並べ替えた配列
 </pre>
 
 <p><code>rng.integers()</code> は64ビット整数の範囲でしか使えません。</p>
 
-<p>上の例のように「タネ（seed）」を与えるのがシミュレーションでの推奨です。同じタネからは同じ乱数列が生成されますので，あとで結果を再現できます。ゲームなどでは <code>rng = np.random.default_rng()</code> のように空にすると，再現性のない（毎回異なる）乱数列が得られます。</p>
+<p>上の例のように「タネ（seed）」を与えるのがシミュレーションでの推奨です。同じタネからは同じ乱数列が生成されますので、あとで結果を再現できます。ゲームなどでは <code>rng = np.random.default_rng()</code> のように空にすると、再現性のない（毎回異なる）乱数列が得られます。</p>
+
+<p>ただし、<code>default_rng()</code> の乱数列は、NumPy のバージョンが上がると変わる可能性があります（<a href="https://numpy.org/doc/stable/reference/random/compatibility.html">Compatibility policy</a>）。後で厳密に再現したい場合は、タネだけでなく NumPy のバージョンも記録しておきましょう。</p>
 
 <aside>
 <p>乱数のタネとしては、その日の日付でも何でもいいのですが、たまたま自分の都合の良い結果が出るようなタネを採用したのではないかと疑われないように、<a href="https://katahelion.wordpress.com/2022/04/20/should-you-commit-to-always-using-your-orcid-in-set-seed/">自分のORCIDをタネに使う</a>のも一つの手です。ORCID（Open Researcher and Contributor ID）は研究者用のIDで、<a href="https://orcid.org">https://orcid.org</a> に登録すれば無料で発行してもらえます。私のORCIDは 0000-0003-4830-9421 ですので、頭の0と区切りのマイナスを取り除いた 348309421 を上の例で使っています。</p>
@@ -117,6 +122,8 @@ a = [np.sum(rng.integers(0, 2, size=100)) for _ in range(10000)]
 
 plt.hist(a, bins=range(min(a), max(a)+2), align="left", edgecolor="black")
 </pre>
+
+<p>表の枚数は2項分布に従いますので、<code>a = rng.binomial(100, 0.5, size=10000)</code> としても同じ分布の乱数が得られ、こちらのほうがずっと速く済みます。</p>
 
 <p><code>plt.hist()</code> のオプションがわずらわしいなら seaborn を使いましょう：</p>
 
@@ -182,7 +189,7 @@ rng = np.random.default_rng(348309421)
 48.8 ms ± 12.6 μs per loop (mean ± std. dev. of 7 runs, 10 loops each)
 </pre>
 
-<p>PCG64よりMersenne Twisterのほうが若干速いようです。</p>
+<p>PCG64よりMersenne Twisterのほうが若干速いようです。ただ、これは環境によります。<a href="https://numpy.org/doc/stable/reference/random/performance.html">NumPy のドキュメント</a>にある64ビットの Linux や Windows での比較では、PCG64 のほうが1.5〜1.9倍ほど速くなっています。</p>
 
 <p>PyTorch です。</p>
 
@@ -232,7 +239,7 @@ import mlx.core as mx
 
 <p>PyTorchでmpsを指定するよりかなり遅くなってしまいました。将来に期待。</p>
 
-<p>[2025-03-31追記] M4 Max の Mac Studio 128G を買ったので同じことを試してみた。Python 3.13、ほかすべて最新だがNumPyはNumbaのために2.2.4→2.1.3にダウングレード。やっぱり <code>torch.rand(N, device="mps")</code> が速い。</p>
+<p>[2025-03-31追記] M4 Max の Mac Studio 128G を買ったので同じことを試してみた。Python 3.13、ほかすべて最新だがNumPyはNumbaのために2.2.4→2.1.3にダウングレード。やっぱり <code>torch.rand(N, device="mps")</code> が速い。結果は上のコードの順に並べてある。</p>
 
 <pre>
 247 ms ± 1.62 ms per loop (mean ± std. dev. of 7 runs, 1 loop each)
@@ -280,11 +287,13 @@ key = jax.random.PRNGKey(0)
 10.7 ms ± 18.9 μs per loop (mean ± std. dev. of 7 runs, 100 loops each)
 </pre>
 
+<p>JAXの計算は非同期なので、正確に測るには <code>jnp.sum(...).block_until_ready()</code> のように計算の終了を待つほうが安全です。また、JAXでは同じ <code>key</code> からは毎回同じ乱数が生成されます。違う乱数が必要なら <code>key, subkey = jax.random.split(key)</code> のようにして新しいキーを作ります。なお、現在は <code>jax.random.PRNGKey(0)</code> より <code>jax.random.key(0)</code> が推奨されています。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-25 18:09:06 JST</time></p>
+<p>Last modified: <time>2026-12-31 15:51:42 JST</time></p>
 </footer>
 </body>
 </html>
