@@ -32,7 +32,7 @@ stats.binomtest(2, 10, 0.5)
 </pre>
 
 <pre>
-BinomTestResult(k=2.0, n=10.0, alternative='two-sided', statistic=0.2, pvalue=0.109375)
+BinomTestResult(k=2, n=10, alternative='two-sided', statistic=0.2, pvalue=0.109375)
 </pre>
 
 <p>$p$ 値だけ欲しい場合は <code>stats.binomtest(2, 10, 0.5).pvalue</code> とします。</p>
@@ -232,21 +232,21 @@ np.float64(0.109375)
 </pre>
 
 <aside>
-<p>古い SciPy には scipy.stats.binom_test がありましたが、SciPy 1.12.0 で廃止されました。2021-06-20 の <a href="https://scipy.github.io/devdocs/release.1.7.0.html">SciPy 1.7.0</a> で新しく追加された <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html">scipy.stats.binomtest</a> を使いましょう。計算量は，前者は $O(n)$，後者は2分探索を使うので $O(\log n)$ だそうです。</p>
+<p>古い SciPy には scipy.stats.binom_test がありましたが、SciPy 1.12.0 で廃止されました。2021-06-20 の <a href="https://scipy.github.io/devdocs/release.1.7.0.html">SciPy 1.7.0</a> で新しく追加された <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html">scipy.stats.binomtest</a> を使いましょう。計算量は、前者は $O(n)$、後者は2分探索を使うので $O(\log n)$ だそうです。</p>
 </aside>
 
 <p>つまり、表が2回出るという事象の $p$ 値は 0.1094 ほどです。したがって、有意水準を 0.05 とすれば、表裏の差は統計的に有意ではありませんし、アンケートであればこんなに少人数の結果から「賛成が少ない」という結論を導いてはいけないということになります。</p>
 
 <p>表が1回（賛成が1人）なら、$p$ 値は 0.02 ほどになり、水準 0.05 で有意になります。</p>
 
-<p>これが、フィッシャー（<span lang="en">R. A. Fisher</span>、1890〜1962年）が「有意性の検定」（<span lang="en">tests of significance, significance tests<span lang="en">）と呼んだ方法の考え方です。</p>
+<p>これが、フィッシャー（<span lang="en">R. A. Fisher</span>、1890〜1962年）が「有意性の検定」（<span lang="en">tests of significance, significance tests</span>）と呼んだ方法の考え方です。</p>
 
 <aside>
 <p>ここでは、実際に生じた事象またはそれより珍しい事象の生じる確率の合計として $p$ 値を定義しました。これは2項分布のような山の形の分布では両側の部分の確率になりますので、両側検定といいます。一方、片側だけを考える片側検定もあります。例えば表が2回出た場合の（左側だけの）片側 $p$ 値は、表が0回・1回・2回出る確率の合計です。</p>
 </aside>
 
 <aside>
-<p>$p$ 値を計算する際の誤差の問題は <a href="numerical_error.html">数値計算の誤差</a> に移しました。</p>
+<p>$p$ 値を計算する際の誤差の問題は <a href="numerical_error.html">数値計算の誤差</a> に移しました。<code>binomtest()</code> の $p$ 値が不正確になる例と、厳密に計算する方法は、<a href="#exact">厳密な $p$ 値の計算</a>をご覧ください。</p>
 </aside>
 
 <aside>
@@ -301,6 +301,137 @@ proportion_confint(2, 10, method="beta")
 (0.02521072632683336, 0.5560954623076415)
 </pre>
 <p>ご覧のように末尾が若干異なります。こちらのほうは <code>proportion_confint([2, 3], [10, 12], method="beta")</code> のようにベクトルを与えることもできるので便利なことがあります。</p>
+</aside>
+
+<h2 id="wilson">Wilsonの信頼区間に対応する検定</h2>
+
+<p><code>proportion_ci()</code> に <code>method="wilson"</code> を与えると、Wilsonの信頼区間が求められます。</p>
+
+<pre class="cell">
+r = stats.binomtest(2, 10, 0.5)
+lo, hi = r.proportion_ci(method="wilson")
+print(r.pvalue, lo, hi)
+</pre>
+
+<pre>
+0.109375 0.056682151454375274 0.5098375284633583
+</pre>
+
+<p>ただし、<code>method</code> で変わるのは信頼区間だけです。<code>binomtest()</code> の $p$ 値は、いつも2項分布の確率をそのまま合計したもので、これを正規分布による近似に切り替えるオプションはありません。Rの <code>prop.test(2, 10, 0.5, correct=FALSE)</code> は、Wilsonの信頼区間と、それに対応する $p$ 値 0.05778 を一度に出力しますが、SciPyではこの $p$ 値を別に求める必要があります。</p>
+
+<p><em>Wilsonの信頼区間を使うなら、検定も同じ流儀で行わなければ首尾一貫しません。</em>信頼区間は、検定で棄却されない $\theta$ を集めたものです。Wilsonの信頼区間に <code>binomtest()</code> の $p$ 値を並べて書くと、別々の検定の結果を混ぜることになり、結論が食い違うことがあります。例えば、100人に聞いて賛成が40人だったとします。</p>
+
+<pre class="cell">
+r = stats.binomtest(40, 100, 0.5)
+lo, hi = r.proportion_ci(method="wilson")
+print(r.pvalue, lo, hi)
+</pre>
+
+<pre>
+0.05688793364098089 0.3094012864324589 0.4979974132089382
+</pre>
+
+<p>$p$ 値は 0.057 なので、$\theta = 0.5$ という帰無仮説は5%水準で棄却されません。ところが、95%信頼区間は [0.309, 0.498] で、0.5を含みません。これでは、賛否に有意な差があるのかないのか、わかりません。Wilsonと同じ流儀の検定なら、$p$ 値は 0.046 で、信頼区間と同じ結論になります。逆に、<code>binomtest()</code> の $p$ 値を使うなら、信頼区間はデフォルトのClopper-Pearson（この例では [0.303, 0.503]）にします。どちらの流儀を使うかは、有意になるほうを後から選ぶのではなく、データを見る前に決めておくべきです。</p>
+
+<aside>
+<p>Clopper-Pearsonの信頼区間と <code>binomtest()</code> の両側 $p$ 値の組合せでも、$\theta = 0.5$ 以外の帰無仮説では、両側 $p$ 値の定義の違いから、食い違うことがあります。詳しくは<a href="../stat/tests_and_CI.html">検定と区間推定</a>の最後のところをご覧ください。</p>
+</aside>
+
+<p>では、Wilsonの信頼区間に対応する $p$ 値を求めてみましょう。最初の例に戻ります。</p>
+
+<p>表が2回、裏が8回という度数を、カイ2乗検定（適合度検定）の関数 <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html"><code>stats.chisquare()</code></a> に与えれば、同じ $p$ 値になります。</p>
+
+<pre class="cell">
+stats.chisquare([2, 8]).pvalue
+</pre>
+
+<pre>
+np.float64(0.05777957112359715)
+</pre>
+
+<p>帰無仮説が $\theta = 0.5$ 以外の場合は、2番目の引数に期待度数 $n\theta$、$n(1-\theta)$ を与えます。例えば15回投げて表が2回出たとき、$\theta = 0.4$ という帰無仮説の $p$ 値は次のようになります。</p>
+
+<pre class="cell">
+stats.chisquare([2, 13], [15 * 0.4, 15 * 0.6]).pvalue
+</pre>
+
+<pre>
+np.float64(0.03501498101966245)
+</pre>
+
+<p>定義通りに計算しても簡単です。片側 $p$ 値も求められます。</p>
+
+<pre class="cell">
+import math
+
+r, n, theta = 2, 10, 0.5
+z = (r / n - theta) / math.sqrt(theta * (1 - theta) / n)
+print(stats.norm.cdf(z))           # 表がr回以下の側の片側p値
+print(2 * stats.norm.sf(abs(z)))   # 両側p値
+</pre>
+
+<pre>
+0.028889785561798623
+0.057779571123597245
+</pre>
+
+<p>この片側 $p$ 値が、左右どちらも 0.025 以上になる $\theta$ の範囲が、Wilsonの95%信頼区間です。考え方については、Rを使った<a href="../stat/tests_and_CI.html">検定と区間推定</a>と、<a href="binom-coverage.html">2項分布の信頼区間と被覆率</a>をご覧ください。</p>
+
+<aside>
+<p>statsmodelsの <a href="https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.proportions_ztest.html"><code>proportions_ztest()</code></a> でも求められますが、オプション <code>prop_var</code> に帰無仮説の値を与える必要があります。</p>
+<pre class="cell">
+from statsmodels.stats.proportion import proportions_ztest
+
+print(proportions_ztest(2, 10, 0.5, prop_var=0.5)[1])
+print(proportions_ztest(2, 10, 0.5)[1])
+</pre>
+<pre>
+0.057779571123597245
+0.01770606580736664
+</pre>
+<p>2番目のように <code>prop_var</code> を省略すると、分散の計算に帰無仮説の値 0.5 ではなく観測された割合 0.2 が使われるので、違う値になります。これはWilsonではなく、Waldの信頼区間に対応する $p$ 値です。</p>
+</aside>
+
+<aside>
+<p><code>method="wilsoncc"</code> とすると、連続性の補正をしたWilsonの信頼区間になります。10回中2回なら [0.035, 0.558] で、Rの <code>prop.test(2, 10)</code>（デフォルトは補正あり）と同じです。</p>
+</aside>
+
+<h2 id="exact">厳密な $p$ 値の計算</h2>
+
+<p><code>binomtest()</code> の両側 $p$ 値は、観測値の確率以下の確率を合計したものです。このとき、本来等しい確率を丸め誤差で取りこぼさないように、観測値の確率の $1 + 10^{-7}$ 倍までを「以下」とみなします。ところが、$n$ が大きいと、本当はわずかに大きい確率まで合計に入ってしまい、$p$ 値が大きめに出ることがあります。</p>
+
+<pre class="cell">
+stats.binomtest(1174, 3446, 0.325).pvalue
+</pre>
+
+<pre>
+np.float64(0.051655502956891405)
+</pre>
+
+<p>これは正しくありません（<a href="https://github.com/boussoffara/fexact/issues/91#issuecomment-8221411177">fexactのissueのコメント</a>にある例です）。Pythonの整数はどんなに大きくても正確に計算できるので、次のようにすれば厳密な $p$ 値が求められます。確率 $_nC_k \theta^k (1-\theta)^{n-k}$ は、$\theta = a/b$ とすると、分母が $b^n$ で共通になるので、分子だけを整数で比較します。</p>
+
+<pre class="cell">
+from fractions import Fraction
+from math import comb
+
+def binom_test_exact(r, n, theta="0.5"):
+    theta = Fraction(theta)
+    a, b = theta.numerator, theta.denominator
+    w = [comb(n, k) * a**k * (b - a)**(n - k) for k in range(n + 1)]
+    return Fraction(sum(x for x in w if x &lt;= w[r]), b**n)
+
+float(binom_test_exact(1174, 3446, "0.325"))
+</pre>
+
+<pre>
+0.049546402539194484
+</pre>
+
+<p>正しい $p$ 値は 0.0495 で、0.05 より小さくなります。違いの原因は、表が1066回出る確率です。これは1174回出る確率より相対的に約 $5.3 \times 10^{-8}$ だけ大きいので、合計に入れてはいけないのですが、許容誤差 $10^{-7}$ の範囲内なので、<code>binomtest()</code> では入ってしまいます。Rの <code>binom.test()</code> も同じ許容誤差を使っているので、同じ結果になります。</p>
+
+<aside>
+<p><code>theta</code> は <code>"0.325"</code> のように文字列で与えます。数値の <code>0.325</code> は2進の浮動小数点数なので、ぴったり $325/1000$ ではありません。例えば $n = 4$、$\theta = 0.2$ では、表が0回出る確率と1回出る確率はどちらも 0.4096 なので、<code>binom_test_exact(0, 4, "0.2")</code> は 1 になりますが、<code>binom_test_exact(0, 4, 0.2)</code> とすると二つが等しくならず、約 0.5904 になってしまいます。</p>
+<p><a href="numerical_error.html">数値計算の誤差</a>と<a href="fractions.html">有理数</a>もご覧ください。</p>
 </aside>
 
 <h2>Rの <code>binom.test()</code> をPythonで実現</h2>
@@ -379,7 +510,7 @@ probability of success
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-28 13:22:29 JST</time></p>
+<p>Last modified: <time>2026-12-31 09:47:58 JST</time></p>
 </footer>
 </body>
 </html>

@@ -19,7 +19,7 @@
 
 <h1>ブートストラップ</h1>
 
-<p>ブートストラップ（bootstrap）とは、ブーツ（boot）のストラップ（strap）、つまり靴ひものことです。英語に <span lang="en">“pull oneself up by one’s bootstraps”</span> という成句があります。自分の靴ひもを引っ張って自分自身を持ち上げるという意味で、有名な『ほら吹き男爵の冒険』の主人公ミュンヒハウゼン男爵が自分の髪の毛を引っ張って沼から脱出したという逸話の別バージョンのようです。</p>
+<p>ブートストラップ（bootstrap）とは、ブーツ（boot）のストラップ（strap）、つまりブーツを履くときに引っ張る、履き口に付いたつまみのことです。英語に <span lang="en">“pull oneself up by one’s bootstraps”</span> という成句があります。自分のブーツのつまみを引っ張って自分自身を持ち上げるという意味で、有名な『ほら吹き男爵の冒険』の主人公ミュンヒハウゼン男爵が自分の髪の毛を引っ張って沼から脱出したという逸話の別バージョンのようです。</p>
 
 <p>ここでいうブートストラップは、1979年に米国の統計学者エフロン（Bradley Efron, 1938--）が考えた方法です。大きさ $n$ の一つのサンプルから、復元抽出で大きさ $n$ のサンプルをたくさん作り出し、それでサンプル誤差などを推測します。母集団が正規分布から大きく外れていても使える方法です。</p>
 
@@ -114,22 +114,22 @@ print(low, high)
 
 <p>上の方法で求めた平均値の95%信頼区間は $[0.269, 0.362]$ です。この方法をパーセンタイル信頼区間（percentile confidence interval, percentile CI）といいます。</p>
 
-<p>実は、これより少し良い次の方法があります。</p>
+<p>これとは別に、次の方法もあります。</p>
 
 <pre class="cell">
 low, high = np.quantile(boot, [0.025, 0.975])
-m = np.mean(boot)  
+m = np.mean(x)
 print(2 * m - high, 2 * m - low)
 </pre>
 
 <pre>
-0.2693755468507872 0.36313976328236836
+0.26962535096690016 0.36338956739848133
 </pre>
 
-<p>平均値の95%信頼区間は $[0.269, 0.363]$ です。この方法をベーシック信頼区間（basic CI）または反転パーセンタイル信頼区間（reverse percentile CI）といいます。</p>
+<p>平均値の95%信頼区間は $[0.270, 0.363]$ です。この方法をベーシック信頼区間（basic CI）または反転パーセンタイル信頼区間（reverse percentile CI）といいます。</p>
 
 <aside>
-<p>どうしてこちらのほうが少しだけ良いかを簡単に説明しておきます。</p>
+<p>この方法の考え方を簡単に説明しておきます。</p>
 <p>われわれの知りたいのは母集団の統計量 $\theta$ です。サンプルの統計量 $\hat\theta$ は $\theta$ の周りに分布していると考えられます。</p>
 <p>同様にして、サンプルから再びサンプルしたブートストラップサンプルの統計量 $\hat\theta^*$ は $\hat\theta$ の周りに分布していると考えられます。$\theta$ の周りの $\hat\theta$ の分布は、$\hat\theta$ の周りの $\hat\theta^*$ の分布と似ていると考えられそうです。つまり、$\theta - \hat\theta$ の分布は $\hat\theta - \hat\theta^*$ の分布で近似できると考えられそうです。</p>
 <p>ブートストラップサンプルの統計量 $\hat\theta^*$ の2.5%点を $\hat\theta^*_L$、97.5%点を $\hat\theta^*_U$ としましょう。つまり、</p>
@@ -141,9 +141,10 @@ print(2 * m - high, 2 * m - low)
 <p>となり、この各辺に $\hat\theta$ を加えると、</p>
 \[ 2\hat\theta - \hat\theta^*_L \geq \theta \geq 2\hat\theta - \hat\theta^*_U \]
 <p>となります。つまり、母集団の統計量 $\theta$ の95%信頼区間は $2\hat\theta - \hat\theta^*_U$ 以上 $2\hat\theta - \hat\theta^*_L$ 以下となることがわかります。</p>
+<p>ただし、この近似は歪んだ分布では良くなく、右に裾を引く分布の平均値では、パーセンタイル信頼区間より被覆率が低くなることがあります。</p>
 </aside>
 
-<p>さらに改良したものとして、BCa (Bias-Corrected and accelerated) と呼ばれる方法や、Studentized bootstrap (bootstrap-$t$) と呼ばれる方法があります。次はBCaの例です：</p>
+<p>さらに改良したものとして、BCa (Bias-Corrected and accelerated) と呼ばれる方法や、Studentized bootstrap (bootstrap-$t$) と呼ばれる方法があります。次は SciPy を使ったBCaの例です：</p>
 
 <pre class="cell">
 import numpy as np
@@ -173,13 +174,59 @@ print(ci.low, ci.high)
 0.2700347835500123 0.3636602466490255
 </pre>
 
+<p>SciPy の <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.bootstrap.html"><code>scipy.stats.bootstrap()</code></a> の第1引数はデータのタプルです。データが一つでも <code>(x,)</code> のように書きます。主なオプションは次の通りです。</p>
+
+<ul>
+<li><code>method</code>：信頼区間の求め方で、<code>"percentile"</code>、<code>"basic"</code>、<code>"BCa"</code> から選べます。デフォルトは <code>"BCa"</code> です。</li>
+<li><code>confidence_level</code>：信頼水準です。デフォルトは 0.95 です。</li>
+<li><code>n_resamples</code>：ブートストラップサンプルの個数です。デフォルトは 9999 です。</li>
+<li><code>batch</code>：一度に処理するブートストラップサンプルの個数です。デフォルトでは全部を一度に処理するので、大きなデータでは指定するほうが安全です。</li>
+<li><code>vectorized</code>：統計量の関数が <code>axis</code> 引数を受け付けるなら <code>True</code> にします。省略すると自動で判断します。</li>
+<li><code>rng</code>：乱数生成器またはシードです（SciPy 1.15 以降。それより前は <code>random_state</code>）。</li>
+</ul>
+
+<p>つまり、デフォルトのままでよければ <code>bootstrap((x,), np.mean)</code> だけで BCa 信頼区間が求められます。</p>
+
+<p>結果には <code>confidence_interval</code> のほか、標準誤差 <code>standard_error</code> と、ブートストラップサンプルの統計量の配列 <code>bootstrap_distribution</code> が入っています。結果を <code>bootstrap_result</code> に渡して <code>n_resamples=0</code> とすれば、サンプルを作り直さずに、ほかの方法の信頼区間も求められます。</p>
+
+<pre class="cell">
+for method in ["percentile", "basic", "BCa"]:
+    r = bootstrap((x,), np.mean, n_resamples=0, method=method,
+                  bootstrap_result=result)
+    ci = r.confidence_interval
+    print(method, ci.low, ci.high)
+</pre>
+
+<pre>
+percentile 0.2685640502566572 0.3623282666882385
+basic 0.2696253509669001 0.3633895673984814
+BCa 0.2700347835500123 0.3636602466490255
+</pre>
+
+<p>bootstrap-$t$ は <code>scipy.stats.bootstrap()</code> にはありませんが、平均値なら標準誤差が簡単に計算できるので、NumPy だけで書けます。ブートストラップサンプルごとに $t^* = (\hat\theta^* - \hat\theta) / \mathrm{SE}^*$ を求め、その分位点を $t$ 分布の分位点の代わりに使います。</p>
+
+<pre class="cell">
+B = 10000
+xb = x[rng.integers(0, n, size=(B, n))]
+t = (xb.mean(axis=1) - x.mean()) / (xb.std(axis=1, ddof=1) / np.sqrt(n))
+low, high = np.quantile(t, [0.025, 0.975])
+se = x.std(ddof=1) / np.sqrt(n)
+print(x.mean() - high * se, x.mean() - low * se)
+</pre>
+
+<pre>
+0.2708066552331351 0.36525492677780763
+</pre>
+
+<p>上側の分位点 <code>high</code> が信頼区間の下限に、下側の分位点 <code>low</code> が上限に対応することに注意してください。</p>
+
 <p>一方で、このような非対称な分布でも、最初の $t$ 分布による方法が十分頑健であることもわかります。</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-07-17 10:02:44 JST</time></p>
+<p>Last modified: <time>2026-12-30 21:55:05 JST</time></p>
 </footer>
 </body>
 </html>
