@@ -29,9 +29,9 @@
 
 <h2>SciPyによる方法</h2>
 
-<p>2群の平均値を比べるには $t$ 検定を使いますが、一般に2群以上の平均値が等しいかどうか調べるには一元配置分散分析を使います。Rでは <code>oneway.test</code> という関数を使いますが、Python（SciPy）では <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.f_oneway.html">scipy.stats.f_oneway</a> を使います。<code>f_</code> は $F$ 分布を使うことから来ているのだと思います。</p>
+<p>2群の平均値を比べるには $t$ 検定を使いますが、一般に2群以上の平均値が等しいかどうか調べるには一元配置分散分析を使います（2群の場合は、等分散を仮定するかどうかをそろえれば、$t$ 検定と同じ $p$ 値になります）。Rでは <code>oneway.test</code> という関数を使いますが、Python（SciPy）では <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.f_oneway.html">scipy.stats.f_oneway</a> を使います。<code>f_</code> は $F$ 分布を使うことから来ているのだと思います。</p>
 
-<p>注意すべきは、Rの <code>oneway.test</code> が等分散を仮定しないWelchの方法（<code>var.equal=FALSE</code>）がデフォルトなのに対し、こちらは等分散を仮定する（<code>equal_var=True</code>）がデフォルトです。等分散であることが初めからわかっている場合を除き、<code>equal_var=False</code> を付けましょう。</p>
+<p>注意すべきは、Rの <code>oneway.test</code> は等分散を仮定しないWelchの方法（<code>var.equal=FALSE</code>）がデフォルトなのに対し、こちらは等分散を仮定する方法（<code>equal_var=True</code>）がデフォルトだということです。等分散であることが初めからわかっている場合を除き、<code>equal_var=False</code> を付けましょう（→ <a href="#equal_var">等分散を仮定するとどうなるか</a>）。</p>
 
 <aside>
 <p>そもそも <code>equal_var</code> オプションがサポートされたのは2025年6月のSciPy 1.16.0からです。それまではAlexander-Govern検定（<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.alexandergovern.html">scipy.stats.alexandergovern</a>）で非等分散の場合をカバーしていたようです。</p>
@@ -50,7 +50,7 @@ stats.f_oneway(x, y, z, equal_var=False)
 F_onewayResult(statistic=np.float64(3.391304347826088), pvalue=np.float64(0.1998454186043655))
 </pre>
 
-<p>$F = 3.3913$、$p = 0.1998$ です。</p>
+<p>$F = 3.3913$、$p = 0.1998$ です。なお、これは計算方法を示すための例で、実際には各群2、3個のデータで検定をしてもあまり意味がありません。</p>
 
 <p>あるいは次のようにしてもかまいません。</p>
 
@@ -86,7 +86,11 @@ pg.welch_anova(data=df, dv="score", between="group")
 0  group      2    2.4  3.391304  0.199845  0.6875
 </pre>
 
-<p>$p = 0.1998$ で有意ではありませんが、仮に有意なら、伝統的にはGames–Howell法を使ってどのペアが異なるかを調べます。</p>
+<p><code>p_unc</code> は多重比較の補正をしていない（uncorrected）$p$ 値、<code>np2</code> は偏 $\eta^2$（イータ2乗）という効果量です。一元配置の場合は、群間平方和 ÷ 全平方和、つまり全体のばらつきのうち群の違いで説明できる割合で、この例では $22/32 = 0.6875$ です（→ Rの<a href="../stat/anova.html">分散分析</a>）。サンプルサイズが小さいと大きめに出ます。</p>
+
+<h2>どのペアが異なるか</h2>
+
+<p>分散分析でわかるのは「全部の平均値が等しいとは言えない」ということだけです。どのペアが異なるかを調べるには、等分散を仮定しないGames–Howell法を使います。</p>
 
 <pre class="cell">
 pg.pairwise_gameshowell(data=df, dv="score", between="group", effsize="hedges")
@@ -101,13 +105,72 @@ pg.pairwise_gameshowell(data=df, dv="score", between="group", effsize="hedges")
 
 <p><code>pval</code> は多重比較調整済みの $p$ 値です。<code>hedges</code> は Hedges' $g$ という効果量です。</p>
 
-<p>なお、各群の分散が等しいと仮定できる場合は通常の（Welchでない）分散分析をしてからTukeyのHSD法でどのペアが有意かを調べます。</p>
+<p>SciPy 1.16.0以降では、SciPyだけでも同じ $p$ 値が求められます。平均値の差の95%信頼区間も出力されます。</p>
+
+<pre class="cell">
+stats.tukey_hsd(*groups, equal_var=False)
+</pre>
+
+<pre>
+Pairwise Group Comparisons (95.0% Confidence Interval)
+Comparison  Statistic  p-value  Lower CI  Upper CI
+ (0 - 1)     -4.000     0.144   -10.420     2.420
+ (0 - 2)     -1.000     0.784    -9.331     7.331
+ (1 - 0)      4.000     0.144    -2.420    10.420
+ (1 - 2)      3.000     0.247    -3.420     9.420
+ (2 - 0)      1.000     0.784    -7.331     9.331
+ (2 - 1)     -3.000     0.247    -9.420     3.420
+</pre>
+
+<p>関数名の <code>tukey_hsd</code> どおり、デフォルト（<code>equal_var=True</code>）では等分散を仮定するTukeyのHSD法（各群の個数が異なる場合はTukey–Kramer法）になります。こちらも、等分散であることが初めからわかっている場合を除き、<code>equal_var=False</code> を付けましょう。</p>
+
+<aside>
+<p>伝統的には、まず分散分析をして、有意な場合だけペアごとの比較に進みます。しかし、Games–Howell法やTukeyのHSD法は、それ自体で多重比較の調整をしているので、先に分散分析で有意になる必要はありません。ペアごとの差に関心があるなら、最初からこちらを使ってかまいません。多重比較の考え方については<a href="../stat/multiplecomparisons.html">多重比較</a>をご覧ください。</p>
+</aside>
+
+<h2 id="equal_var">等分散を仮定するとどうなるか</h2>
+
+<p>平均値はどの群も等しく、分散だけが異なる正規分布のデータで、$p &lt; 0.05$ になる割合を調べてみましょう。正しい検定なら 0.05 になるはずです。</p>
+
+<pre class="cell">
+import numpy as np
+from scipy import stats
+
+rng = np.random.default_rng()
+N = 100000
+sd = [1, 1, 4]  # 各群の標準偏差
+
+for n in [(40, 40, 10), (10, 10, 10), (10, 10, 40)]:
+    groups = [rng.normal(0, s, (N, m)) for s, m in zip(sd, n)]
+    for equal_var in [True, False]:
+        p = stats.f_oneway(*groups, axis=1, equal_var=equal_var).pvalue
+        print(n, equal_var, np.mean(p &lt; 0.05))
+</pre>
+
+<p>結果は、乱数なので毎回少し違いますが、例えば次のようになります。</p>
+
+<pre>
+(40, 40, 10) True 0.32455
+(40, 40, 10) False 0.05237
+(10, 10, 10) True 0.08561
+(10, 10, 10) False 0.05048
+(10, 10, 40) True 0.0016
+(10, 10, 40) False 0.04945
+</pre>
+
+<p>等分散を仮定すると、散らばりの大きい群の個数が少ないときは有意になりすぎ、逆だとなかなか有意になりません。等分散を仮定しないWelchの方法では、どの場合もほぼ 0.05 です。</p>
+
+<p>なお、等分散かどうかをまず検定して、その結果で方法を選ぶのは、<a href="../stat/ttest.html">$t$ 検定</a>の場合と同様、お勧めできません。最初から等分散を仮定しない方法を使いましょう。</p>
+
+<h2>正規分布でない場合</h2>
+
+<p>分散分析は、理屈の上では各群が正規分布に従うことを仮定していますが、平均値を比べる方法なので、$t$ 検定と同様、サンプルサイズがある程度あれば、正規分布から多少外れていても実用上は問題ありません。平均値が少数の外れ値に大きく左右されるようなデータでは、順位を使う<a href="rankFD.html">rankFD</a>や<a href="kruskal.html">Kruskal-Wallis検定</a>が使えます。ただし、これらは平均値を比べるものではありません。また、Kruskal-Wallis検定は「どの群も同じ分布」が帰無仮説なので、散らばりの違いにも影響されます。詳しくは<a href="t_u_test.html">$t$ 検定、Mann-Whitneyの $U$ 検定、Brunner-Munzel検定</a>をご覧ください。</p>
 
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-07-19 08:19:51 JST</time></p>
+<p>Last modified: <time>2026-12-31 14:09:13 JST</time></p>
 </footer>
 </body>
 </html>
