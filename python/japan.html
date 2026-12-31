@@ -71,9 +71,9 @@ plt.savefig("190613a.png", bbox_inches="tight")
 
 <figure><img src="img/190613a.png" alt="がんの分布"></figure>
 
-<p>カラーマップについては matplotlib の <a href="https://matplotlib.org/gallery/color/colormap_reference.html">Colormap reference</a> を参照してください。</p>
+<p>カラーマップについては matplotlib の <a href="https://matplotlib.org/stable/gallery/color/colormap_reference.html">Colormap reference</a> を参照してください。</p>
 
-<p>SVG の図を出力することもできます：</p>
+<p>SVG の図を出力することもできます（<code>pref_map()</code> は内部で IPython を使うので、Jupyter 以外で使う場合は <code>pip install ipython</code> も必要です）：</p>
 
 <pre class="cell">
 cmap = plt.get_cmap("coolwarm")
@@ -92,11 +92,44 @@ with open("190613b.svg", "w") as f:
 
 <p><code>qpqo=jp.get_data()</code> を生かせば北海道と沖縄を本来の位置に描きます（デフォルトは <code>jp.get_data(move_hokkaido=False, move_okinawa=False, rough=False)</code> です）。</p>
 
+<h2>GeoPandas を使う方法</h2>
+
+<p><em>[2026-12-31 追記]</em> 地図データを自分で用意すれば、<a href="https://geopandas.org/">GeoPandas</a> でも描けます。<code>pip install geopandas</code> でインストールします。地図データは、<a href="../stat/shape.html">シェープファイルを読む</a>で国土数値情報の行政区域データ（2020年）から作った <a href="../stat/data/japan.geojson">japan.geojson</a> を使います。都道府県コード順に並んでいるので、上のがんのデータ <code>x</code> をそのまま列として追加できます：</p>
+
+<pre class="cell">
+import geopandas as gpd
+
+japan = gpd.read_file("https://okumuralab.org/~okumura/stat/data/japan.geojson")
+japan["x"] = x.values
+ax = japan.plot(column="x", cmap="coolwarm", edgecolor="black",
+                linewidth=0.3, legend=True)
+ax.set_xlim(127, 146)
+ax.set_ylim(26, 46)
+ax.set_axis_off()
+plt.savefig("261231a.svg", bbox_inches="tight")
+</pre>
+
+<figure><img src="img/261231a.svg" alt="GeoPandasで描いたがんの分布"></figure>
+
+<p>この範囲では先島諸島などが図の外になります。全部入れるには <code>set_xlim()</code> と <code>set_ylim()</code> の行を削除してください。</p>
+
+<p>市区町村の境界の入った <a href="../stat/data/japan2.geojson">japan2.geojson</a>（約7MB）を使えば、市区町村の地図も描けます。例えば三重県の白地図は次のようにします：</p>
+
+<pre class="cell">
+japan2 = gpd.read_file("https://okumuralab.org/~okumura/stat/data/japan2.geojson")
+mie = japan2[japan2["N03_001"] == "三重県"]
+mie.plot(edgecolor="black", facecolor="lightgray", linewidth=0.5)
+</pre>
+
+<p>さらに <code>pip install folium mapclassify</code> しておけば、<code>japan.explore("x", cmap="coolwarm")</code> で、拡大・縮小でき、マウスを載せると値が表示される地図になります。<a href="https://plotly.com/python/choropleth-maps/">Plotly</a> の <code>px.choropleth()</code> でも、同じ japan.geojson を使って同様の地図が描けます。</p>
+
+<p>R で描く方法は<a href="../stat/nippon.html">日本地図</a>（NipponMap）、<a href="../stat/jpmap.html">jpmapによる日本地図</a>、<a href="../stat/shape.html">シェープファイルを読む</a>（sf）をご覧ください。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-06-21 21:27:34 JST</time></p>
+<p>Last modified: <time>2026-12-31 14:42:12 JST</time></p>
 </footer>
 </body>
 </html>
