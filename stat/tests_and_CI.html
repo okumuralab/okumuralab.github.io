@@ -19,6 +19,67 @@
 
 <h1>検定と区間推定</h1>
 
+<p>Pythonを使った<a href="../python/binomtest.html">2項検定</a>もご参照ください。</p>
+
+<h2>要約</h2>
+
+<p>硬貨を10回投げて2回表が出たとします。「表の出る確率は 0.5 である」という帰無仮説の両側 $p$ 値と、表の出る確率の95%信頼区間を求めます。方法は大きく分けて二つあります。</p>
+
+<h3>正確な方法（Clopper-Pearson）</h3>
+
+<p>2項分布の確率をそのまま使う方法です。<code>binom.test()</code> を使います。</p>
+
+<pre>
+&gt; binom.test(2, 10, 0.5)
+
+	Exact binomial test
+
+data:  2 and 10
+number of successes = 2, number of trials = 10, p-value = 0.1094
+alternative hypothesis: true probability of success is not equal to 0.5
+95 percent confidence interval:
+ 0.02521073 0.55609546
+...
+</pre>
+
+<p>$p$ 値は 0.109、95%信頼区間は $[0.025, 0.556]$ です。この信頼区間をClopper-Pearsonの信頼区間といいます。</p>
+
+<h3>正規分布で近似する方法（Wilson）</h3>
+
+<p>2項分布を正規分布で近似する方法です。<code>prop.test()</code> に <code>correct=FALSE</code> を付けて使います。</p>
+
+<pre>
+&gt; prop.test(2, 10, 0.5, correct=FALSE)
+
+	1-sample proportions test without continuity correction
+
+data:  2 out of 10, null probability 0.5
+X-squared = 3.6, df = 1, p-value = 0.05778
+alternative hypothesis: true p is not equal to 0.5
+95 percent confidence interval:
+ 0.05668215 0.50983753
+...
+</pre>
+
+<p>$p$ 値は 0.058、95%信頼区間は $[0.057, 0.510]$ です。この信頼区間をWilsonの信頼区間といいます。<code>correct=FALSE</code> を付けないと、連続性の補正が入り、違う値になります。詳しくは<a href="#wilson">Wilsonの信頼区間</a>をご覧ください。</p>
+
+<h3>0.5 以外の帰無仮説の場合</h3>
+
+<p>どちらの関数も、3番目の引数が帰無仮説の値です。省略すると 0.5 になります。例えば「表の出る確率は 0.3 である」という帰無仮説なら、次のようにします。</p>
+
+<pre>
+binom.test(2, 10, 0.3)
+prop.test(2, 10, 0.3, correct=FALSE)
+</pre>
+
+<p>$p$ 値はそれぞれ 0.733、0.490 になります。信頼区間は、帰無仮説の値によらないので、上と同じです。なお、<code>prop.test()</code> のほうでは「<span lang="en">Chi-squared approximation may be incorrect</span>」という警告が出ます。これは、期待度数（ここでは $10 \times 0.3 = 3$）が5より小さいので、近似が良くないかもしれないという意味です。</p>
+
+<h3>どちらを使うか</h3>
+
+<p>正確な方法は、信頼区間が真の値を含む確率（被覆率）が95%を下回らないことを保証しますが、その代わり、たいてい95%よりかなり大きくなります。つまり保守的です。Wilsonの方法は、場合によっては95%を下回りますが、平均すれば95%に近くなります。その結果、概して信頼区間は狭く、$p$ 値は小さめ（有意になりやすい側）になります。伝統的には正確な方法が使われてきましたが、近年はWilsonの方法が好んで使われるようになりました。被覆率について詳しくは<a href="../python/binom-coverage.html">2項分布の信頼区間と被覆率</a>をご覧ください。</p>
+
+<p>どちらを使う場合も、$p$ 値と信頼区間は同じ方法でそろえてください。理由は<a href="#mismatch">$p$ 値と信頼区間の食い違い</a>で説明します。</p>
+
 <h2>2項分布の復習</h2>
 
 <p>歪んだ硬貨があって、投げると確率 $\theta$ で<ruby>表<rp>（</rp><rt>おもて</rt><rp>）</rp></ruby>が出て、確率 $1 - \theta$ で裏が出るとします。この硬貨を $n$ 回投げて、表が $r$ 回出る確率を求めてください。</p>
@@ -374,7 +435,7 @@ probability of success
 
 <p>標本サイズ $n$ が大きくなると、ギザギザな図は滑らかになり、2項分布は正規分布で近似できるようになるので、2項分布の分散が $n\theta(1 - \theta)$ であることを使えば、観測された割合を $r/n$ とすると、$\theta$ の95%信頼区間はほぼ $r/n \pm 1.96 \times \sqrt{(r/n)(1 - r/n) / n}$ となります（Waldの信頼区間）。1000人のうち200人がYesと答えた場合には、この近似では $\theta = 0.20 \pm 0.025$ となり、さきほどの厳密な結果とほぼ一致します。</p>
 
-<h3>Wilsonの信頼区間</h3>
+<h3 id="wilson">Wilsonの信頼区間</h3>
 
 <p>Rには、割合の検定をする関数がもう一つあります。<code>prop.test()</code> です。「表の出る確率は $\theta$ である」という帰無仮説を検定するのは <code>binom.test()</code> と同じですが、$p$ 値の計算法が違います。10回中2回表が出たとき、$\theta = 0.5$ という帰無仮説について、表が2回以下になる片側 $p$ 値を比べてみましょう。</p>
 
@@ -458,7 +519,7 @@ sample estimates:
 
 <p>Clopper-Pearsonの信頼区間は、$\theta$ が何であっても、95%以上の確率で $\theta$ を含みます。Wilsonの信頼区間では、この確率は平均すれば95%に近いのですが、$\theta$ によっては95%を下回ります。両者の比較と使い分けについては<a href="../python/binom-coverage.html">2項分布の信頼区間と被覆率</a>をご覧ください。</p>
 
-<h3>$p$ 値と信頼区間の食い違い</h3>
+<h3 id="mismatch">$p$ 値と信頼区間の食い違い</h3>
 
 <p>めでたしめでたし、という話にしたかったのですが、2項分布のような離散分布で、分布が左右非対称の場合は、重箱の隅に、まだまだいろいろな魑魅魍魎がいます。その一例を紹介します。</p>
 
@@ -527,7 +588,7 @@ binom.test(2, 15, 0.4)
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-12-31 09:47:58 JST</time>
+Last modified: <time>2026-12-31 13:05:02 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

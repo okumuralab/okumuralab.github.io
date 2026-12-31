@@ -23,35 +23,63 @@
 
 <h2>要約</h2>
 
-<p>Rの <code>binom.test</code> に相当するのは <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html">scipy.stats.binomtest</a> です。例えば、表の出る確率 0.5 の硬貨を10回投げて2回表が出たとすると、両側 $p$ 値は 0.109 です。</p>
+<p>硬貨を10回投げて2回表が出たとします。「表の出る確率は 0.5 である」という帰無仮説の両側 $p$ 値と、表の出る確率の95%信頼区間を求めます。方法は大きく分けて二つあります。</p>
+
+<h3>正確な方法（Clopper-Pearson）</h3>
+
+<p>2項分布の確率をそのまま使う方法です。<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html"><code>stats.binomtest()</code></a> を使います。Rの <code>binom.test()</code> に相当します。</p>
 
 <pre class="cell">
 from scipy import stats
 
-stats.binomtest(2, 10, 0.5)
+r = stats.binomtest(2, 10, 0.5)
+lo, hi = r.proportion_ci()
+print(r.pvalue, lo, hi)
 </pre>
 
 <pre>
-BinomTestResult(k=2, n=10, alternative='two-sided', statistic=0.2, pvalue=0.109375)
+0.109375 0.025210726326833386 0.5560954623076415
 </pre>
 
-<p>$p$ 値だけ欲しい場合は <code>stats.binomtest(2, 10, 0.5).pvalue</code> とします。</p>
+<p>$p$ 値は 0.109、95%信頼区間は [0.025, 0.556] です。この信頼区間をClopper-Pearsonの信頼区間といいます。</p>
 
-<p>硬貨を10回投げて2回表が出たとすると、表の出る確率の95%信頼区間は [0.025, 0.556] です。</p>
+<h3>正規分布で近似する方法（Wilson）</h3>
+
+<p>2項分布を正規分布で近似する方法です。$p$ 値は、表と裏の回数を <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html"><code>stats.chisquare()</code></a> に与えて求めます。信頼区間は、<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats._result_classes.BinomTestResult.proportion_ci.html"><code>proportion_ci()</code></a> に <code>method="wilson"</code> を与えて求めます。Rの <code>prop.test()</code> に <code>correct=FALSE</code> を付けたものに相当します。</p>
 
 <pre class="cell">
-stats.binomtest(2, 10).proportion_ci()
+p = stats.chisquare([2, 8]).pvalue
+lo, hi = stats.binomtest(2, 10).proportion_ci(method="wilson")
+print(p, lo, hi)
 </pre>
 
 <pre>
-ConfidenceInterval(low=np.float64(0.025210726326833386), high=np.float64(0.5560954623076415))
+0.05777957112359715 0.056682151454375274 0.5098375284633583
 </pre>
 
-<p>下限・上限を別々の変数に代入するには <code>low, hi = stats.binomtest(2, 10).proportion_ci()</code> とします。</p>
+<p>$p$ 値は 0.058、95%信頼区間は [0.057, 0.510] です。この信頼区間をWilsonの信頼区間といいます。</p>
+
+<p><code>stats.chisquare([2, 8])</code> は、表と裏の期待度数が等しい、つまり表の出る確率が 0.5 であるという帰無仮説の検定です。0.5 以外の場合は、2番目の引数に期待度数を与えます。例えば「表の出る確率は 0.3 である」という帰無仮説なら、次のようにします。</p>
+
+<pre class="cell">
+r, n, theta = 2, 10, 0.3
+stats.chisquare([r, n - r], [n * theta, n * (1 - theta)]).pvalue
+</pre>
+
+<pre>
+np.float64(0.4901529604158251)
+</pre>
+
+<p>詳しくは<a href="#wilson">Wilsonの信頼区間に対応する検定</a>をご覧ください。</p>
+
+<h3>どちらを使うか</h3>
+
+<p>正確な方法は、信頼区間が真の値を含む確率（被覆率）が95%を下回らないことを保証しますが、その代わり、たいてい95%よりかなり大きくなります。つまり保守的です。Wilsonの方法は、場合によっては95%を下回りますが、平均すれば95%に近くなります。その結果、概して信頼区間は狭く、$p$ 値は小さめ（有意になりやすい側）になります。伝統的には正確な方法が使われてきましたが、近年はWilsonの方法が好んで使われるようになりました。</p>
+
+<p>どちらを使う場合も、$p$ 値と信頼区間は同じ方法でそろえてください。</p>
 
 <aside>
-<p>これで求められる信頼区間はClopper-Pearsonの信頼区間です。保守的（被覆率 coverage が公称値を下回らない）で、広めに出る傾向があります。<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats._result_classes.BinomTestResult.proportion_ci.html">proportion_ci()</a> に <code>method="wilson"</code> というオプションを与えるとWilsonの信頼区間になります。これは被覆率が公称値の前後を上がり下がりするものです。Clopper-Pearsonが伝統的で、Rの <code>binom.test()</code> もこちらを採用していますが、より狭い信頼区間を得るためにWilson法もよく使われます。例えば <a href="https://fingertips.phe.org.uk/static-reports/public-health-technical-guidance/Basic_statistics/Proportions.html">UK OHID technical guidance</a> はWilson法を推奨しています。<a href="https://doi.org/10.1214/ss/1009213286">Interval Estimation for a Binomial Proportion</a> にいろいろな場合の被覆率のグラフが載っています。</p>
-<p>被覆率とは、2項分布 $B(n, \theta)$ の実現値 $r$ から計算した信頼区間が $\theta$ を含む確率です。95%信頼区間なら被覆率も95%であることが理想ですが、離散分布の場合はぴったり95%にすることが不可能で、保守的（被覆率 ≧ 95%、広め）か平均的（被覆率 ≒ 95%、広かったり狭かったり）かを選ぶ必要があります。詳しくは<a href="binom-coverage.html">2項分布の信頼区間と被覆率</a>をご覧ください。</p>
+<p>例えば <a href="https://fingertips.phe.org.uk/static-reports/public-health-technical-guidance/Basic_statistics/Proportions.html">UK OHID technical guidance</a> はWilsonの方法を推奨しています。離散分布では被覆率をぴったり95%にすることができないので、このような選択が必要になります。詳しくは<a href="binom-coverage.html">2項分布の信頼区間と被覆率</a>をご覧ください。<a href="https://doi.org/10.1214/ss/1009213286">Interval Estimation for a Binomial Proportion</a> にもいろいろな場合の被覆率のグラフが載っています。</p>
 </aside>
 
 <h2>2項分布</h2>
@@ -337,17 +365,7 @@ print(r.pvalue, lo, hi)
 <p>Clopper-Pearsonの信頼区間と <code>binomtest()</code> の両側 $p$ 値の組合せでも、$\theta = 0.5$ 以外の帰無仮説では、両側 $p$ 値の定義の違いから、食い違うことがあります。詳しくは<a href="../stat/tests_and_CI.html">検定と区間推定</a>の最後のところをご覧ください。</p>
 </aside>
 
-<p>では、Wilsonの信頼区間に対応する $p$ 値を求めてみましょう。最初の例に戻ります。</p>
-
-<p>表が2回、裏が8回という度数を、カイ2乗検定（適合度検定）の関数 <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html"><code>stats.chisquare()</code></a> に与えれば、同じ $p$ 値になります。</p>
-
-<pre class="cell">
-stats.chisquare([2, 8]).pvalue
-</pre>
-
-<pre>
-np.float64(0.05777957112359715)
-</pre>
+<p>Wilsonの信頼区間に対応する $p$ 値は、<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html"><code>stats.chisquare()</code></a>（カイ2乗検定、適合度検定）で求められます。最初の例なら、要約で述べたように <code>stats.chisquare([2, 8])</code> とします。</p>
 
 <p>帰無仮説が $\theta = 0.5$ 以外の場合は、2番目の引数に期待度数 $n\theta$、$n(1-\theta)$ を与えます。例えば15回投げて表が2回出たとき、$\theta = 0.4$ という帰無仮説の $p$ 値は次のようになります。</p>
 
@@ -510,7 +528,7 @@ probability of success
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-31 09:47:58 JST</time></p>
+<p>Last modified: <time>2026-12-31 13:01:04 JST</time></p>
 </footer>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <link rel="canonical" href="https://okumuralab.org/~okumura/python/correlation.html">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>回帰</title>
+<title>相関係数</title>
 <link rel="stylesheet" href="style.css">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <script src="../js/load-mathjax.js" async></script>
@@ -57,7 +57,7 @@ x  1.0  0.8
 y  0.8  1.0
 </pre>
 
-<p>これも行列の形で出力します。オプションで Kendall や Spearman の相関係数も求められます。また、<code>df.corrwith()</code> という関数もあります。</p>
+<p>これも行列の形で出力します。<code>df.corr(method="kendall")</code>、<code>df.corr(method="spearman")</code> とすれば、それぞれ Kendall、Spearman の相関係数も求められます。また、<code>df.corrwith()</code> という関数もあります。</p>
 
 <p>SciPy では <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.pearsonr.html">scipy.stats.pearsonr</a> を使います：</p>
 
@@ -68,17 +68,17 @@ stats.pearsonr(x, y)
 </pre>
 
 <pre>
-PearsonRResult(statistic=0.8, pvalue=0.10408803866182785)
+PearsonRResult(statistic=np.float64(0.7999999999999999), pvalue=np.float64(0.10408803866182799))
 </pre>
 
-<p>このように $p$ 値も出力します。それぞれの値は <code>r.statistic</code>、<code>r.pvalue</code> として取り出せます。95% 信頼区間も求められます：</p>
+<p>このように $p$ 値も出力します（0.8 がぴったり 0.8 にならないのは浮動小数点の丸め誤差で、末尾の桁は環境によって変わることがあります）。それぞれの値は、結果を <code>r = stats.pearsonr(x, y)</code> のように代入しておけば、<code>r.statistic</code>、<code>r.pvalue</code> として取り出せます。95% 信頼区間も求められます：</p>
 
 <pre class="cell">
 stats.pearsonr(x, y).confidence_interval()
 </pre>
 
 <pre>
-ConfidenceInterval(low=-0.279640041969355, high=0.9861961933012714)
+ConfidenceInterval(low=np.float64(-0.2796400419693552), high=np.float64(0.9861961933012714))
 </pre>
 
 <p>上限・下限を別々に取り出すには例えば <code>lo, hi = stats.pearsonr(x, y).confidence_interval()</code> のようにします。</p>
@@ -92,9 +92,13 @@ pg.corr(x, y)
 </pre>
 
 <pre>
-         n    r          CI95%     p-val   BF10     power
+         n    r           CI95     p_val   BF10     power
 pearson  5  0.8  [-0.28, 0.99]  0.104088  1.576  0.405232
 </pre>
+
+<aside>
+<p>Pingouin 0.6.0 で列の名前が <code>CI95%</code>、<code>p-val</code> から <code>CI95</code>、<code>p_val</code> に変わりました。</p>
+</aside>
 
 <p>Python 3.10 以降の標準ライブラリ statistics にも相関係数を求める関数が追加されました：</p>
 
@@ -108,11 +112,13 @@ st.correlation(x, y)
 0.8
 </pre>
 
+<p>Python 3.12 以降では、<code>st.correlation(x, y, method='ranked')</code> で Spearman の相関係数も求められます。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2023-06-27 08:39:48 JST</time></p>
+<p>Last modified: <time>2026-12-31 13:21:05 JST</time></p>
 </footer>
 </body>
 </html>
