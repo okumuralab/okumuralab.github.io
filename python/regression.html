@@ -4,7 +4,7 @@
 <link rel="canonical" href="https://okumuralab.org/~okumura/python/regression.html">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>回帰</title>
+<title>線形回帰</title>
 <link rel="stylesheet" href="style.css">
 <link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <script src="../js/load-mathjax.js" async></script>
@@ -17,17 +17,25 @@
 <a href="./">Python</a> &gt;
 </nav>
 
-<h1>回帰</h1>
+<h1>線形回帰</h1>
 
-<h2>線形回帰</h2>
+<p>ここでは直線をあてはめる回帰（線形回帰）の考え方を説明します。0 か 1 かのデータから確率を予測する回帰については<a href="logisticregression.html">ロジスティック回帰</a>をご覧ください。</p>
+
+<h2>最小2乗法</h2>
 
 <p>データ $(x_i, y_i)$ に直線 $y = ax + b$ をあてはめて、誤差の2乗の和</p>
 
 \[ \sum_{i=1}^{n} (ax_i + b - y_i)^2 \]
 
-<p>が最小になるような $a$ と $b$ を求めるのが（通常の線形の）回帰分析です。</p>
+<p>が最小になるような $a$ と $b$ を求めるのが（通常の線形の）回帰分析です。この方法を最小2乗法といいます。</p>
 
-<p>なぜ「回帰」というのでしょうか。</p>
+<p>答えは簡単な式で書けます。$x$、$y$ の平均を $\bar{x}$、$\bar{y}$、標準偏差を $s_x$、$s_y$、<a href="correlation.html">相関係数</a>を $r$ とすると、</p>
+
+\[ a = r \frac{s_y}{s_x}, \qquad b = \bar{y} - a \bar{x} \]
+
+<p>です。</p>
+
+<h2>なぜ「回帰」というのか</h2>
 
 <p>正規分布の乱数を2組作って、足したり引いたりして、ある程度の相関があるようにして、プロットしてみます：</p>
 
@@ -51,13 +59,14 @@ array([[1.        , 0.59072439],
 </pre>
 
 <pre class="cell">
-sns.regplot(x=x, y=y)
+sns.regplot(x=x, y=y, line_kws={"color": "C1"})
+plt.axline((0, 0), slope=1, color="gray", linestyle="--")  # 45°の線
 plt.axis('equal')
 </pre>
 
-<figure><img src="img/regression1.svg" alt=""></figure>
+<figure><img src="img/261231b.svg" alt="散布図と回帰直線（実線）、45°の線（破線）"></figure>
 
-<p>x軸とy軸のスケールを等しくしているので、各データ点に最も近い直線は斜め45°の主軸のはずですが、xが与えられたときにyの値を（最小2乗法の意味で）最もよく近似するのは45°より水平に近い直線です。</p>
+<p>x軸とy軸のスケールを等しくしているので、各データ点に最も近い直線は斜め45°の主軸（灰色の破線）のはずですが、xが与えられたときにyの値を（最小2乗法の意味で）最もよく近似するのは45°より水平に近い直線（オレンジ色の実線）です。</p>
 
 <pre class="cell">
 np.polyfit(x, y, 1)
@@ -69,70 +78,37 @@ array([ 0.59072439, -0.04323489])
 
 <p>この直線の傾きは0.59ほどです。</p>
 
-<div class="note">
-<p>注意深く見られたかたは、この直線の傾きと相関係数とがぴったり一致することに気づかれたと思います。実は、データを用意するときに、<code>x = x / np.std(x)</code>、<code>y = y / np.std(y)</code> として標準偏差を 1 に揃えたのですが、このときは直線の傾きと相関係数とが一致します。</p>
-</div>
+<aside>
+<p>注意深く見られたかたは、この直線の傾きと相関係数とがぴったり一致することに気づかれたと思います。実は、データを用意するときに、<code>x = x / np.std(x)</code>、<code>y = y / np.std(y)</code> として標準偏差を 1 に揃えたので、上の式 $a = r s_y / s_x$ で $s_x = s_y = 1$ となり、直線の傾きと相関係数とが一致します。</p>
+</aside>
 
 <p>例えばxを親の身長、yを子の身長とすると、だいたいこんな感じに相関しているのですが、親が平均身長より3cm高ければ、子の身長は平均身長より2cm高い程度で、子は親より平均に近いことが多いということになります。この傾向（「平均への回帰」）を調べるために使われた方法ですので、こういう方法を「回帰分析」といいます。</p>
 
-<p>より詳しく調べるには、<a href="ttest.html">t検定</a>でも紹介したpingouinパッケージを使います。</p>
+<aside>
+<p>平均への回帰は、親から子へという向きに限った話ではありません。x と y を入れ替えて <code>np.polyfit(y, x, 1)</code> としても、傾きは同じ 0.59 ほどです。つまり、背の高い子の親も、平均的には子より平均に近いことになります。身長が代々平均に近づいて、ばらつきが小さくなっていくという意味ではありません。</p>
+</aside>
+
+<h2>標準誤差と信頼区間</h2>
+
+<p>より詳しく調べるには、<a href="ttest.html">t検定</a>でも紹介した Pingouin パッケージを使います。そのままでは画面の幅が足りず途中が省略されることがあるので、小数第3位までに丸めて表示します。</p>
 
 <pre class="cell">
 import pingouin as pg
 
-pg.linear_regression(x, y)
+pg.linear_regression(x, y).round(3)
 </pre>
 
 <pre>
-       names      coef        se          T  ...        r2    adj_r2  CI[2.5%]  CI[97.5%]
-0  Intercept -0.043235  0.036303  -1.190957  ...  0.348955  0.347648 -0.114560   0.028090
-1         x1  0.590724  0.036157  16.337822  ...  0.348955  0.347648  0.519686   0.661763
+       names   coef     se       T   pval     r2  adj_r2  CI2.5  CI97.5
+0  Intercept -0.043  0.036  -1.191  0.234  0.349   0.348 -0.115   0.028
+1         x1  0.591  0.036  16.338  0.000  0.349   0.348  0.520   0.662
 </pre>
 
-<p>おっと！ 画面の幅が足りないので途中が省略されてしまいました。小数第5桁までにしてみましょう：</p>
+<p>これで係数（coef）、その標準誤差（se）、$t$ 値（T）、$p$ 値（pval）、95%信頼区間（CI2.5、CI97.5）などが出力されました。r2 は決定係数 $R^2$ です。説明変数が1個のときは、相関係数の2乗 $0.5907^2 = 0.349$ と一致します。</p>
 
-<pre class="cell">
-pg.linear_regression(x, y).round(5)
-</pre>
+<h2>実際のデータで</h2>
 
-<pre>
-       names     coef       se         T     pval       r2   adj_r2  CI[2.5%]  CI[97.5%]
-0  Intercept -0.04323  0.03630  -1.19096  0.23424  0.34896  0.34765  -0.11456    0.02809
-1         x1  0.59072  0.03616  16.33782  0.00000  0.34896  0.34765   0.51969    0.66176
-</pre>
-
-<p>これで係数（coef）、その標準誤差（se）、$p$ 値（pval）、95%信頼区間（CI）などが出力されました。</p>
-
-<p>別の例をやってみましょう。気象庁の地球温暖化のデータです。</p>
-
-<pre class="cell">
-import pandas as pd
-
-df = pd.read_csv('http://www.data.jma.go.jp/cpdinfo/temp/list/csv/an_wld.csv',
-                 encoding='cp932')
-sns.regplot(x='年', y='世界全体', data=df)
-</pre>
-
-<p>直線の傾きを求めてください。</p>
-
-<div class="note">
-<p>このCSVファイルについては<a href="an_wld.html">気象庁の「世界の年平均気温偏差」データ</a>でも説明しています。</p>
-</div>
-
-<h2>ロジスティック回帰</h2>
-
-<p>$y$ の値が 0 から 1 までに限られる回帰です。確率を予測するときに使います。データは、起こった（$y_i = 1$）か起こらない（$y_i = 0$）かのどちらかです。予測の式は</p>
-
-\[ y = \frac{1}{1 + e^{-(ax+b)}} \]
-
-<p>です。$a$ と $b$ は最小2乗法ではなく最尤法で求めます。つまり、</p>
-
-\[ \prod_{y_i = 1} \frac{1}{1 + e^{-(ax_i+b)}} \cdot
-   \prod_{y_i = 0} \left( 1 - \frac{1}{1 + e^{-(ax_i+b)}} \right) \]
-
-<p>を最大にするような $a$ と $b$ を求めます。</p>
-
-<p>Python での例は<a href="titanic.html">タイタニック号</a>のところに出てきます。</p>
+<p><a href="reg_an_wld.html">気象庁の「世界の年平均気温偏差」データの回帰分析</a>では、地球温暖化のデータに直線をあてはめ、NumPy、Pingouin、statsmodels、SciPy、scikit-learn、標準ライブラリ statistics での方法を比べています。</p>
 
 <hr>
 
@@ -140,7 +116,7 @@ sns.regplot(x='年', y='世界全体', data=df)
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2023-01-05 20:23:36 JST</time>
+Last modified: <time>2026-12-31 16:31:43 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

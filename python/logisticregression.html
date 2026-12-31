@@ -21,6 +21,8 @@
 
 <h2>はじめに</h2>
 
+<p>ロジスティック回帰は、合格か不合格か、生存か死亡かのように、0 か 1 かのどちらかになるデータから、1 になる確率を予測する方法です。直線をあてはめる通常の回帰については<a href="regression.html">線形回帰</a>をご覧ください。</p>
+
 <p>Python でロジスティック回帰をするには、少なくとも3通りの方法があります：</p>
 
 <ul>
@@ -29,9 +31,9 @@
   <li><a href="https://pingouin-stats.org">Pingouin</a> の <a href="https://pingouin-stats.org/build/html/generated/pingouin.logistic_regression.html">pingouin.logistic_regression</a></li>
 </ul>
 
-<p>ここでは scikit-learn を使うことにします。</p>
+<p>ここではまず scikit-learn を使います。scikit-learn は予測が目的なので、係数の標準誤差や $p$ 値は出力しません。これらが必要なときは、後で説明する statsmodels や Pingouin を使います。</p>
 
-<p>Rの<a href="../stat/logistic.html">ロジスティック回帰</a>もご覧ください。</p>
+<p>Rの<a href="../stat/logistic.html">ロジスティック回帰</a>もご覧ください。また、<a href="titanic.html">タイタニック号沈没事故</a>にもロジスティック回帰を使う例があります。</p>
 
 <h2>合格の予測（1次元）</h2>
 
@@ -91,9 +93,14 @@ plt.plot(a, b)
 
 \[ p = \frac{1}{1 + \exp(-(w_1 x + w_0))} \]
 
-<p>で近似できるような係数 $w_1$、$w_0$ を求める方法をロジスティック回帰といいます。ただ、線形の回帰分析のときのような最小2乗法ではなく、最尤法を使います。つまり、$y = 1$ になるデータ点での $p$ と $y = 0$ になるデータ点の $1-p$ を全部掛け算したものが最大になるように係数を決めます。</p>
+<p>で近似できるような係数 $w_1$、$w_0$ を求める方法をロジスティック回帰といいます。ただ、線形の回帰分析のときのような最小2乗法ではなく、最尤法を使います。つまり、$y = 1$ になるデータ点での $p$ と $y = 0$ になるデータ点の $1-p$ を全部掛け算したもの（尤度）</p>
 
-<p>上の式を書き直すと</p>
+\[ \prod_{y_i = 1} p_i \cdot \prod_{y_i = 0} (1 - p_i), \qquad
+   p_i = \frac{1}{1 + \exp(-(w_1 x_i + w_0))} \]
+
+<p>が最大になるように係数を決めます。</p>
+
+<p>$p$ の式を書き直すと</p>
 
 \[ \log\left(\frac{p}{1-p}\right) = w_1 x + w_0 \]
 
@@ -135,9 +142,64 @@ plt.plot(a, 1 / (1 + np.exp(-(0.08319 * a - 3.56668))))
 
 <figure><img src="img/230617d.svg" alt=""></figure>
 
-<div class="note">
+<p>模擬テストが50点、60点の人の合格確率は、<code>predict_proba()</code> で求められます：</p>
+
+<pre>
+model.predict_proba([[50], [60]])
+</pre>
+
+<pre>
+array([[0.35602494, 0.64397506],
+       [0.19395291, 0.80604709]])
+</pre>
+
+<p>各行の左が $y = 0$（不合格）、右が $y = 1$（合格）の確率です。50点なら約64%、60点なら約81%ということになります。</p>
+
+<aside>
 <p>scikit-learn の <a href="https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html">LogisticRegression()</a> は、デフォルトでは、係数が 0 に近くなるような正則化（regularization）が行われます。ベイズ推定のことばでいえば、係数が 0 に近くなるような事前分布が設定されています。正則化のパラメータ <code>C</code> はデフォルトでは 1 に設定されており、この値が小さいほど強い正則化が行われます。昔の scikit-learn では、正則化をやめるには <code>C</code> に非常に大きな値（例えば <code>C=np.inf</code>）を設定するしかありませんでした。scikit-learn 0.21 で <code>penalty='none'</code> というオプションで正則化を無効にできるようになりました。scikit-learn 1.2 で <code>penalty='none'</code> は廃止予定（deprecated）になり、<code>penalty=None</code> を使うことになりました。さらに scikit-learn 1.10 では <code>penalty</code> がなくなり、<code>C</code> も廃止予定になって、代わりに <code>C</code> の逆数にあたる <code>alpha</code>（デフォルトは 1）が導入されました。正則化をやめるには <code>alpha=0</code> とします。1.9 以前では <code>alpha=0</code> の代わりに <code>C=np.inf</code> としてください。</p>
-</div>
+</aside>
+
+<h2>標準誤差・信頼区間・オッズ比</h2>
+
+<p>係数の標準誤差や信頼区間も知りたいときは、statsmodels が便利です。R と同じような式でモデルを指定できます：</p>
+
+<pre>
+import pandas as pd
+import statsmodels.formula.api as smf
+
+df = pd.DataFrame({"x": x, "y": y})
+res = smf.logit("y ~ x", data=df).fit()
+print(res.summary())
+</pre>
+
+<p>出力のうち、係数の部分は次の通りです：</p>
+
+<pre>
+==============================================================================
+                 coef    std err          z      P>|z|      [0.025      0.975]
+------------------------------------------------------------------------------
+Intercept     -3.5667      1.686     -2.116      0.034      -6.871      -0.263
+x              0.0832      0.036      2.335      0.020       0.013       0.153
+==============================================================================
+</pre>
+
+<p>係数は scikit-learn で <code>alpha=0</code> としたときと一致します。Pingouin でも <code>pg.logistic_regression(x, y)</code>（<code>import pingouin as pg</code> として）で同じ値が得られます。</p>
+
+<p>係数 $w_1$ は、$x$ が 1 増えたときのオッズの対数の増え方ですから、$e^{w_1}$ は、$x$ が 1 増えたときオッズが何倍になるか（オッズ比）を表します。オッズ比とその95%信頼区間は次のようにして求められます：</p>
+
+<pre>
+print(np.exp(res.params["x"]))
+print(np.exp(res.conf_int().loc["x"]))
+</pre>
+
+<pre>
+1.0867447444345881
+0    1.013457
+1    1.165333
+Name: x, dtype: float64
+</pre>
+
+<p>模擬テストの点数が1点上がると、合格のオッズは約1.09倍になります（95%信頼区間は1.01〜1.17倍）。10点なら $e^{10 w_1}$ で約2.3倍です。確率そのものが1.09倍になるわけではないことに注意してください。</p>
 
 <h2>合格の判定（2次元）</h2>
 
@@ -189,13 +251,15 @@ print(model.coef_, model.intercept_)
 
 <p>つまり $\mathrm{logit}(p) = 1.27158x_1 + 0.06424x_2 - 9.44590$ で予測されることがわかります。</p>
 
+<p>ただし、10人分しかデータがありませんので、係数はあまりあてになりません。statsmodels で <code>smf.logit("y ~ x1 + x2", data=pd.DataFrame({"x1": x1, "x2": x2, "y": y})).fit()</code> として調べると、95%信頼区間は $w_1$ が $-1.66$〜$4.20$、$w_2$ が $-0.11$〜$0.24$ で、どちらも 0 を含みます。</p>
+
 <hr>
 
 <p><a href="../" rel="author">奥村 晴彦</a></p>
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-12-24 10:44:13 JST</time>
+Last modified: <time>2026-12-31 16:31:43 JST</time>
 <!-- hhmts end -->
 </p>
 </body>
