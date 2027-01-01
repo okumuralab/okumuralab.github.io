@@ -18,11 +18,11 @@
 
 <h1>RからSQLiteを使う</h1>
 
-<p><a href="http://www.sqlite.org">SQLite</a> はパブリックドメインのリレーショナルデータベース管理システムである。非常に軽く，小規模のデータベース構築によく使われる。Macにも /usr/bin/sqlite3 というコマンドが入っている。</p>
+<p><a href="http://www.sqlite.org">SQLite</a> はパブリックドメインのリレーショナルデータベース管理システムである。非常に軽く、小規模のデータベース構築によく使われる。Macにも /usr/bin/sqlite3 というコマンドが入っている。</p>
 
 <p>リレーショナルデータベースやSQLに疎いかたは私の<a href="../php/db.html">データベース</a>のページを参照されたい。</p>
 
-<p>RからSQLiteを使うには <a href="https://cran.r-project.org/web/packages/RSQLite/">RSQLite</a> パッケージを使う。現在は Hadley Wickham がメンテナンスしており，開発版はGitHubの <a href="https://github.com/hadley/RSQLite">hadley/RSQLite</a> にある。</p>
+<p>RからSQLiteを使うには <a href="https://cran.r-project.org/web/packages/RSQLite/">RSQLite</a> パッケージを使う。開発版はGitHubの <a href="https://github.com/r-dbi/RSQLite">r-dbi/RSQLite</a> にある。</p>
 
 <pre>
 <code class="prom">install.packages("RSQLite")</code>
@@ -30,7 +30,7 @@
 <code class="prom">con = dbConnect(SQLite(), "tmp.db", synchronous="off")</code>
 </pre>
 
-<p><code>dbConnect()</code> の最初の引数は必ず <code>SQLite()</code> とする。2番目の引数はデータベースファイルのファイル名（パス）である。ただし，空文字列 <code>""</code> はテンポラリファイルで自動消去される。<code>":memory:"</code> はメモリ上に作成される。オプション <code>synchronous="off"</code> を付けておくとSQLiteへの書き込みがかなり速くなる可能性がある。</p>
+<p><code>dbConnect()</code> の最初の引数は必ず <code>SQLite()</code> とする。2番目の引数はデータベースファイルのファイル名（パス）である。ただし、空文字列 <code>""</code> はテンポラリファイルで自動消去される。<code>":memory:"</code> はメモリ上に作成される。オプション <code>synchronous="off"</code> を付けておくとSQLiteへの書き込みがかなり速くなる可能性がある。</p>
 
 <pre>
 <code class="prom">dbSendQuery(con, "create table hoge(hinmei text, nedan int)")</code>
@@ -65,9 +65,9 @@
 <code class="prom">dbDisconnect(con)</code>
 </pre>
 
-<p><code>dbGetQuery()</code> や <code>dbReadTable()</code> の返す値は data.frame であるが，文字列を自動で factor に変換することはない。</p>
+<p><code>dbGetQuery()</code> や <code>dbReadTable()</code> の返す値は data.frame であるが、文字列を自動で factor に変換することはない。</p>
 
-<p><code>dbDisconnect()</code> でRからの接続は切れるが，ファイル（上の例では <code>tmp.db</code>）は残っているので，Mac（またはLinux）のターミナルで <code>sqlite3 tmp.db</code> と打ち込むとデータベースを開くことができる。逆に <code>sqlite3</code> コマンドで作ったデータベースをRSQLiteで開くことも当然できる。</p>
+<p><code>dbDisconnect()</code> でRからの接続は切れるが、ファイル（上の例では <code>tmp.db</code>）は残っているので、Mac（またはLinux）のターミナルで <code>sqlite3 tmp.db</code> と打ち込むとデータベースを開くことができる。逆に <code>sqlite3</code> コマンドで作ったデータベースをRSQLiteで開くことも当然できる。</p>
 
 <hr>
 
@@ -76,7 +76,7 @@
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2016-02-20 22:00:44</time>
+Last modified: <time>2027-01-01 13:22:33</time>
 <!-- hhmts end -->
 </p>
 </footer>

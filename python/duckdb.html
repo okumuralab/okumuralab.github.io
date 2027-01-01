@@ -172,7 +172,7 @@ area = duckdb.read_csv("https://okumuralab.org/~okumura/stat/data/area.csv")
 <p>これと男女計 <code>tot</code> を結合して、人口密度を求めてみましょう：</p>
 
 <pre class="cell">
-density = duckdb.sql("select 番号, 都道府県, 計 / 面積_km2 as 人口密度 from area natural join tot;")
+density = duckdb.sql("select 番号, 都道府県, 人口 / 面積_km2 as 人口密度 from area natural join tot;")
 </pre>
 
 <p>人口密度の大きい順に並べて、上位10件を表示します：</p>
@@ -229,7 +229,7 @@ duckdb.sql("select * from df;")
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2024-05-20 16:19:02 JST</time></p>
+<p>Last modified: <time>2027-01-01 11:16:35 JST</time></p>
 </footer>
 </body>
 </html>

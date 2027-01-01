@@ -20,24 +20,22 @@
 
 [2025-07-10] Grok 4が出たので全面的に書き換えた。
 
+[2027-01-01] 以前の `search_parameters` による検索（Live Search）は廃止されたので、`tools` で検索ツールを指定する方法に書き換えた。モデルも `grok-4.7` にした。
+
 まずは `pip install --upgrade xai_sdk` でSDKをインストールまたは更新する。APIキーは環境変数に登録しておくのが便利（`export XAI_API_KEY="...."`）。それが難しい場合は、下の `Client()` のところを `Client(api_key=".....")` のようにしてAPIキーを設定する。
 
 ```python
 from xai_sdk import Client
-from xai_sdk.chat import system, user, assistant
-from xai_sdk.search import SearchParameters
+from xai_sdk.chat import system, user
+from xai_sdk.tools import web_search, x_search
 
 client = Client()
 chat = client.chat.create(
-    model="grok-4",
-    search_parameters=SearchParameters(
-        mode="auto",  # auto/on/off
-        # from_date=datetime(2022, 1, 1),
-        # to_date=datetime(2022, 12, 31),
-        # max_search_results=10,
-        return_citations=True
-    ),
-    temperature=0
+    model="grok-4.7",
+    tools=[
+        web_search(),  # ウェブの検索
+        x_search()     # Xの検索
+    ]
 )
 # chat.append(system("（必要に応じてシステムプロンプトを指定）"))
 
@@ -52,10 +50,12 @@ print(response.content)
 print(response.citations)
 ```
 
+検索するかどうかはモデルが判断する。検索が不要なら `tools` を省く。
+
 さらに質問を続けるには、次のようにする。
 
 ```python
-chat.append(assistant(response.content))
+chat.append(response)
 
 prompt = r'''
 （ここに質問の続きを書く）
@@ -74,7 +74,7 @@ print(response.citations)
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2025-07-14 20:36:17 JST</time></p>
+<p>Last modified: <time>2027-01-01 11:16:35 JST</time></p>
 </footer>
 </script>
 </html>

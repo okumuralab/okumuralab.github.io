@@ -24,7 +24,7 @@
 
 <p>次のプログラム例は生の Python または IPython 用である。Google Colab では動かないようだ。Jupyter Notebook では <code>%matplotlib notebook</code> を付ければ動いた（@CinderellaJapan 先生のご教示感謝！）。</p>
 
-<pre><code>#! /usr/bin/env python3
+<pre>#! /usr/bin/env python3
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -42,7 +42,7 @@ a[N // 2 - 1, N // 2] = 1
 a[N // 2 + 1, N // 2] = 1
 a[N // 2, N // 2 - 1] = 1
 a[N // 2 - 1, N // 2 + 1] = 1
-a.shape = N * N
+a = a.reshape(N * N)
 
 fig = plt.figure(figsize=(7, 7))
 plt.axis([-1, N, -1, N])
@@ -69,47 +69,47 @@ def update(_):
 
 ani = FuncAnimation(fig, update, interval=100)
 plt.show()
-</code></pre>
+</pre>
 
 <p>最後を例えば</p>
 
-<pre><code>ani = FuncAnimation(fig, update, interval=100, frames=1000)
+<pre>ani = FuncAnimation(fig, update, interval=100, frames=1000)
 ani.save("gameoflife.gif")
-</code></pre>
+</pre>
 
 <p>とすると1000世代までGIFで保存できる。拡張子を <code>webp</code> や <code>mp4</code> に変えればWebPやMP4になる。</p>
 
 <figure><img src="img/gameoflife.gif" alt="Game of Life"></figure>
 
-<p>難しいところを解説すると，<code>plt.plot()</code> の戻り値は普通は使わないが，matplotlib.lines.Line2D というもののリストが返される。Google Colab などで <code>plt.plot()</code> すると <code>[<matplotlib.lines.Line2D at 0xxxxxxxxxxxxx>]</code> のような表示が出るのはこのためである。これには図の座標の情報などが入っている。この情報を書き換えることにより図を更新している。</p>
+<p>難しいところを解説すると、<code>plt.plot()</code> の戻り値は普通は使わないが、matplotlib.lines.Line2D というもののリストが返される。Google Colab などで <code>plt.plot()</code> すると <code>[<matplotlib.lines.Line2D at 0xxxxxxxxxxxxx>]</code> のような表示が出るのはこのためである。これには図の座標の情報などが入っている。この情報を書き換えることにより図を更新している。</p>
 
 <p>上のコードの <code>line, = ...</code> まで実行した時点で</p>
 
-<pre><code>line.get_data()</code></pre>
+<pre>line.get_data()</pre>
 
 <p>と打ち込むと</p>
 
-<pre><code>(array([50, 51, 49, 50, 50]), array([49, 49, 50, 50, 51]))</code></pre>
+<pre>(array([50, 51, 49, 50, 50]), array([49, 49, 50, 50, 51]))</pre>
 
-<p>のようなグラフを構成する点の座標の配列のタプルが返る。この <code>line, = ...</code> は要素が一つだけのリストの要素を取り出すための常套句で，<code>lines = ...</code> としてから <code>line = lines[0]</code> とするのと同じである。このコンマの用法は</p>
+<p>のようなグラフを構成する点の座標の配列のタプルが返る。この <code>line, = ...</code> は要素が一つだけのリストの要素を取り出すための常套句で、<code>lines = ...</code> としてから <code>line = lines[0]</code> とするのと同じである。このコンマの用法は</p>
 
-<pre><code>t, u = [1, 2]</code></pre>
+<pre>t, u = [1, 2]</pre>
 
 <p>とすると <code>t</code> に 1 が入り <code>u</code> に 2 が入ることを思い出せば理解しやすくなる。この要素が一つになれば</p>
 
-<pre><code>t, = [1]</code></pre>
+<pre>t, = [1]</pre>
 
 <p>とすると <code>t</code> に 1 が入る。</p>
 
-<pre><code>t = [1]</code></pre>
+<pre>t = [1]</pre>
 
 <p>では <code>t</code> にリスト <code>[1]</code> が入ってしまう。</p>
 
-<p>この <code>line</code> のデータを100ミリ秒ごとに更新するのが <code>FuncAnimation(fig, update, interval=100)</code> である。第2引数で指定した関数 <code>update()</code> は，この場合はシーケンス番号 0，1，2，… を引数として100ミリ秒ごとに呼び出される。この中で <code>line.set_data(x[a != 0], y[a != 0])</code> によってデータだけ取り替え，配列 <code>a</code> を更新する。</p>
+<p>この <code>line</code> のデータを100ミリ秒ごとに更新するのが <code>FuncAnimation(fig, update, interval=100)</code> である。第2引数で指定した関数 <code>update()</code> は、この場合はシーケンス番号 0、1、2、… を引数として100ミリ秒ごとに呼び出される。この中で <code>line.set_data(x[a != 0], y[a != 0])</code> によってデータだけ取り替え、配列 <code>a</code> を更新する。</p>
 
 <p>上のコードは難しいと不評だったようだ。次のように毎回普通に描く方法のほうがわかりやすそうだ：</p>
 
-<pre><code># 前半の準備は上と同じ
+<pre># 前半の準備は上と同じ
 
 fig = plt.figure(figsize=(7, 7))
 # plt.axis(...) ← 消す
@@ -121,7 +121,7 @@ def update(_):
     plt.plot(x[a != 0], y[a != 0], ".")
     b = a.copy()
     # 以下同じ
-</code></pre>
+</pre>
 
 <hr>
 
@@ -129,7 +129,7 @@ def update(_):
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2025-06-22 14:35:39 JST</time>
+Last modified: <time>2027-01-01 11:45:56 JST</time>
 <!-- hhmts end -->
 </p>
 </body>

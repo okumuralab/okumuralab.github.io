@@ -228,11 +228,25 @@ np.array([q[q <= q[r] * (1 + 3e-13)].sum() for r in range(11)])
   <li>2026-12-29に報告: <a href="https://github.com/boussoffara/fexact/issues/91">Fisher's exact test gives a p-value that is too large</a> — 2×2 の表 <code>[[82,83],[177,260]]</code> に対して fexact 0.2.0 と R 4.6.2 の <code>fisher.test()</code> は約0.052456を返しますが、正確な両側 p 値は約0.043040で、SciPyもこちらの値を返します。表 <code>[[60,105],[199,238]]</code> の確率は観測された表の確率より相対的に約 6.64×10<sup>−8</sup> 大きいのですが、Rの <a href="https://github.com/wch/r-source/blob/R-4-6-branch/src/library/stats/R/fisher.test.R">実装</a> の相対許容誤差 10<sup>−7</sup> ではこれを含めてしまいます。このコメントで、Rの `binom.test` や `poisson.test` などでも誤差が出ることを教えていただきました（SciPyの `stats.binomtest` も同様）。Fisher検定の正確な値を求めるためのコードは <a href="fishertest.html">Fisherの検定</a> で紹介しました。</li>
 </ul>
 
+<p>2027-01-01にこれらの例を <a href="https://stat.ethz.ch/pipermail/r-devel/2027-January/084798.html">R-develメーリングリストに報告</a>したところ、Christopher Changさんから、自作のRパッケージ <a href="https://cran.r-project.org/package=exactr">exactr</a>（<a href="https://github.com/chrchang/stats">GitHub</a>）を紹介する<a href="https://stat.ethz.ch/pipermail/r-devel/2027-January/084799.html">返信</a>がありました。double-double演算などを使って、特に確率が非常に近い場合の比較を高精度に行うものです。exactr 0.1.2で試すと、次のように正しい値が得られました：</p>
+
+<pre>
+install.packages("exactr")
+exactr::fisher.test(rbind(c(82, 83), c(177, 260)))$p.value
+# 0.04304007444
+exactr::binom.test(1174, 3446, p = 0.325)$p.value
+# 0.04954640254
+exactr::poisson.test(96, r = 117.3427)$p.value
+# 0.04714530374
+</pre>
+
+<p>上で紹介したSciPyの3×3のFisher検定や、Julia、Javaでの同確率の取りこぼしの例でも正しい値が得られました（R 4.6.2、arm64 macOSで確認）。なお、Mantel–Haenszel検定はexactr 0.1.2では実装されていません。exactrの高精度浮動小数点演算と、<a href="https://github.com/okumuralab/fisher-exact-integer">整数演算によるFisher検定</a>の厳密な確率比較とは異なるアプローチです。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-31 10:11:35 JST</time></p>
+<p>Last modified: <time>2027-01-01 13:20:08 JST</time></p>
 </footer>
 </body>
 </html>

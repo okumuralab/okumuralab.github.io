@@ -18,7 +18,7 @@
 
 <h1>ドント方式</h1>
 
-<p>政党0，1，2，3がそれぞれ1000，650，200，150票を得た。10人当選させるには，各政党から何人ずつ選べばよいか。</p>
+<p>政党0、1、2、3がそれぞれ1000、650、200、150票を得た。10人当選させるには、各政党から何人ずつ選べばよいか。</p>
 
 <pre class="cell">
 import numpy as np
@@ -55,7 +55,7 @@ np.bincount((o % 4)[:r])
 array([6, 3, 1])
 </pre>
 
-<p>この場合，最後の 0 は出力されない。なお，タイがない（<code>a[o][r-1]</code> と <code>a[o][r]</code> が等しくない）ことも確認しなければならない。</p>
+<p>この場合、最後の 0 は出力されない。なお、タイがない（<code>a[o][r-1]</code> と <code>a[o][r]</code> が等しくない）ことも確認しなければならない。</p>
 
 <p>別解：</p>
 
@@ -74,7 +74,7 @@ h
 array([6, 3, 1, 0])
 </pre>
 
-<p>この場合，タイを検出するには，最後の <code>np.argmax(a)</code> が一意であることを示せばよい。例えば：</p>
+<p>この場合、タイを検出するには、最後の <code>np.argmax(a)</code> が一意であることを示せばよい。例えば：</p>
 
 <pre class="cell">
 if np.argmax(a) != len(a) - 1 - np.argmax(a[::-1]):
@@ -127,13 +127,13 @@ h
 
 <hr>
 
-<p>この問題が，大学入試センター共通テストで2025年から出題される予定の「情報I」の<a href="https://www.dnc.ac.jp/kyotsu/shiken_jouhou/r7ikou.html">サンプル問題</a>（2021-03-24）に出題された：</p>
+<p>この問題が、大学入試センター共通テストで2025年から出題される予定の「情報I」の<a href="https://www.dnc.ac.jp/kyotsu/shiken_jouhou/r7ikou.html">サンプル問題</a>（リンク切れ）（2021-03-24）に出題された：</p>
 
 <figure><img src="img/dhondt-dncl.png" alt="大学入試センター共通テスト「情報I」サンプル問題"></figure>
 
 <p>こういう日本語の擬似言語を大学入試センターではDNCL（Daigaku Nyushi Center Language）と呼んでいたが、<a href="https://www.dnc.ac.jp/kyotsu/shiken_jouhou/r7/r7_kentoujoukyou/r7mondai.html">令和７年度試験の問題作成の方向性、試作問題等</a>の「概要「情報」」では「共通テスト用プログラム表記」という呼称に統一されたようである。</p>
 
-<p>これをPythonに直すと次のようになる。配列名は「共通テスト用プログラム表記」では大文字で始める約束のようだが，Pythonでは大文字で始めるとクラス名のように見えるので，ここでは小文字にした。擬似言語なので，上の <code>(06)</code>，<code>(07)</code> のような書き方でもエラーにならないが，Pythonはあらかじめ配列を確保しておかなければならない（Pythonがよくわかっていればこの部分は <code>hikaku = tokuhyo.copy()</code> と書くであろう）。</p>
+<p>これをPythonに直すと次のようになる。配列名は「共通テスト用プログラム表記」では大文字で始める約束のようだが、Pythonでは大文字で始めるとクラス名のように見えるので、ここでは小文字にした。擬似言語なので、上の <code>(06)</code>、<code>(07)</code> のような書き方でもエラーにならないが、Pythonはあらかじめ配列を確保しておかなければならない（Pythonがよくわかっていればこの部分は <code>hikaku = tokuhyo.copy()</code> と書くであろう）。</p>
 
 <pre class="cell">
 tomei = ["A党", "B党", "C党", "D党"]
@@ -160,7 +160,7 @@ for k in range(4):
     print(tomei[k], ":", tosen[k], "名")
 </pre>
 
-<p>こちらは商を切り捨てて整数にしている（<code>int(tokuhyo[maxi] / (tosen[maxi] + 1))</code> または <code>tokuhyo[maxi] // (tosen[maxi] + 1)</code>）ので，最初のアルゴリズムと若干答えが違ってくるかもしれない。</p>
+<p>こちらは商を切り捨てて整数にしている（<code>int(tokuhyo[maxi] / (tosen[maxi] + 1))</code> または <code>tokuhyo[maxi] // (tosen[maxi] + 1)</code>）ので、最初のアルゴリズムと若干答えが違ってくるかもしれない。</p>
 
 <hr>
 
@@ -175,7 +175,7 @@ for k in range(4):
 <p style="text-indent: -1em"><b>３〜５</b>　略</p>
 </blockquote>
 
-<p>商を整数に切り捨てるのかどうかは書かれていない。ただ，解説してあるページはどれも切り捨ててないようだし，（上述のように）切り捨てるとタイが生じる可能性が増すので好ましくなく，サンプル問題の実装の間違いのように思う。</p>
+<p>商を整数に切り捨てるのかどうかは書かれていない。ただ、解説してあるページはどれも切り捨ててないようだし、（上述のように）切り捨てるとタイが生じる可能性が増すので好ましくなく、サンプル問題の実装の間違いのように思う。</p>
 
 <p><a href="adams.html">アダムズ方式</a>も参照されたい。</p>
 
@@ -219,7 +219,7 @@ r = 50  # 当選数
 
 <p>
 <!-- hhmts start -->
-Last modified: <time>2026-12-24 16:05:09 JST</time>
+Last modified: <time>2027-01-01 11:45:56 JST</time>
 <!-- hhmts end -->
 </p>
 </body>
