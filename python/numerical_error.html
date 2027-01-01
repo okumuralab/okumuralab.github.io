@@ -242,11 +242,33 @@ exactr::poisson.test(96, r = 117.3427)$p.value
 
 <p>上で紹介したSciPyの3×3のFisher検定や、Julia、Javaでの同確率の取りこぼしの例でも正しい値が得られました（R 4.6.2、arm64 macOSで確認）。なお、Mantel–Haenszel検定はexactr 0.1.2では実装されていません。exactrの高精度浮動小数点演算と、<a href="https://github.com/okumuralab/fisher-exact-integer">整数演算によるFisher検定</a>の厳密な確率比較とは異なるアプローチです。</p>
 
+<p>ただし、高精度で計算する場合は入力値の丸め誤差にも注意が必要です。例えば表が出る確率が厳密に1/3の硬貨を2回投げると、表が0、1、2回出る確率はそれぞれ4/9、4/9、1/9です。ところが、浮動小数点数で表された <code>1/3</code> は真の1/3よりわずかに小さく、0回と1回の確率が等しくなくなります。exactrでは分子と分母を別々に指定できます（<a href="https://cran.r-project.org/web/packages/exactr/refman/exactr.html#binom.test">マニュアル</a>参照）。</p>
+
+<pre>
+exactr::binom.test(1, 2, p = 1/3)$p.value
+# 0.5555556
+exactr::binom.test(1, 2, p = 1, p.denom = 3)$p.value
+# 1
+</pre>
+
+<p>また、exactr 0.1.2のFisher検定では、行数・列数がともに4以上になると従来のFEXACTが使われます（<a href="https://cran.r-project.org/web/packages/exactr/refman/exactr.html#fisher.test">マニュアル</a>参照）。例えば次の4×4の表では：</p>
+
+<pre>
+x &lt;- rbind(c(1, 0, 0, 0), c(0, 0, 0, 1),
+           c(0, 0, 0, 1), c(1998, 2000, 2000, 2000))
+stats::fisher.test(x)$p.value
+# 0.8904608811
+exactr::fisher.test(x)$p.value
+# 0.8904608811
+</pre>
+
+<p>一方、<a href="fishertest.html">整数演算によるFisher検定</a>では、周辺度数を固定した64通りの表を全列挙してもネットワークアルゴリズムを使っても、正確な両側 p 値は4855571/6095238（約0.7966171296）になります。観測された表より確率が相対的に約2.5×10<sup>−7</sup>大きい6通りの表がFEXACTの許容誤差によって含まれてしまうためです。</p>
+
 <hr>
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2027-01-01 13:20:08 JST</time></p>
+<p>Last modified: <time>2027-01-01 15:13:31 JST</time></p>
 </footer>
 </body>
 </html>

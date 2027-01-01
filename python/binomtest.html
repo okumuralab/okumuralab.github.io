@@ -447,10 +447,9 @@ float(binom_test_exact(1174, 3446, "0.325"))
 
 <p>正しい $p$ 値は 0.0495 で、0.05 より小さくなります。違いの原因は、表が1066回出る確率です。これは1174回出る確率より相対的に約 $5.3 \times 10^{-8}$ だけ大きいので、合計に入れてはいけないのですが、許容誤差 $10^{-7}$ の範囲内なので、<code>binomtest()</code> では入ってしまいます。Rの <code>binom.test()</code> も同じ許容誤差を使っているので、同じ結果になります。</p>
 
-<aside>
-<p><code>theta</code> は <code>"0.325"</code> のように文字列で与えます。数値の <code>0.325</code> は2進の浮動小数点数なので、ぴったり $325/1000$ ではありません。例えば $n = 4$、$\theta = 0.2$ では、表が0回出る確率と1回出る確率はどちらも 0.4096 なので、<code>binom_test_exact(0, 4, "0.2")</code> は 1 になりますが、<code>binom_test_exact(0, 4, 0.2)</code> とすると二つが等しくならず、約 0.5904 になってしまいます。</p>
+<p><code>theta</code> は <code>"0.325"</code> のように文字列で与えます。数値の <code>0.325</code> は2進の浮動小数点数なので、ぴったり $325/1000$ ではありません。例えば $n = 4$、$\theta = 0.2$ では、表が0回出る確率と1回出る確率はどちらも 0.4096 なので、<code>binom_test_exact(0, 4, "0.2")</code> は 1 になりますが、<code>binom_test_exact(0, 4, 0.2)</code> とすると二つが等しくならず、約 0.5904 になってしまいます。同様に、<code>binom_test_exact(1, 2, 1/3)</code> は1/3の近似値で約 0.5556 ですが、<code>binom_test_exact(1, 2, "1/3")</code> は有理数1/3で 1 です。</p>
+
 <p><a href="numerical_error.html">数値計算の誤差</a>と<a href="fractions.html">有理数</a>もご覧ください。</p>
-</aside>
 
 <h2>Rの <code>binom.test()</code> をPythonで実現</h2>
 
@@ -528,7 +527,7 @@ probability of success
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-31 13:01:04 JST</time></p>
+<p>Last modified: <time>2027-01-01 15:35:42 JST</time></p>
 </footer>
 </body>
 </html>
