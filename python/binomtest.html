@@ -23,11 +23,11 @@
 
 <h2>要約</h2>
 
-<p>硬貨を10回投げて2回表が出たとします。「表の出る確率は 0.5 である」という帰無仮説の両側 $p$ 値と、表の出る確率の95%信頼区間を求めます。方法は大きく分けて二つあります。</p>
+<p>硬貨を10回投げて2回表が出たとします。表の出る確率の95%信頼区間と、「表の出る確率は 0.5 である」という帰無仮説の両側 $p$ 値を求める方法はいろいろありますが、ここでは比較的よく使われる次の二つの方法を紹介します。</p>
 
-<h3>正確な方法（Clopper-Pearson）</h3>
+<h3>正確な2項分布に基づく方法（Clopper-Pearson）</h3>
 
-<p>2項分布の確率をそのまま使う方法です。<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html"><code>stats.binomtest()</code></a> を使います。Rの <code>binom.test()</code> に相当します。</p>
+<p>SciPyの <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.binomtest.html"><code>stats.binomtest()</code></a> を使います。Rの <code>binom.test()</code> に相当します。</p>
 
 <pre class="cell">
 from scipy import stats
@@ -43,9 +43,9 @@ print(r.pvalue, lo, hi)
 
 <p>$p$ 値は 0.109、95%信頼区間は [0.025, 0.556] です。この信頼区間をClopper-Pearsonの信頼区間といいます。</p>
 
-<h3>正規分布で近似する方法（Wilson）</h3>
+<h3>正規分布で近似する方法の一つ（Wilson）</h3>
 
-<p>2項分布を正規分布で近似する方法です。$p$ 値は、表と裏の回数を <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html"><code>stats.chisquare()</code></a> に与えて求めます。信頼区間は、<a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats._result_classes.BinomTestResult.proportion_ci.html"><code>proportion_ci()</code></a> に <code>method="wilson"</code> を与えて求めます。Rの <code>prop.test()</code> に <code>correct=FALSE</code> を付けたものに相当します。</p>
+<p>2項分布を正規分布で近似する方法の一つです。$p$ 値は、例えば表と裏の回数を <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html"><code>stats.chisquare()</code></a> に与えて求めます。信頼区間は、上の <code>stats.binomtest()</code> の <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats._result_classes.BinomTestResult.proportion_ci.html"><code>proportion_ci()</code></a> に <code>method="wilson"</code> を与えて求めます。Rの <code>prop.test()</code> に <code>correct=FALSE</code> を付けたものに相当します。</p>
 
 <pre class="cell">
 p = stats.chisquare([2, 8]).pvalue
@@ -70,19 +70,40 @@ stats.chisquare([r, n - r], [n * theta, n * (1 - theta)]).pvalue
 np.float64(0.4901529604158251)
 </pre>
 
-<p>詳しくは<a href="#wilson">Wilsonの信頼区間に対応する検定</a>をご覧ください。</p>
+<p>詳しくはこのページ下の<a href="#wilson">Wilsonの信頼区間に対応する検定</a>をご覧ください。</p>
 
 <h3>どちらを使うか</h3>
 
-<p>正確な方法は、信頼区間が真の値を含む確率（被覆率）が95%を下回らないことを保証しますが、その代わり、たいてい95%よりかなり大きくなります。つまり保守的です。Wilsonの方法は、場合によっては95%を下回りますが、平均すれば95%に近くなります。その結果、概して信頼区間は狭く、$p$ 値は小さめ（有意になりやすい側）になります。伝統的には正確な方法が使われてきましたが、近年はWilsonの方法が好んで使われるようになりました。</p>
+<p>正確な方法は、信頼区間が真の値を含む確率（被覆率）が95%を下回らないことを保証します。Wilsonの方法は、95%を上回ったり下回ったりして、平均すれば95%に近くなります。その結果、概して信頼区間は狭く、$p$ 値は小さめ（有意になりやすい側）になります。伝統的には正確な方法が使われてきましたが、近年はWilsonの方法が好まれる傾向があるようです。被覆率については<a href="binom-coverage.html">2項分布の信頼区間と被覆率</a>をご覧ください。<a href="https://doi.org/10.1214/ss/1009213286">Interval Estimation for a Binomial Proportion</a> にもいろいろな場合の被覆率のグラフが載っています。</p>
 
-<p>どちらを使う場合も、$p$ 値と信頼区間は同じ方法でそろえてください。</p>
+<p>いずれにしても、$p$ 値を求める検定と信頼区間とは同じ方法でそろえるべきだと思いますが、SciPy の <code>stats.binomtest()</code> は正確な2項検定をするのに、その <code>proportion_ci()</code> はオプションでWilsonが選べたりするので、あまり意識されていないのかもしれません。</p>
 
-<aside>
-<p>例えば <a href="https://fingertips.phe.org.uk/static-reports/public-health-technical-guidance/Basic_statistics/Proportions.html">UK OHID technical guidance</a> はWilsonの方法を推奨しています。離散分布では被覆率をぴったり95%にすることができないので、このような選択が必要になります。詳しくは<a href="binom-coverage.html">2項分布の信頼区間と被覆率</a>をご覧ください。<a href="https://doi.org/10.1214/ss/1009213286">Interval Estimation for a Binomial Proportion</a> にもいろいろな場合の被覆率のグラフが載っています。</p>
-</aside>
+<p>論文誌によって推奨する方法があればそちらを使ってください。</p>
+
+<p>Clopper-Pearsonを推奨:</p>
+
+<ul>
+  <li>「二項分布に基づく正確な検定と Clopper-Pearson 法に基づく正確な信頼区間を用いる」（<a href="https://jcog.jp/policy/index.html">JCOGポリシー</a> 07 統計的原則と試験デザイン、日本臨床腫瘍研究グループ）</li>
+  <li>“Clopper-Pearson” (<a href="https://stacks.cdc.gov/view/cdc/47786">National Center for Health Statistics Data Presentation Standards for Proportions</a>)</li>
+</ul>
+
+<p>Wilson法を推奨:</p>
+
+<ul>
+  <li>“FDA generally recommends that clinical data analysis include the calculation of positive percent agreement (PPA) and negative percent agreement (NPA) with a highly sensitive comparator method, and corresponding 95% confidence intervals using the Wilson Score method” (<a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/validation-certain-in-vitro-diagnostic-devices-emerging-pathogens-during-section-564-declared-emergency">Validation of Certain In Vitro Diagnostic Devices for Emerging Pathogens During a Section 564 Declared Emergency</a>)</li>
+  <li>“The preferred OHID method is the Wilson Score method” (<a href="https://fingertips.phe.org.uk/static-reports/public-health-technical-guidance/Basic_statistics/Proportions.html">UK OHID technical guidance</a>)</li>
+  <li>“We recommend the score interval” (<a href="https://doh.wa.gov/data-and-statistical-reports/data-guidelines">Data Guidelines</a>, Confidence Intervals for Public Health Assessment (PDF), Washington State Department of Health)</li>
+</ul>
+
+<p>どちらでも:</p>
+
+<ul>
+  <li>“We suggest that either a score method ... or a Clopper-Pearson Method” (<a href="https://www.fda.gov/regulatory-information/search-fda-guidance-documents/establishing-performance-characteristics-in-vitro-diagnostic-devices-detection-or-detection-and-0">Establishing the Performance Characteristics of In Vitro Diagnostic Devices for the Detection or Detection and Differentiation of Human Papillomaviruses</a>, FDA)</li>
+</ul>
 
 <h2>2項分布</h2>
+
+<p>以下では基本に戻って、詳しく説明します。</p>
 
 <p>歪んだ硬貨があって、投げると確率 $\theta$ で<ruby>表<rp>（</rp><rt>おもて</rt><rp>）</rp></ruby>が出て、確率 $1 - \theta$ で裏が出るとします。この硬貨を $n$ 回投げて、表が $r$ 回出る確率を求めてください。</p>
 
@@ -214,6 +235,10 @@ array([9.76562500e-04, 1.07421875e-02, 5.46875000e-02, 1.71875000e-01,
 
 <p>これらの問いについて考えるために、仮に硬貨は歪んでいない（あるいは母集団全体では賛否が等しい）というモデル（帰無仮説、<span lang="en">null hypothesis</span>）を設定します。そして、この帰無仮説が正しかった場合に、実際に観測された事象、およびそれより珍しい事象の確率の合計を求めます。この場合は、表が0〜2回・8〜10回出る確率の合計です。この確率の合計を $p$ 値（ピーち、<span lang="en">$p$-value</span>）といいます。</p>
 
+<aside>
+<p>以下でも説明しますが、表が0〜2回出る確率の合計を片側 $p$ 値、表が0〜2回・8〜10回出る確率の合計を両側 $p$ 値といいます。単に $p$ 値という場合はここでは両側 $p$ 値を指します。</p>
+</aside>
+
 <p>$p$ 値が非常に小さければ、実際に起きた事象はこのモデルでは説明しにくいので、たぶん硬貨は歪んでいる（あるいは賛否は等しくない）と推測します。$p$ 値が大きければ、これだけのデータでは何も言えないので、判断を保留します（硬貨が歪んでない・賛否が等しいと推測するわけではありません）。</p>
 
 <p>$p$ 値が大きいか小さいかの境界（有意水準）を仮に 0.05 として、$p \leqq 0.05$（または $p < 0.05$）であれば帰無仮説からの外れが「統計的に有意」（<span lang="en">statistically significant</span>）である、あるいは「帰無仮説は棄却（<span lang="en">reject</span>）される」ということがあります。0.05 という値に特に意味はありませんが、伝統的によく使われています（物理学では通常もっともっと厳しい条件を課します）。</p>
@@ -274,7 +299,7 @@ np.float64(0.109375)
 </aside>
 
 <aside>
-<p>$p$ 値を計算する際の誤差の問題は <a href="numerical_error.html">数値計算の誤差</a> に移しました。<code>binomtest()</code> の $p$ 値が不正確になる例と、厳密に計算する方法は、<a href="#exact">厳密な $p$ 値の計算</a>をご覧ください。</p>
+<p>$p$ 値を計算する際の誤差の問題は <a href="numerical_error.html">数値計算の誤差</a> に移しました。<code>binomtest()</code> の $p$ 値が不正確になる例と、厳密に計算する方法は、このページ下の<a href="#exact">厳密な $p$ 値の計算</a>をご覧ください。</p>
 </aside>
 
 <aside>
@@ -359,7 +384,7 @@ print(r.pvalue, lo, hi)
 0.05688793364098089 0.3094012864324589 0.4979974132089382
 </pre>
 
-<p>$p$ 値は 0.057 なので、$\theta = 0.5$ という帰無仮説は5%水準で棄却されません。ところが、95%信頼区間は [0.309, 0.498] で、0.5を含みません。これでは、賛否に有意な差があるのかないのか、わかりません。Wilsonと同じ流儀の検定なら、$p$ 値は 0.046 で、信頼区間と同じ結論になります。逆に、<code>binomtest()</code> の $p$ 値を使うなら、信頼区間はデフォルトのClopper-Pearson（この例では [0.303, 0.503]）にします。どちらの流儀を使うかは、有意になるほうを後から選ぶのではなく、データを見る前に決めておくべきです。</p>
+<p>$p$ 値は 0.057 なので、$\theta = 0.5$ という帰無仮説は5%水準で棄却されません。ところが、95%信頼区間は [0.309, 0.498] で、0.5を含みません。これでは、賛否に有意な差があるのかないのか、わかりません。Wilsonと同じ流儀の検定なら、$p$ 値は 0.046 で、信頼区間と同じ結論になります。逆に、<code>binomtest()</code> の $p$ 値を使うなら、信頼区間はデフォルトのClopper-Pearson（この例では [0.303, 0.503]）にします。どちらの流儀を使うかは、有意になるほうを後から選ぶのではなく、データを見る前に決めておくべきです（一般にWilsonの方が有意になりやすいので、そちらを使いたくなる気持ちはわかります。そもそも一番悪いのは、有意＝効果があることが示された＝論文がアクセプトされる、という流れなのですが、ぶつぶつ）。</p>
 
 <aside>
 <p>Clopper-Pearsonの信頼区間と <code>binomtest()</code> の両側 $p$ 値の組合せでも、$\theta = 0.5$ 以外の帰無仮説では、両側 $p$ 値の定義の違いから、食い違うことがあります。詳しくは<a href="../stat/tests_and_CI.html">検定と区間推定</a>の最後のところをご覧ください。</p>
@@ -527,7 +552,7 @@ probability of success
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2027-01-01 15:35:42 JST</time></p>
+<p>Last modified: <time>2027-01-01 18:38:49 JST</time></p>
 </footer>
 </body>
 </html>
