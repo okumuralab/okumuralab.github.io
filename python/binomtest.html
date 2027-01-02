@@ -70,13 +70,43 @@ stats.chisquare([r, n - r], [n * theta, n * (1 - theta)]).pvalue
 np.float64(0.4901529604158251)
 </pre>
 
+<p>別解：</p>
+
+<pre class="cell">
+import math
+
+def wilsonp(r, n, theta):
+    z = (r / n - theta) / math.sqrt(theta * (1 - theta) / n)
+    return 2 * stats.norm.sf(abs(z))
+
+wilsonp(2, 10, 0.3)
+</pre>
+
+<pre>
+np.float64(0.4901529604158251)
+</pre>
+
+<p>95%信頼区間の両端点で $p$ 値が 0.05 になることが確認できます：</p>
+
+<pre class="cell">
+r, n, theta = 2, 10, 0.3
+lo, hi = stats.binomtest(r, n).proportion_ci(method="wilson")
+print(lo, hi)
+print(wilsonp(r, n, lo), wilsonp(r, n, hi))
+</pre>
+
+<pre>
+0.056682151454375274 0.5098375284633583
+0.05000000000000003 0.049999999999999996
+</pre>
+
 <p>詳しくはこのページ下の<a href="#wilson">Wilsonの信頼区間に対応する検定</a>をご覧ください。</p>
 
 <h3>どちらを使うか</h3>
 
 <p>正確な方法は、信頼区間が真の値を含む確率（被覆率）が95%を下回らないことを保証します。Wilsonの方法は、95%を上回ったり下回ったりして、平均すれば95%に近くなります。その結果、概して信頼区間は狭く、$p$ 値は小さめ（有意になりやすい側）になります。伝統的には正確な方法が使われてきましたが、近年はWilsonの方法が好まれる傾向があるようです。被覆率については<a href="binom-coverage.html">2項分布の信頼区間と被覆率</a>をご覧ください。<a href="https://doi.org/10.1214/ss/1009213286">Interval Estimation for a Binomial Proportion</a> にもいろいろな場合の被覆率のグラフが載っています。</p>
 
-<p>いずれにしても、$p$ 値を求める検定と信頼区間とは同じ方法でそろえるべきだと思いますが、SciPy の <code>stats.binomtest()</code> は正確な2項検定をするのに、その <code>proportion_ci()</code> はオプションでWilsonが選べたりするので、あまり意識されていないのかもしれません。</p>
+<p>いずれにしても、$p$ 値を求める検定と信頼区間とは同じ方法でそろえるべきですが、SciPy の <code>stats.binomtest()</code> は正確な2項検定をするのに、その <code>proportion_ci()</code> はオプションでWilsonが選べたりするので、あまり意識されていないのかもしれません。</p>
 
 <p>論文誌によって推奨する方法があればそちらを使ってください。</p>
 
@@ -552,7 +582,7 @@ probability of success
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2027-01-01 18:38:49 JST</time></p>
+<p>Last modified: <time>2027-01-02 08:48:58 JST</time></p>
 </footer>
 </body>
 </html>
