@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/python/chi2test.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>カイ2乗検定</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/load-mathjax.js" async></script>
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">Python</a> &gt;
+</nav>
+
+<main>
+<h1>カイ2乗検定</h1>
+
+<p>カイ2乗検定（$\chi^2$ 検定）は、<b>個数（度数）</b>のデータが仮説に合っているかどうかを調べる方法です。よく使われるのは次の2つです。</p>
+
+<ul>
+  <li><b>適合度の検定</b>：1列に並んだ個数が、仮説から予想される比率に合っているかを調べます。SciPyの <code>stats.chisquare()</code> を使います。</li>
+  <li><b>独立性の検定</b>：分割表（クロス集計表）の行と列に関係があるかを調べます。SciPyの <code>stats.chi2_contingency()</code> を使います。</li>
+</ul>
+
+<p>どちらも、観測度数を $O_i$、仮説から予想される期待度数を $E_i$ として</p>
+
+\[ \chi^2 = \sum_i \frac{(O_i - E_i)^2}{E_i} \]
+
+<p>を求め、これがカイ2乗分布から見て大きすぎないかを調べます。なぜカイ2乗分布になるかは、R版の<a href="../stat/chisqtest.html">カイ2乗検定</a>をご覧ください。以下はSciPy 1.18.1で確認しました。</p>
+
+<h2>適合度の検定</h2>
+
+<p>さいころを60回振って、1〜6の目がそれぞれ13、8、9、7、8、15回出たとします（架空のデータです）。どの目も同じ確率で出るなら、期待度数はどれも10です。</p>
+
+<pre class="cell">
+import numpy as np
+from scipy import stats
+
+stats.chisquare([13, 8, 9, 7, 8, 15])
+</pre>
+
+<pre>
+Power_divergenceResult(statistic=np.float64(5.2), pvalue=np.float64(0.39196289159963393))
+</pre>
+
+<p>$\chi^2 = 5.2$、$p = 0.39$ ですので、この程度のばらつきは珍しくありません。だからといって、さいころが公正だと証明されたわけではありません。</p>
+
+<p>同じことを定義どおりに計算すると次のようになります。6つの個数の合計が決まっているので、自由度は $6 - 1 = 5$ です。</p>
+
+<pre class="cell">
+O = np.array([13, 8, 9, 7, 8, 15])
+E = O.sum() / 6
+chi2 = ((O - E)**2 / E).sum()
+print(chi2, stats.chi2.sf(chi2, df=5))
+</pre>
+
+<pre>
+5.2 0.39196289159963393
+</pre>
+
+<h3>比率が等しくない場合</h3>
+
+<p>メンデルのエンドウの実験では、丸・黄、丸・緑、しわ・黄、しわ・緑の種子がそれぞれ315、108、101、32個でした。理論の比率は 9:3:3:1 です。このような場合は、2番目の引数に期待度数を与えます。</p>
+
+<pre class="cell">
+O = np.array([315, 108, 101, 32])
+ratio = np.array([9, 3, 3, 1])
+stats.chisquare(O, O.sum() * ratio / ratio.sum())
+</pre>
+
+<pre>
+Power_divergenceResult(statistic=np.float64(0.4700239808153477), pvalue=np.float64(0.925425895103616))
+</pre>
+
+<p>データは理論によく合っています。期待度数の合計は観測度数の合計と等しくなければならないので、<code>stats.chisquare(O, [9, 3, 3, 1])</code> のように比率のまま与えるとエラーになります。</p>
+
+<aside>
+<p>メンデルのデータ全体は、逆に理論に合いすぎているとFisherが指摘したことで有名です。R版の<a href="../stat/chisqtest.html">カイ2乗検定</a>の最後をご覧ください。</p>
+</aside>
+
+<aside>
+<p>期待度数を求めるのにデータから推定した値を使った場合は、その個数だけ自由度を減らします。例えば<a href="../stat/poisson.html">ポアソン分布</a>に合うかどうかを、データの平均を使って調べるなら、<code>ddof=1</code> を与えます。</p>
+</aside>
+
+<h2>独立性の検定</h2>
+
+<p>R版の<a href="../stat/fishertest.html">Fisherの正確検定</a>で使った、2008年12月の麻生内閣の支持率調査のデータです（発表されたパーセント値から人数に直したものです）。</p>
+
+<table>
+<tbody>
+<tr><th></th><th>支持</th><th>それ以外</th><th>支持率</th></tr>
+<tr><th>読売</th><td>228</td><td>863</td><td>20.9%</td></tr>
+<tr><th>毎日</th><td>217</td><td>814</td><td>21.0%</td></tr>
+<tr><th>朝日</th><td>456</td><td>1618</td><td>22.0%</td></tr>
+<tr><th>NHK</th><td>284</td><td>851</td><td>25.0%</td></tr>
+</tbody>
+</table>
+
+<p>調査した会社によって支持率に差があるといえるでしょうか。</p>
+
+<pre class="cell">
+table = np.array([[228, 863], [217, 814], [456, 1618], [284, 851]])
+res = stats.chi2_contingency(table)
+res
+</pre>
+
+<pre>
+Chi2ContingencyResult(statistic=np.float64(7.14234134259393), pvalue=np.float64(0.06749662949349464), dof=3, expected_freq=array([[ 242.51266179,  848.48733821],
+       [ 229.17557681,  801.82442319],
+       [ 461.01857062, 1612.98142938],
+       [ 252.29319077,  882.70680923]]))
+</pre>
+
+<p>$p$ 値は0.067です。Rの <code>fisher.test()</code> で求めた0.0712に近い値です。個々の値は <code>res.statistic</code>、<code>res.pvalue</code>、<code>res.dof</code>、<code>res.expected_freq</code> で取り出せます。</p>
+
+<p>期待度数は、行と列が無関係であるとしたときに予想される個数で、（行の合計）×（列の合計）÷（全体の合計）です。自由度は（行数 − 1）×（列数 − 1）です。</p>
+
+<p>行と列を入れ替えても結果は変わりません。行の合計や列の合計は表に含めないでください。</p>
+
+<p>集計前のデータがpandasのデータフレーム <code>df</code> にあるときは、<code>pd.crosstab(df["会社"], df["支持"])</code> のようにして作った表をそのまま与えることができます。</p>
+
+<h2>2×2の表と連続性の補正</h2>
+
+<p>読売とNHKだけを比べてみましょう。2×2の表（自由度1）の場合だけ、<code>chi2_contingency()</code> はイェーツの連続性の補正をします。補正をしないなら <code>correction=False</code> を与えます。</p>
+
+<pre class="cell">
+yn = [[228, 863], [284, 851]]
+print(stats.chi2_contingency(yn).pvalue)
+print(stats.chi2_contingency(yn, correction=False).pvalue)
+print(stats.fisher_exact(yn).pvalue)
+</pre>
+
+<pre>
+0.02377360314537471
+0.0208249874638831
+0.023345745791372823
+</pre>
+
+<p>Rの <code>chisq.test()</code> もデフォルトで補正をします。報告するときは、補正をしたかどうかを書いておきましょう。</p>
+
+<p>なお、4社全体では $p = 0.067$ だったのに、差の一番大きい2社を選ぶと $p = 0.02$ になりました。結果を見てから比べる相手を選ぶと、$p$ 値は小さくなりがちです。この $p$ 値をそのまま信じてはいけません（<a href="../stat/multiplecomparisons.html">多重比較</a>の問題）。</p>
+
+<h3>比率の差の検定と同じ</h3>
+
+<p>補正なしのカイ2乗検定は、2つの比率の差を正規分布で近似して調べる検定と同じものです。その検定統計量 $z$ を2乗すると、ちょうど $\chi^2$ になります。</p>
+
+<pre class="cell">
+x = np.array([228, 284])    # 支持
+n = np.array([1091, 1135])  # 回答数
+p1, p2 = x / n
+p0 = x.sum() / n.sum()
+z = (p1 - p2) / np.sqrt(p0 * (1 - p0) * (1 / n).sum())
+print(z**2, 2 * stats.norm.sf(abs(z)))
+print(stats.chi2_contingency(yn, correction=False).statistic)
+</pre>
+
+<pre>
+5.341379461640054 0.020824987463882966
+5.341379461640046
+</pre>
+
+<h3>補正はするべきか</h3>
+
+<p>両群とも20人で、ある答えをする確率がどちらも $\theta$ であるとします。本当は差がないのですから、$p \leqq 0.05$ になる確率は0.05であってほしいところです。起こりうる21×21通りの表をすべて調べて、この確率を求めてみます（乱数は使いません）。</p>
+
+<pre class="cell">
+import matplotlib.pyplot as plt
+
+n = 20
+
+def p_chi2(i, j, correction):
+    if i + j == 0 or i + j == 2 * n:
+        return 1  # 期待度数が0になり計算できない
+    return stats.chi2_contingency([[i, n - i], [j, n - j]],
+                                  correction=correction).pvalue
+
+def p_fisher(i, j):
+    return stats.fisher_exact([[i, n - i], [j, n - j]]).pvalue
+
+k = np.arange(n + 1)
+reject = {
+    "補正なし": np.array([[p_chi2(i, j, False) &lt;= 0.05 for j in k] for i in k]),
+    "補正あり": np.array([[p_chi2(i, j, True) &lt;= 0.05 for j in k] for i in k]),
+    "Fisherの検定": np.array([[p_fisher(i, j) &lt;= 0.05 for j in k] for i in k]),
+}
+
+theta = np.linspace(0, 1, 201)
+pmf = stats.binom.pmf(k[:, None], n, theta)
+for (label, r), ls in zip(reject.items(), ["-", "--", ":"]):
+    plt.plot(theta, (pmf * (r @ pmf)).sum(axis=0), ls, label=label)
+plt.axhline(0.05, color="gray", linewidth=1)
+plt.ylim(0, 0.07)
+plt.xlabel("θ")
+plt.ylabel("有意になる確率")
+plt.legend(loc="lower center")
+plt.savefig("270102a.svg", bbox_inches="tight")
+</pre>
+
+<figure><img src="img/270102a.svg" alt="各群20人で差がないときに5%水準で有意になる確率のグラフ。補正なしのカイ2乗検定はθが0.15から0.85の範囲で0.043から0.053、補正ありは最大0.022、Fisherの検定は最大0.025"></figure>
+
+<p>補正なしは、$\theta$ が0や1に近い場合を除いて0.05に近く、超えても0.053程度です。補正をすると0.02程度まで下がり、Fisherの検定に近くなります。つまり、有意になりにくくなりすぎて、本当に差があっても見つけにくくなります。</p>
+
+<p>補正は、行と列の合計を両方とも固定して考えるFisherの検定に近づけるためのものです。各群の人数だけを決めて調べる普通の調査や実験なら、<code>correction=False</code> のほうが名目の5%に近くなります。ただし、補正なしでは有意水準をわずかに超えることがあります。群の人数が大きく違い、$\theta$ が0や1に近いときは超え方も大きく、例えば10人と40人で $\theta = 0.05$ なら0.078になります。有意水準を必ず守りたいなら<a href="barnard-boschloo.html">Barnard検定、Boschloo検定</a>があります。<a href="../stat/fisher-chisq.html">Fisherの正確検定かカイ2乗検定か</a>もご覧ください。</p>
+
+<h2>どこが違うのかを調べる</h2>
+
+<p>大きな表では、有意になっても、どこが違うのかは $p$ 値だけではわかりません。そこで、各セルの観測度数と期待度数の差を、その標準誤差で割った「調整済み標準化残差」を調べます。行と列が無関係なら、これは近似的に標準正規分布に従うので、絶対値が2を大きく超えるセルが目安になります。</p>
+
+<p>例として、タイタニック号の等級別の生存者数を使います。</p>
+
+<table>
+<tbody>
+<tr><th></th><th>生存</th><th>死亡</th></tr>
+<tr><th>1等</th><td>203</td><td>122</td></tr>
+<tr><th>2等</th><td>118</td><td>167</td></tr>
+<tr><th>3等</th><td>178</td><td>528</td></tr>
+<tr><th>乗組員</th><td>212</td><td>673</td></tr>
+</tbody>
+</table>
+
+<p>まずカイ2乗検定をして、続いて残差を計算します。</p>
+
+<pre class="cell">
+O = np.array([[203, 122], [118, 167], [178, 528], [212, 673]])
+res = stats.chi2_contingency(O)
+print(f"χ² = {res.statistic:.1f}, 自由度 {res.dof}, p = {res.pvalue:.1e}")
+
+E = res.expected_freq
+row = O.sum(axis=1, keepdims=True) / O.sum()
+col = O.sum(axis=0, keepdims=True) / O.sum()
+print(np.round((O - E) / np.sqrt(E * (1 - row) * (1 - col)), 1))
+</pre>
+
+<pre>
+χ² = 190.4, 自由度 3, p = 5.0e-41
+[[ 12.6 -12.6]
+ [  3.5  -3.5]
+ [ -4.9   4.9]
+ [ -6.9   6.9]]
+</pre>
+
+<p>1等の生存者が期待度数よりずっと多く、乗組員と3等では少なかったことがわかります。列が2つだけなので、左右の残差は符号が逆で同じ大きさになります。なお、等級によって女性の割合が違うので、これだけで等級が生死を左右したとはいえません。<a href="../stat/titanic.html">タイタニック号沈没事故</a>をご覧ください。</p>
+
+<p>セルの数だけ検定をしているのと同じことになるので、2をわずかに超えたセルを取り上げて「ここが有意」と言うのは避けましょう。</p>
+
+<h2>関連の強さ</h2>
+
+<p>比率が同じでも、個数が10倍になれば $\chi^2$ も10倍になります。</p>
+
+<pre class="cell">
+for m in [1, 10]:
+    t = np.array([[9, 11], [11, 9]]) * m
+    res = stats.chi2_contingency(t, correction=False)
+    print(f"χ² = {res.statistic:.1f}, p = {res.pvalue:.3f}, "
+          f"V = {stats.contingency.association(t):.2f}")
+</pre>
+
+<pre>
+χ² = 0.4, p = 0.527, V = 0.10
+χ² = 4.0, p = 0.046, V = 0.10
+</pre>
+
+<p>つまり、$p$ 値が小さいことは関連が強いことを意味しません。比率そのものを必ず示しましょう。個数によらない指標としては、クラメールの $V = \sqrt{\chi^2 / (n \min(\text{行数} - 1, \text{列数} - 1))}$ があり、0（無関係）から1までの値をとります。上のように <code>stats.contingency.association()</code> で計算できます。2×2の表では、比率の差やオッズ比のほうが意味がわかりやすいでしょう（<a href="../stat/2by2.html">2×2の表，オッズ比，相対危険度</a>）。</p>
+
+<h2>期待度数が小さいとき</h2>
+
+<p>カイ2乗分布は近似なので、期待度数が小さいと $p$ 値は不正確になります。よく使われる目安は「期待度数が5未満のセルが全体の20%以下で、1未満のセルがない」というものです（Cochran, 1954）。観測度数ではなく<b>期待度数</b>についての目安です。この目安は厳しすぎることも多く、実際、上の各群20人のグラフでは、$\theta = 0.2$（期待度数4）でも補正なしの結果はほぼ0.05でした。</p>
+
+<p>心配なら、カイ2乗分布を使わずに、乱数で $p$ 値を求めることができます。<code>chi2_contingency()</code> に <code>method</code> を与えると、行と列の合計を保ったままデータを並べ替えて $p$ 値を求めます。このときは2×2でなくても <code>correction=False</code> が必要です。</p>
+
+<pre class="cell">
+small = [[3, 1, 0], [1, 2, 4]]  # 架空のデータ
+print(stats.chi2_contingency(small).pvalue)
+
+method = stats.PermutationMethod(n_resamples=99999, rng=1)
+print(stats.chi2_contingency(small, correction=False, method=method).pvalue)
+</pre>
+
+<pre>
+0.08724909458191425
+0.10365
+</pre>
+
+<p>起こりうる表をすべて数えた正確な値は0.10303です。</p>
+
+<p>適合度の検定では、仮説どおりの比率で乱数を発生させて比べます。さいころを12回振って、5、3、1、1、1、1回出た場合（期待度数はすべて2）は次のようになります。</p>
+
+<pre class="cell">
+O = np.array([5, 3, 1, 1, 1, 1])
+E = O.sum() / 6
+chi2 = ((O - E)**2 / E).sum()
+
+rng = np.random.default_rng(1)
+sim = rng.multinomial(O.sum(), [1/6] * 6, size=1000000)
+chi2_sim = ((sim - E)**2 / E).sum(axis=1)
+print(stats.chisquare(O).pvalue)
+print(np.mean(chi2_sim &gt;= chi2 - 1e-9))  # 1e-9は丸め誤差対策
+</pre>
+
+<pre>
+0.22064030793671066
+0.266651
+</pre>
+
+<h2>よくある間違い</h2>
+
+<h3>「はい」の人数だけを比べる</h3>
+
+<p>A組100人中30人、B組100人中45人が「はい」と答えたとき、30と45だけを <code>chisquare()</code> に与えるのは誤りです。「いいえ」の人数も入れた表を作ります。</p>
+
+<pre class="cell">
+print(stats.chisquare([30, 45]).pvalue)  # 誤り
+print(stats.chi2_contingency([[30, 70], [45, 55]], correction=False).pvalue)
+</pre>
+
+<pre>
+0.08326451666355042
+0.028459736916310638
+</pre>
+
+<h3>パーセントや平均値を入れる</h3>
+
+<p>カイ2乗検定に与えるのは個数です。パーセントを入れると、回答数が100人の場合の計算になってしまいます。点数の平均値や長さ・重さなどの測定値も使えません。平均値を比べるなら<a href="ttest.html">t検定</a>です。</p>
+
+<h3>同じ人を何度も数える</h3>
+
+<p>一つ一つの個数は独立でなければなりません。複数回答の集計や、1人が何回も答えたデータを延べ数で数えた表には、そのままでは使えません。同じ人の事前・事後の比較のように対応がある2×2の表には、<a href="../stat/mcnemar.html">McNemar検定</a>を使います。</p>
+
+<h3>順序のある選択肢に使う</h3>
+
+<p>「1. まったくそう思わない」〜「5. とてもそう思う」のような5段階の回答を2群で比べるとき、カイ2乗検定は選択肢の順序を無視します。列の順番を入れ替えても結果が同じだからです。一方の群が全体に高めかどうかを知りたいなら、1〜5の点数として平均を比べるほうが、目的に合っています。</p>
+
+<pre class="cell">
+a = [10, 20, 30, 25, 15]  # A群で1〜5と答えた人数（架空のデータ）
+b = [5, 15, 30, 30, 20]   # B群
+print(stats.chi2_contingency([a, b]).pvalue)
+
+score = np.arange(1, 6)
+print(stats.ttest_ind(np.repeat(score, a), np.repeat(score, b), equal_var=False).pvalue)
+</pre>
+
+<pre>
+0.47034913082752905
+0.06950572544651296
+</pre>
+
+<p>どちらの検定を使うかは、結果を見てからではなく、何を知りたいかで先に決めておきます。</p>
+
+<h2>（参考）G検定</h2>
+
+<p>$\chi^2$ の代わりに $G = 2 \sum_i O_i \log (O_i / E_i)$ を使うのがG検定（尤度比検定）です。同じカイ2乗分布で近似します。<code>lambda_="log-likelihood"</code> を与えると計算できます。</p>
+
+<pre class="cell">
+stats.chi2_contingency(table, lambda_="log-likelihood").pvalue
+</pre>
+
+<pre>
+np.float64(0.07105653499382447)
+</pre>
+
+<p>個数が多ければカイ2乗検定とほとんど同じ結果になります。</p>
+
+<h2>参考文献</h2>
+
+<ul>
+  <li>W. G. Cochran, Some methods of strengthening the common $\chi^2$ tests, <i lang="en">Biometrics</i> <b>10</b>, 417–451 (1954).</li>
+  <li><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chisquare.html">scipy.stats.chisquare</a></li>
+  <li><a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.chi2_contingency.html">scipy.stats.chi2_contingency</a></li>
+</ul>
+</main>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2027-01-02 14:51:38 JST</time></p>
+</footer>
+</body>
+</html>

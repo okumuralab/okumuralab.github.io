@@ -44,9 +44,34 @@
 x = [1.9, 0.8, 1.1, 0.1, -0.1, 4.4, 5.5, 1.6, 4.6, 3.4]
 </pre>
 
+<svg width="360" height="40" text-anchor="middle" font-size="14">
+  <g transform="translate(30,10)">
+    <path d="M-20 0H320M0 0v6M50 0v6M100 0v6M150 0v6M200 0v6M250 0v6M300 0v6" stroke="black"/>
+    <text x="0" y="22">0</text>
+    <text x="50" y="22">1</text>
+    <text x="100" y="22">2</text>
+    <text x="150" y="22">3</text>
+    <text x="200" y="22">4</text>
+    <text x="250" y="22">5</text>
+    <text x="300" y="22">6</text>
+    <g fill="red">
+      <circle cx="95" r="4"/>
+      <circle cx="40" r="4"/>
+      <circle cx="55" r="4"/>
+      <circle cx="5" r="4"/>
+      <circle cx="-5" r="4"/>
+      <circle cx="220" r="4"/>
+      <circle cx="275" r="4"/>
+      <circle cx="80" r="4"/>
+      <circle cx="230" r="4"/>
+      <circle cx="170" r="4"/>
+    </g>
+  </g>
+</svg>
+
 <p>この睡眠薬は効果があるといえるでしょうか。</p>
 
-<p>帰無仮説は、効果はない（上の <code>x</code> の平均値は 0 である）です。10個の平均値は中心極限定理から正規分布で近似できそうですが、分散については何もわかりません。</p>
+<p>帰無仮説は、効果はない（上の <code>x</code> の平均値は 0 である）です。10個の点は正規分布ではなくむしろ一様分布に近そうですが、中心極限定理のため平均値は正規分布で近似できそうです。分散については何もわかりません。</p>
 
 <p>こういうときに使うのが、1標本の $t$ 検定です（関数の名前は2標本と同じですが、2番目の引数に 0 を指定します）。</p>
 
@@ -118,6 +143,25 @@ mean of x
 x = [1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 2, 4, 1, 1]
 y = [3, 3, 4, 3, 1, 2, 3, 1, 1, 5, 4]
 </pre>
+
+<svg width="360" height="150" text-anchor="middle" font-size="14">
+  <g transform="translate(30,120)">
+    <path d="M-20 0H320M0 0v6M50 0v6M100 0v6M150 0v6M200 0v6M250 0v6M300 0v6" stroke="black"/>
+    <text x="0" y="22">0</text>
+    <text x="50" y="22">1</text>
+    <text x="100" y="22">2</text>
+    <text x="150" y="22">3</text>
+    <text x="200" y="22">4</text>
+    <text x="250" y="22">5</text>
+    <text x="300" y="22">6</text>
+    <g fill="none" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 10">
+      <path d="M45 -6v-101M95 -6v-11M195 -6v-1" stroke="red"/>
+      <path d="M55 -6v-21M105 -6v-1M155 -6v-31M205 -6v-11M255 -6v-1" stroke="blue"/>
+    </g>
+    <text x="280" y="-90" fill="red">x</text>
+    <text x="300" y="-90" fill="blue">y</text>
+  </g>
+</svg>
 
 <p>これらの平均値に差があるといえるでしょうか。</p>
 
@@ -316,7 +360,7 @@ mean difference
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-31 13:12:06 JST</time></p>
+<p>Last modified: <time>2027-01-02 11:49:22 JST</time></p>
 </footer>
 </body>
 </html>

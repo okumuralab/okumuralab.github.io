@@ -20,6 +20,10 @@
 <main>
 <h1>Mann-Whitneyの $U$ 検定</h1>
 
+<p>[2027-01-02] 読み返してみるとごちゃごちゃですが、まとめると、これを使うくらいなら<a href="brunner-munzel.html">Brunner-Munzel検定</a>を使え。それより等分散を仮定しない<a href="ttest.html">t検定</a>がいいかもしれない。そもそも有意か否かより信頼区間を求めるなどして総合的な判断を。</p>
+
+<hr>
+
 <p>ここでいうMann-Whitneyの $U$ 検定は、統計のところで書いた<a href="../stat/wmw.html">Wilcoxon-Mann-Whitney検定</a>（順位和検定）と同じものです。PythonではSciPyの <a href="https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.mannwhitneyu.html">stats.mannwhitneyu</a> で行うことが多いので、こういう名前の見出しにしました。</p>
 
 <aside>
@@ -375,7 +379,7 @@ plt.plot(x, b)  # 正規分布近似
 
 <footer>
 <p><a href="../" rel="author">奥村 晴彦</a></p>
-<p>Last modified: <time>2026-12-24 10:55:29 JST</time></p>
+<p>Last modified: <time>2027-01-02 11:18:18 JST</time></p>
 </footer>
 </body>
 </html>
