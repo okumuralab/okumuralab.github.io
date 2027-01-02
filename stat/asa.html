@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<link rel="canonical" href="https://okumuralab.org/~okumura/stat/asa.html">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>有意いうな――ASA声明とその後</title>
+<link rel="stylesheet" href="style.css">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
+<script src="../js/load-mathjax.js" async></script>
+<script src="../js/copypre.js"></script>
+</head>
+<body>
+
+<nav id="breadcrumbs">
+<a href="../">ホーム</a> &gt;
+<a href="./">統計・データ解析</a> &gt;
+</nav>
+
+<main>
+<h1>有意いうな<br><small>――ASA声明（2016年）とその後</small></h1>
+
+<p>「$p &lt; 0.05$ だから有意差あり」「$p &gt; 0.05$ だから差はない」という書き方は、やめよう。アメリカ統計協会（American Statistical Association、ASA）は2016年に、$p$ 値の使い方についての<a href="https://doi.org/10.1080/00031305.2016.1154108">声明</a>を出し、$p$ 値が 0.05 のような境目を超えたかどうかだけで結論を出すことを戒めた。2019年には、声明をまとめた <a href="https://www.amstat.org/about-asa/ronald-l-wasserstein">Wasserstein</a> たちが、さらに踏み込んで「統計的に有意」という言葉自体をやめようと<a href="https://doi.org/10.1080/00031305.2019.1583913">呼びかけた</a>。</p>
+
+<p>いずれにしても、$p$ 値を使うなという話ではない。やめたいのは、「有意」と「有意でない」の二つに分けることだ。</p>
+
+<h2>ASA声明（2016年）</h2>
+
+<p>声明には六つの原則が書かれている。かいつまんで言えば次のようになる（正確には<a href="https://doi.org/10.1080/00031305.2016.1154108">原文</a>や<a href="https://www.biometrics.gr.jp/news/all/ASA.pdf">日本語訳</a>参照）。</p>
+
+<ol>
+  <li>$p$ 値は、データが特定の統計モデルとどれくらい合わないかを示す手がかりになる。</li>
+  <li>$p$ 値は、仮説が正しい確率ではない。データが偶然だけで生じた確率でもない。</li>
+  <li>科学の結論や、ビジネス・政策の決定を、$p$ 値がある値を下回ったかどうかだけで決めてはいけない。</li>
+  <li>きちんと推論するには、何をしたかをすべて報告する必要がある。</li>
+  <li>$p$ 値や「統計的に有意」かどうかは、効果の大きさや結果の重要さを表さない。</li>
+  <li>$p$ 値だけでは、モデルや仮説の良し悪しの証拠として十分でない。</li>
+</ol>
+
+<p>原則1の「統計モデル」には、帰無仮説だけでなく、データが独立であるとか、無作為に選ばれているといった仮定も含まれる。$p$ 値が小さくても、合わないのは帰無仮説ではなく、ほかの仮定かもしれない。</p>
+
+<p>原則4は、いろいろな分析を試して、$p$ 値の小さいものだけを報告してはいけないということだ（→ <a href="../stat/multiplecomparisons.html">多重比較</a>）。</p>
+
+<h2>「有意」をやめよう（2019年）</h2>
+
+<p>2016年の声明は、「統計的に有意」という言葉をやめようとまでは言っていない。そこに踏み込んだのが、2019年のASAの論文誌 <i lang="en">The American Statistician</i> の特集号だ。43編の論文を集めたこの号の巻頭論説で、Wasserstein、Schirm、Lazarの3人は <q lang="en">it is time to stop using the term “statistically significant” entirely</q>（「統計的に有意」という用語を使うのは、もういっさいやめるときだ）と書いた。「有意に異なる」「$p &lt; 0.05$」「有意でない」といった言い方や、表に付ける星印も同様だ。このページの題名「有意いうな」は、こちらの論説の趣旨である。</p>
+
+<p>同じ2019年3月には、<i lang="en">Nature</i> にAmrhein、Greenland、McShaneの3人の<a href="https://www.nature.com/articles/d41586-019-00857-9">記事</a>が載り、800人を超える研究者が賛同の署名をした。特に問題にしているのは、「有意でない」を「差がない」「効果がない」と読み替えてしまう間違いだ。5誌の論文791編を調べたところ、約半数がこの間違いをしていた。</p>
+
+<p>この記事には、ある消炎鎮痛薬の副作用（心房細動）を調べた二つの研究の例が出てくる。</p>
+
+<table>
+<tr><th></th><th>リスク比</th><th>95%信頼区間</th><th>$p$ 値</th></tr>
+<tr><th>先の研究</th><td>1.2</td><td>1.09〜1.33</td><td>0.0003</td></tr>
+<tr><th>後の研究</th><td>1.2</td><td>0.97〜1.48</td><td>0.091</td></tr>
+</table>
+
+<p>後の研究は、「有意でない」ので副作用との関連はなく、先の研究とは食い違う結果だ、と結論した。しかし、リスク比はどちらも 1.2 だ。後の研究は信頼区間が広いだけで、食い違ってはいない。</p>
+
+<p>記事は、信頼区間（confidence interval）を「両立区間」（compatibility interval）と呼ぶことも提案している。統計モデルの仮定のもとで、区間の中の値は、どれもデータとそこそこ両立する。両端よりは点推定値に近い値のほうがよく両立し、区間のすぐ外の値がまったくだめというわけでもない。区間が 0（比なら 1）をまたぐかどうかだけを見るなら、「有意」かどうかを見るのと同じことになってしまう。</p>
+
+<h2>ではどう書くか</h2>
+
+<p>効果の大きさとその信頼区間を書く。$p$ 値を書くなら 0.05 より大きいか小さいかではなく具体的な値を書けばよい。次の数値は架空のものだ。</p>
+
+<ul>
+  <li>有意差があった（$p &lt; 0.05$）。<br>
+    → 平均値の差は2.3（95%信頼区間 [0.4, 4.2]、$p = 0.018$）であった。</li>
+  <li>有意差はなかった（n.s.）。したがって効果はない。<br>
+    → 平均値の差は2.3（95%信頼区間 [-0.5, 5.1]、$p = 0.11$）であった。差がほとんどない可能性も、5ほどある可能性も残る。</li>
+  <li>有意傾向があった（$p &lt; 0.1$）。<br>
+    → 上と同じように、差と信頼区間と $p$ 値を書く。「傾向」は要らない。</li>
+</ul>
+
+<p>その上で、その差が実際に意味のある大きさなのか、データの集め方に問題はないか、ほかの研究と合っているかを、言葉で論じる。表に星印（* や **）を付ける必要もない。</p>
+
+<h2>反対意見と例外</h2>
+
+<p>統計学者がみな賛成しているわけではない。2019年の論説はASAの論文誌に載り、筆頭著者はASAのExecutive Directorだったが、ASAの公式見解ではない。実際、ASA会長の作業部会は2021年にこれとは別の<a href="https://magazine.amstat.org/blog/2021/08/01/task-force-statement-p-value/">声明</a>を発表した。$p$ 値や有意性検定は、正しく使い正しく解釈すれば重要な道具であるという内容だ。</p>
+
+ <p>白黒をつけなければならない場面もある。工場の品質管理や臨床試験などだ。しかし、ふつうの研究論文で、得られた結果を「有意」と「有意でない」に分けなければならない理由はない。</p>
+
+<h2 id="links">リンク</h2>
+
+<h3>ASA声明（2016年）</h3>
+
+<ul>
+  <li>Ronald L. Wasserstein and Nicole A. Lazar, <a href="https://doi.org/10.1080/00031305.2016.1154108">The ASA Statement on <i>p</i>-Values: Context, Process, and Purpose</a>, <i lang="en">The American Statistician</i> <b>70</b>, 129–133 (2016)</li>
+  <li>日本語訳：<a href="https://www.biometrics.gr.jp/news/all/ASA.pdf">統計的有意性とP値に関するASA声明</a>（PDF、日本計量生物学会。ASAの許可を得た翻訳、2017年）</li>
+  <li>日本語の解説：佐藤俊哉「<a href="https://www.jstage.jst.go.jp/article/jjb/38/2/38_109/_article/-char/ja">ASA声明と疫学研究におけるP値</a>」『計量生物学』<b>38</b>(2), 109–115 (2018)</li>
+</ul>
+
+<h3>その後</h3>
+
+<ul>
+  <li>Ronald L. Wasserstein, Allen L. Schirm, and Nicole A. Lazar, <a href="https://doi.org/10.1080/00031305.2019.1583913">Moving to a World Beyond “<i>p</i> &lt; 0.05”</a>, <i lang="en">The American Statistician</i> <b>73</b>(sup1), 1–19 (2019)</li>
+  <li>Valentin Amrhein, Sander Greenland, and Blake McShane, <a href="https://www.nature.com/articles/d41586-019-00857-9">Scientists rise up against statistical significance</a>, <i lang="en">Nature</i> <b>567</b>, 305–307 (2019)</li>
+  <li>上の記事の日本語での紹介（ただし $p$ 値の説明が不正確）：<a href="https://www.itmedia.co.jp/news/article/1903/26/1190326112/">「“統計的に有意差なし”もうやめませんか」 Natureに科学者800人超が署名して投稿</a>（ITmedia NEWS、2019年）</li>
+  <li>Yoav Benjamini ほか, <a href="https://magazine.amstat.org/blog/2021/08/01/task-force-statement-p-value/">ASA President’s Task Force Statement on Statistical Significance and Replicability</a> (2021)</li>
+</ul>
+</main>
+
+<hr>
+
+<footer>
+<p><a href="../" rel="author">奥村 晴彦</a></p>
+<p>Last modified: <time>2027-01-02 19:57:59 JST</time></p>
+</footer>
+</body>
+</html>
